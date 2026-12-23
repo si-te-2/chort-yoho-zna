@@ -25,6 +25,7 @@ const Host = (() => {
       <path d="M150 58c52 0 84 34 84 84 0 28-8 48-22 66-14 20-34 42-62 42s-48-22-62-42c-14-18-22-38-22-66 0-50 32-84 84-84z" fill="url(#skin)"/>
       <path d="M232 128c4 40-8 62-24 84-12 18-30 34-50 38" fill="none" stroke="#05d9e8" stroke-width="4" stroke-linecap="round" opacity=".75"/>
       <g id="chub"><path d="M132 64c-6-30 14-46 40-36 34 10 44 40 40 78-4 8-10 4-10-4-2-26-14-36-36-34-14 2-28 2-34-4z" fill="#160a22"/><path d="M146 46c14-10 40 0 50 30" stroke="#5a2f86" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+      <g id="hat"><path d="M92 74C100 20 150-6 196 8c30 10 44 40 40 74-8-16-20-26-34-30 4 8 6 16 6 24z" fill="#d8203f"/><path d="M150 14c22-8 48 2 60 30" stroke="#ff6d7f" stroke-width="5" fill="none" stroke-linecap="round" opacity=".6"/><path d="M86 82c36-18 92-18 128 0" stroke="#fff" stroke-width="20" stroke-linecap="round" fill="none"/><circle cx="238" cy="88" r="14" fill="#fff"/></g>
       <g id="eyeL"><ellipse id="wl" cx="112" cy="146" rx="25" ry="27" fill="#fff6d8"/><g clip-path="url(#el)"><g id="pl"><circle r="12" fill="#ffae00"/><ellipse rx="6" ry="10" fill="#160a22"/><circle cx="4" cy="-5" r="3.5" fill="#fff"/></g><path class="hf" d="M88 176c-4-20 6-26 8-40 8 8 8 14 10 20 4-8 6-20 4-32 14 12 16 22 14 32 4-2 6-6 8-10 8 14 4 26-2 34z" fill="#ff8a1f"/><path class="hf" d="M98 176c-2-12 6-16 8-24 6 6 14 12 12 24z" fill="#fff08a"/><path id="lidL" fill="#c41c52"/></g></g>
       <g id="eyeR"><ellipse id="wr" cx="188" cy="146" rx="25" ry="27" fill="#fff6d8"/><g clip-path="url(#er)"><g id="pr"><circle r="12" fill="#ffae00"/><ellipse rx="6" ry="10" fill="#160a22"/><circle cx="4" cy="-5" r="3.5" fill="#fff"/></g><path class="hf" d="M164 176c-4-20 6-26 8-40 8 8 8 14 10 20 4-8 6-20 4-32 14 12 16 22 14 32 4-2 6-6 8-10 8 14 4 26-2 34z" fill="#ff8a1f"/><path class="hf" d="M176 176c-2-12 6-16 8-24 6 6 14 12 12 24z" fill="#fff08a"/><path id="lidR" fill="#c41c52"/></g></g>
       <path id="bl" d="M-27 5C-14-7 8-9 27-3c-18 1-34 4-50 13z" fill="#160a22" stroke="#160a22" stroke-width="5" stroke-linejoin="round"/><path id="br" d="M27 5C14-7-8-9-27-3c18 1 34 4 50 13z" fill="#160a22" stroke="#160a22" stroke-width="5" stroke-linejoin="round"/>
@@ -45,12 +46,13 @@ const Host = (() => {
     sad:   { a: -20, b: -20, y: -2, l: .28, p: 1.1, w: .8, s: -.9, o: .05, k: 0, h: 14, t: 6, lx: 66, ly: 336, rx: 214, ry: 300, hell: 0, wide: 1 },
     hell:  { a: 27, b: 27, y: 8, l: .1, p: .7, w: 1.25, s: 1, o: .45, k: 0, h: -11, t: 0, lx: 34, ly: 236, rx: 236, ry: 236, hell: 1, wide: 1.1 }
   };
-  let emo = 'sly', P = { ...E.sly }, talk = 0, talkT = 0, blink = 0, nextBlink = 2000, lx = 0, ly = 0, last = 0, look = null, pt = null, ptAt = -9e9, say = 0, idle = 0;
+  if (!WINTER) $('hat').remove(); else $('chub').style.display = 'none';
+  let emo = 'sly', P = { ...E.sly }, talk = 0, talkT = 0, blink = 0, nextBlink = 2000, lx = 0, ly = 0, last = 0, look = null, pt = null, ptAt = -9e9, say = 0, idle = 0, vsp = false;
   addEventListener('pointermove', e => { pt = [e.clientX, e.clientY]; ptAt = performance.now(); }, { passive: true });
   addEventListener('pointerdown', e => { pt = [e.clientX, e.clientY]; ptAt = performance.now(); }, { passive: true });
   function frame(t) {
     requestAnimationFrame(frame); if (document.hidden || t - last < 15) return; const dt = Math.min(50, t - last); last = t; const T = E[emo], k = 1 - .84 ** (dt / 16);
-    for (const n in P) P[n] += (T[n] - P[n]) * k; talk += (talkT - talk) * (1 - .55 ** (dt / 16));
+    for (const n in P) P[n] += (T[n] - P[n]) * k; if (Voice.playing) { talkT = Voice.level(); vsp = true; } else if (vsp) { vsp = false; talkT = 0; } talk += (talkT - talk) * (1 - .55 ** (dt / 16));
     let bx = 0, by = Math.sin(t / 700) * 2.5, lxA = P.lx, lyA = P.ly, rxA = P.rx, ryA = P.ry, tilt = P.t + Math.sin(t / 1300) * 1.6, open = Math.max(P.o, talk);
     if (emo === 'evil') { by += Math.abs(Math.sin(t / 75)) * -8; open = .45 + Math.abs(Math.sin(t / 75)) * .6; tilt += Math.sin(t / 150) * 2.5; lyA += Math.sin(t / 75) * 7; }
     if (emo === 'clap') { const c = Math.abs(Math.sin(t / 95)); lxA -= c * 30; rxA += c * 30; by -= c * 3; }
@@ -79,18 +81,26 @@ const Host = (() => {
   let finish = null;
   const api = {
     get emo() { return emo; }, mood(e) { emo = E[e] ? e : 'sly'; box.dataset.emo = emo; }, look(el) { look = el; },
-    async say(text, e = 'sly', quick) {
-      const id = ++say; idle = 0; if (finish) finish(); api.mood(e); if (e === 'evil') Snd.laugh(); if (e === 'clap') Snd.clapS(); const voice = TTS.say(text, e);
-      bub.classList.add('on'); bub.classList.remove('pop'); void bub.offsetWidth; bub.classList.add('pop'); bub.dataset.emo = e; txt.innerHTML = `<span></span><i></i>`; const [a, b] = txt.children; bub.setAttribute('aria-label', text); let skip = false; finish = () => { skip = true; };
-      const chars = [...text], step = (quick ? 22 : 43) * sayRate(); if (sayRate() < .1) skip = true; let i = 0, carry = 0, prev = performance.now();
+    /* text — на екран, voice — що звучить (без імен). Запис є — говорить голосом, немає — бурмоче */
+    async say(text, e = 'sly', voice = text, apart = false) {
+      const id = ++say; idle = 0; if (finish) finish(); Voice.stop(); api.mood(e); if (e === 'clap') Snd.clapS();
+      bub.classList.add('on'); bub.classList.remove('pop'); void bub.offsetWidth; bub.classList.add('pop'); bub.dataset.emo = e; txt.innerHTML = `<span></span><i></i>`; const [a, b] = txt.children; bub.setAttribute('aria-label', text); b.textContent = text; let skip = sayRate() < .1; finish = () => { skip = true; Voice.stop(); };
+      const buf = voice && sayRate() === 1 && Snd.on ? await Promise.race([Voice.get(voice), new Promise(r => setTimeout(r, 1100, null))]) : null; if (id !== say) return; if (!buf && e === 'evil') Snd.laugh();
+      const chars = [...text], step = buf && !apart ? buf.duration * 900 / chars.length : 43 * sayRate(), flat = !!buf && !apart, spoken = buf && !skip ? Voice.play(buf) : null; let i = 0, carry = 0, prev = performance.now();
       await new Promise(res => { const run = () => {
         if (id !== say) return res(); const n = performance.now(); carry += Math.min(120, n - prev); prev = n;
-        while (carry > 0 && i < chars.length) { const ch = chars[i++]; carry -= step + (/[.!?…]/.test(ch) ? step * 7 : ch === ',' ? step * 3 : 0); if (/[а-яіїєґa-z0-9]/i.test(ch)) { if (i % 2 && !skip) { if (!TTS.on) Snd.blip(e, ch); talkT = R(.25, .85); } } else talkT = .04; }
+        while (carry > 0 && i < chars.length) { const ch = chars[i++]; carry -= step + (flat ? 0 : /[.!?…]/.test(ch) ? step * 7 : ch === ',' ? step * 3 : 0); if (/[а-яіїєґa-z0-9]/i.test(ch)) { if (i % 2 && !skip && !buf) { Snd.blip(e, ch); talkT = R(.25, .85); } } else if (!buf) talkT = .04; }
         if (skip) i = chars.length; a.textContent = chars.slice(0, i).join(''); b.textContent = chars.slice(i).join('');
-        if (i >= chars.length) { talkT = 0; finish = null; return res(); } setTimeout(run, 24); }; run(); }); if (voice && id === say && sayRate() > .1) await voice; // з увімкненим голосом чекаємо, доки договорить
+        if (i >= chars.length) { if (!buf) talkT = 0; finish = spoken ? () => Voice.stop() : null; return res(); } setTimeout(run, 24); }; run(); });
+      if (spoken && !apart && id === say) await spoken; if (id === say) finish = null;
     },
-    line(key, v = {}, e) { let l = LINES[key]; const list = l._bag && l._bag.length ? l._bag : (l._bag = shuffle([...l])), x = list.pop(); let [em, t] = Array.isArray(x) ? x : [e || 'sly', x]; t = t.replace(/\{(\w)\}/g, (_, k) => v[k] ?? ''); return api.say(t, e || em); },
-    hush() { say++; talkT = 0; bub.classList.remove('on'); TTS.stop(); }, center(on) { document.body.classList.toggle('center', on); }, hide(on) { document.body.classList.toggle('nohost', on); }
+    /* витягнути репліку з мішка: без повторів, доки не скінчаться всі */
+    line(key, v = {}, e, voice) { const l = LINES[key]; if (!l) return Promise.resolve(); if (!l._bag || !l._bag.length) l._bag = shuffle([...l]); const x = l._bag.pop(), pair = Array.isArray(x), t = pair ? x[1] : x, em = pair ? x[0] : e || 'sly'; return api.say(t.replace(/\{(\w)(?:\|([^}]*))?\}/g, (_, k) => v[k] ?? ''), em, voice || Host.vtext(t, v), !!voice); },
+    vtext: (t, v = {}) => t.replace(/\{(\w)(?:\|([^}]*))?\}/g, (_, k, d) => d !== undefined ? d : v[k] ?? ''),
+    prep(...keys) { keys.forEach(k => { const l = LINES[k]; if (!l) return; if (!l._bag || !l._bag.length) l._bag = shuffle([...l]); const x = l._bag[l._bag.length - 1], t = Array.isArray(x) ? x[1] : x; if (!/\{a\}/.test(t)) Voice.preload([Host.vtext(t)]); }); },
+    get talking() { return !!finish || Voice.playing; },
+    boop() { const was = emo; api.mood('shock'); Snd.boing(); box.animate([{ scale: 1 }, { scale: '1.12 .86' }, { scale: '.94 1.08' }, { scale: 1 }], { duration: 420 }); setTimeout(() => { if (emo === 'shock' && !finish) api.mood(was === 'shock' ? 'sly' : was); }, 800); },
+    hush() { say++; talkT = 0; bub.classList.remove('on'); Voice.stop(); }, center(on) { document.body.classList.toggle('center', on); }, hide(on) { document.body.classList.toggle('nohost', on); }
   };
   bub.addEventListener('click', () => finish && finish());
   // нудьга, якщо довго ніхто нічого не робить

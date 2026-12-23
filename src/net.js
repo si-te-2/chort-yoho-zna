@@ -38,11 +38,11 @@ function Mqtt(url, topic, onMsg, onDrop) {
 }
 
 const Net = (() => {
-  const TOPIC = 'chort-yoho-zna/v2/', FRESH = 9000, GONE = 45000, uid = () => Math.random().toString(36).slice(2, 10);
+  const TOPIC = 'chort-yoho-zna/v3/', FRESH = 9000, GONE = 45000, uid = () => Math.random().toString(36).slice(2, 10);
   const S = { on: false }; let mq = null, timers = [], tries = 0, waiters = new Map(), pend = null, lock = null, ses = 0;
   const ui = {}; // onRoom, onStart, onLobby, onKick, onInput, onState — ставить game.js
   const str = (v, n) => String(v ?? '').slice(0, n), okPlayer = p => p && typeof p === 'object' ? { pid: str(p.pid, 20), name: str(p.name, 20).trim() || 'Безіменний', av: AVATARS[p.av] ? p.av : 'imp', color: COLORS.includes(p.color) ? p.color : COLORS[0], human: !!p.human, skill: clamp(+p.skill || .5, 0, 1) } : null;
-  const okCfg = c => ({ rounds: +c?.rounds === 3 ? 3 : 4, qn: clamp(c?.qn | 0, 1, 3), sec: [15, 20, 30].includes(+c?.sec) ? +c.sec : 15 });
+  const okCfg = c => ({ rounds: [3, 4, 5].includes(+c?.rounds) ? +c.rounds : 5, qn: clamp(c?.qn | 0, 1, 3), sec: [15, 20, 30].includes(+c?.sec) ? +c.sec : 15 });
   const save = () => { if (!S.on) return; try { sessionStorage.setItem('chort.net', JSON.stringify({ code: S.code, host: S.host, hostPid: S.hostPid, pid: S.pid, gid: S.gid, st: S.st, log: S.log, ps: S.ps, cfg: S.cfg, me: S.me, at: Date.now() })); } catch (e) { /* ок */ } };
   const send = o => mq && mq.send({ ...o, f: S.pid });
   const state = t => ui.onState && ui.onState(t);
@@ -69,6 +69,7 @@ const Net = (() => {
 
   function got(m) {
     if (m.f === S.pid || typeof m.f !== 'string' || !S.on) return; S.seen[m.f] = Date.now();
+    if (m.t === 're') { ui.onReact && ui.onReact(m.f, m.e | 0); return; }
     if (S.host) {
       if (m.t === 'hello') {
         const p = okPlayer({ ...m.me, pid: m.f, human: true }); if (!p) return; const old = S.ps.find(x => x.pid === m.f); if (old) return beat();
@@ -99,14 +100,16 @@ const Net = (() => {
   const reset = () => { S.i = 1; S.box = {}; pend = null; waiters = new Map(); };
   function flush() { if (!S.started && S.log[0] && S.st === 'game') { S.started = true; reset(); return ui.onStart(S.log[0].v); } for (const [i, w] of [...waiters]) if (S.log[i]) { waiters.delete(i); w(S.log[i].v); } }
   function push(i, v) { S.log[i] = { v }; send({ t: 'log', gid: S.gid, from: i, items: [{ v }] }); save(); return v; }
-  function input(pid, k, v) { (S.box[k] ||= {})[pid] ??= { v }; ui.onInput && ui.onInput(pid, k); }
+  function input(pid, k, v) { const b = S.box[k] ||= {}, o = b[pid]; if (o && JSON.stringify(o.v) === JSON.stringify(v)) return; b[pid] = { v }; S.moved = Date.now(); ui.onInput && ui.onInput(pid, k); }
   const result = i => S.log[i] ? Promise.resolve(S.log[i].v) : new Promise(r => waiters.set(i, r));
   async function decide(fn) { const i = S.i++; if (S.log[i]) return S.log[i].v; if (!S.host) return result(i); const tk = G.tk, v = await fn(); return tk === G.tk ? push(i, v) : new Promise(() => {}); }
   /* Зібрати ходи всіх живих гравців. local — мій хід, finish — рішення власника */
-  async function gather(local, ms, finish, quorum = 0) { // quorum — скільки голосів досить
+  /* змінити свій хід, доки власник не підбив підсумок */
+  function put(i, v) { if (S.log[i]) return; if (S.host) input(S.pid, i, v); else { pend = { t: 'in', gid: S.gid, k: i, v }; send(pend); (S.box[i] ||= {})[S.pid] = {}; ui.onInput && ui.onInput(S.pid, i); } }
+  async function gather(local, ms, finish, quorum = 0, settle = 0) { // quorum — скільки голосів досить, settle — пауза, щоб передумати
     const i = S.i++, tk = G.tk; S.cur = i; local.then(v => { if (tk !== G.tk || S.log[i]) return; v = v ?? null; if (S.host) input(S.pid, i, v); else { pend = { t: 'in', gid: S.gid, k: i, v }; send(pend); (S.box[i] ||= {})[S.pid] = {}; ui.onInput && ui.onInput(S.pid, i); } });
     if (S.log[i]) return S.log[i].v; if (!S.host) { const v = await result(i); if (pend && pend.k <= i) pend = null; return v; }
-    const t0 = Date.now(), ids = S.ps.filter(p => p.human).map(p => p.pid); await new Promise(r => { const iv = setInterval(() => { if (tk !== G.tk) return clearInterval(iv); const b = S.box[i] || {}; const n = ids.filter(p => b[p]).length; if (ids.every(p => b[p] || !present(p)) || (quorum && n >= quorum) || Date.now() - t0 > ms) { clearInterval(iv); r(); } }, 200); });
+    const t0 = Date.now(), ids = S.ps.filter(p => p.human).map(p => p.pid); await new Promise(r => { const iv = setInterval(() => { if (tk !== G.tk) return clearInterval(iv); const b = S.box[i] || {}; const n = ids.filter(p => b[p]).length; if ((ids.every(p => b[p] || !present(p)) && Date.now() - (S.moved || 0) >= settle) || (quorum && n >= quorum) || Date.now() - t0 > ms) { clearInterval(iv); r(); } }, 200); });
     const got = {}; for (const [p, x] of Object.entries(S.box[i] || {})) if (x.v != null) got[p] = x.v; return push(i, finish(got));
   }
   function leave(silent) { if (S.on && !silent) send({ t: S.host ? 'close' : 'bye' }); ses++; const m = mq; mq = null; if (m) setTimeout(() => m.close(), 250); timers.forEach(clearInterval); timers = []; reset(); S.on = false; S.note = ''; try { sessionStorage.removeItem('chort.net'); } catch (e) { /* ок */ } if (lock) { lock.release().catch(() => {}); lock = null; } state(''); }
@@ -115,7 +118,7 @@ const Net = (() => {
   document.addEventListener('visibilitychange', () => { if (document.hidden || !S.on) return; awake(); S.heard = Date.now(); if (mq && mq.up && mq.idle < 20000) { beat(); if (!S.host && S.st === 'game') need(); } else { const m = mq; ses++; mq = null; if (m) m.close(); again(); } });
   addEventListener('online', () => S.on && again());
   return {
-    S, ui, decide, gather, leave, present, changed, okCfg, okPlayer,
+    S, ui, decide, gather, put, react: e => send({ t: 're', e }), leave, present, changed, okCfg, okPlayer,
     get behind() { return S.on ? Math.max(0, have() - S.i) : 0; },
     async create(me, cfg) { // пробуємо брокери по черзі, доки один не відповість
       for (let b = 0; b < BROKERS.length; b++) {
