@@ -13,6 +13,14 @@ async function wheel(r) {
   if (k === 'gift' || k === 'tax') { const rk = rank(); G.players.forEach(p => { p.prev = p.score; }); if (k === 'gift') rk[rk.length - 1].score += 800; else { const cut = Math.round(rk[0].score * .15), part = Math.floor(cut / (rk.length - 1)); rk[0].score -= part * (rk.length - 1); rk.slice(1).forEach(p => { p.score += part; }); } await board(); }
 }
 
+/* ---------- «Пекельні новини»: коротка сатира між раундами ---------- */
+async function news() {
+  const n = await decide(() => { let s = store.get('seenN', []); if (!Array.isArray(s)) s = []; let f = NEWS.map((_, i) => i).filter(i => !s.includes(i)); if (!f.length) { s = []; f = NEWS.map((_, i) => i); } const k = pick(f); store.set('seenN', [...s, k]); return k; }), t = NEWS[n], run = shuffle(NEWS.filter((_, i) => i !== n)).slice(0, 3).join('   ✦   ');
+  where('Пекельні новини'); Snd.music(null); Voice.preload([t]); const el = show(`<div class="news"><div class="nh"><b>Пекельні новини</b><span class="live">Наживо</span></div><p class="nt" aria-live="polite"></p><div class="tick"><span>${run}</span></div></div>${G.online ? '' : '<div class="ctr"><button class="btn gh" id="nskip">Далі</button></div>'}`); Snd.fanfare();
+  let skip; const cut = new Promise(r => { skip = r; }), b = $('#nskip', el); if (b) b.onclick = live(() => { Snd.click(); Voice.stop(); skip(1); });
+  await Promise.race([cut, (async () => { await Host.line('newsIn', {}, 'clap'); if (!el.isConnected) return; $('.nt', el).textContent = t; $('.nt', el).classList.add('on'); Snd.whoosh(); await Host.say(pick(['Без коментарів.', 'Джерело: чув у казані.', 'Усі збіги випадкові. Майже.', 'Читаю, як написано.']), 'sly', t, true); await wait(t.length * 48); for (let k = 0; Voice.playing && k < 60; k++) await wait(150); await wait(900); })()]);
+}
+
 /* ---------- підмога: одна штука кожного виду на гру ---------- */
 const HELPS = { half: ['Сокира', 'Прибирає дві хибні', '<path d="M14 54L40 22" stroke="#c78d4a" stroke-width="7" stroke-linecap="round"/><path d="M34 12c10-8 22-4 24 8-2 10-10 16-18 14l-10-12z" fill="#cfd8e3"/>'], freeze: ['Морозилка', '+6 секунд', '<path d="M32 6v52M9 19l46 26M55 19L9 45M32 14l-7-6m7 6l7-6M32 50l-7 6m7-6l7 6" stroke="#9ff6ff" stroke-width="5" stroke-linecap="round" fill="none"/>'], dbl: ['Ва-банк', 'Подвоїть очки', '<path d="M32 4l24 28-24 28L8 32z" fill="#ff5c8f"/><text x="32" y="41" text-anchor="middle" font-family="Show,sans-serif" font-size="24" fill="#fff">×2</text>'] };
 function helpBar(Q, p, ob, btns, api) {
