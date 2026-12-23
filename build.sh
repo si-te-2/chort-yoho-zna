@@ -18,7 +18,7 @@ set -e; cd "$(dirname "$0")/src"; O=../index.html
 </head>
 <body>'; cat body.html; echo '<script>
 "use strict";
-{'; cat questions.js art.js more.js audio.js stage.js host.js net.js game.js profile.js room.js; echo '}
+{'; cat questions.js art.js more.js lines.js audio.js stage.js host.js net.js game.js extras.js profile.js room.js; echo '}
 </script>
 </body>
 </html>'; } > $O; wc -c $O

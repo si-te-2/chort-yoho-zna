@@ -11,8 +11,16 @@ const Snd = (() => {
   const rnd = (a, b) => a + Math.random() * (b - a);
   const mtof = m => 440 * 2 ** ((m - 69) / 12);
 
+  /* iPhone у беззвучному режимі глушить звук ігор. Просимо режим «відтворення», а старішим iOS граємо тиху доріжку */
+  let hush = null, an, anBuf;
+  function unmute() {
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback'; } catch (e) { /* не iOS */ }
+    if (!/iP(hone|ad|od)|Mac/.test(navigator.userAgent) || !('ontouchend' in document)) return;
+    if (!hush) { const n = 4000, b = new DataView(new ArrayBuffer(44 + n)), w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); b.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, n, true); for (let i = 0; i < n; i++) b.setUint8(44 + i, 128); hush = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); hush.loop = true; hush.setAttribute('playsinline', ''); }
+    if (hush.paused && !muted && !document.hidden) { const p = hush.play(); if (p) p.catch(() => {}); }
+  }
   function init() {
-    if (ac) { if (ac.state === 'suspended' && !document.hidden) ac.resume().catch(() => {}); return; }
+    unmute(); if (ac) { if (ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {}); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     ac = new C();
     master = ac.createGain(); master.gain.value = muted ? 0 : .85;
@@ -20,6 +28,7 @@ const Snd = (() => {
     master.connect(comp); comp.connect(ac.destination);
     music = ac.createGain(); music.gain.value = .42; music.connect(master);
     sfx = ac.createGain(); sfx.gain.value = .9; sfx.connect(master);
+    an = ac.createAnalyser(); an.fftSize = 512; anBuf = new Uint8Array(512); const vg = ac.createGain(); vg.gain.value = 1.5; an.connect(vg); vg.connect(master);
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     nextT = ac.currentTime + .1;
@@ -81,15 +90,16 @@ const Snd = (() => {
     if (nextT < now() - .3) nextT = now() + .05;
     while (nextT < now() + .13) { if (mode) playStep(nextT, step); nextT += 60 / bpm / 4; if (++step > 15) { step = 0; bar++; } }
   }
-  document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend().catch(() => {}) : ac.resume().catch(() => {}); });
+  document.addEventListener('visibilitychange', () => { if (ac) { if (document.hidden) { ac.suspend().catch(() => {}); if (hush) hush.pause(); } else { ac.resume().catch(() => {}); unmute(); } } });
 
   const safe = f => (...a) => { if (!ac || ac.state !== 'running' || sndQuiet()) return; try { f(...a); } catch (e) { /* звук не критичний */ } };
   const VOX = { sly: [150, 40, 'square'], evil: [118, 60, 'sawtooth'], shock: [260, 90, 'square'], clap: [205, 80, 'square'], bored: [105, 12, 'triangle'], hell: [78, 26, 'sawtooth'], sad: [120, 20, 'triangle'] };
   return {
-    init, get muted() { return muted; }, beats, get time() { return ac ? ac.currentTime : 0; }, get on() { return !!ac && ac.state === 'running'; },
-    toggle() { muted = !muted; store.set('mute', muted); init(); if (master) master.gain.setTargetAtTime(muted ? 0 : .85, now(), .03); return muted; },
+    init, decode: b => ac ? new Promise((r, j) => { const p = ac.decodeAudioData(b, r, j); if (p && p.catch) p.catch(j); }) : null, voiceNode(buf) { if (!ac || ac.state !== 'running') return null; const n = ac.createBufferSource(); n.buffer = buf; n.connect(an); return n; }, voiceLevel() { an.getByteTimeDomainData(anBuf); let m = 0; for (const x of anBuf) m = Math.max(m, Math.abs(x - 128)); return Math.min(1, m / 58); },
+    get muted() { return muted; }, beats, get time() { return ac ? ac.currentTime : 0; }, get on() { return !!ac && ac.state === 'running'; },
+    toggle() { muted = !muted; store.set('mute', muted); init(); if (master) master.gain.setTargetAtTime(muted ? 0 : .85, now(), .03); if (muted) { if (hush) hush.pause(); } return muted; },
     music(m) { if (m === mode) return; mode = m; bar = 0; step = 0; bpm = { lobby: 108, win: 122, think: 112, hell: 128, calm: 96 }[m] || 108; if (ac) nextT = now() + .06; },
-    tempo(b) { bpm = b; }, duck(on) { if (ac) music.gain.setTargetAtTime(on ? .14 : .42, now(), .08); },
+    tempo(b) { bpm = b; }, duck(on) { if (ac) music.gain.setTargetAtTime(on ? .13 : .42, now(), .1); },
     blip: safe((emo, ch) => { const [f, r, type] = VOX[emo] || VOX.sly, t = now(), p = f * (1 + ((ch.charCodeAt(0) * 7) % 11) / 22) + rnd(0, r); tone(p * 2, t, .065, { type, v: .085, to: p * rnd(1.6, 2.3), lp: 2400 }); }),
     click: safe(() => { const t = now(); tone(520, t, .07, { v: .2, to: 900 }); noise(t, .02, { v: .12, f: 4000 }); }),
     hover: safe(() => tone(1300, now(), .03, { v: .03 })),
@@ -122,15 +132,19 @@ const Snd = (() => {
   };
 })();
 
-/* озвучка тексту голосом браузера */
-const TTS = (() => {
-  const S = window.speechSynthesis; let on = false, v = null;
-  const find = () => { try { v = S && S.getVoices().find(x => /^uk/i.test(x.lang)) || null; } catch (e) { v = null; } };
-  if (S) { find(); try { S.addEventListener('voiceschanged', find); } catch (e) { /* старі браузери */ } }
+/* ============================================================
+   ГОЛОС ЧОРТА: готові записи з теки voice/, підвантажуються за потреби.
+   Ім'я файла — хеш тексту, тож змінив репліку — перегенеруй озвучку.
+   ============================================================ */
+const voiceKey = t => { let h = 2166136261; for (const c of new TextEncoder().encode(t)) { h ^= c; h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
+const Voice = (() => {
+  let on = store.get('voice', true), cur = null; const cache = new Map();
+  const get = t => { if (!on || Snd.muted || !location.protocol.startsWith('http')) return Promise.resolve(null); const k = voiceKey(t); if (!cache.has(k)) { cache.set(k, fetch('voice/' + k + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && Snd.decode(b)).catch(() => null)); if (cache.size > 90) cache.delete(cache.keys().next().value); } return cache.get(k); };
+  const stop = () => { if (cur) { const c = cur; cur = null; try { c.src.onended = null; c.src.stop(); } catch (e) { /* уже скінчився */ } Snd.duck(false); c.done(); } };
   return {
-    get on() { return on; },
-    toggle() { find(); if (!v) { on = false; return null; } on = !on; if (!on) S.cancel(); return on; },
-    say(t, emo) { if (!on || !v || Snd.muted) return null; return new Promise(done => { setTimeout(done, 2500 + t.length * 110); try { S.cancel(); const u = new SpeechSynthesisUtterance(t); u.voice = v; u.lang = v.lang; u.rate = emo === 'bored' ? .75 : .93; u.onend = u.onerror = () => done(); u.pitch = { hell: .1, evil: .4, shock: 1.6, clap: 1.3, bored: .5 }[emo] || .7; S.speak(u); } catch (e) { done(); } }); },
-    stop() { if (S && on) S.cancel(); }
+    get on() { return on; }, get, stop, get playing() { return !!cur; }, preload(list) { list.forEach(t => get(t)); },
+    toggle() { on = !on; store.set('voice', on); if (!on) stop(); return on; },
+    play(buf) { stop(); const n = Snd.voiceNode(buf); if (!n) return Promise.resolve(); return new Promise(done => { cur = { src: n, done }; Snd.duck(true); n.onended = () => { if (cur && cur.src === n) { cur = null; Snd.duck(false); } done(); }; n.start(); setTimeout(done, buf.duration * 1000 + 700); }); },
+    level: () => cur ? Snd.voiceLevel() : 0
   };
 })();

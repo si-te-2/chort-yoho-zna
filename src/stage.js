@@ -4,6 +4,7 @@
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
 const shuffle = a => { a = [...a]; for (let i = a.length; i > 1;) { const j = Math.random() * i-- | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const WINTER = (d => (d.getMonth() === 11 && d.getDate() >= 6) || (d.getMonth() === 0 && d.getDate() <= 15))(new Date()); // сніг і шапка
 const BEAM_COL = [[255, 42, 109], [5, 217, 232], [255, 215, 0], [160, 80, 255]];
 
 const Stage = (() => {
@@ -11,6 +12,7 @@ const Stage = (() => {
   let W, H, D, still, beat = 0, hell = 0, tens = 0, dark = 0, moon = 1, last = 0, glowSprite;
   const T = { hell: 0, tens: 0, dark: 0, moon: 1 };
   const embers = Array.from({ length: 46 }, () => ({ x: Math.random(), y: Math.random(), s: R(.6, 2.4), v: R(.02, .08), p: R(0, 6) }));
+  const flakes = WINTER ? Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), s: R(1, 3.4), v: R(.03, .09), p: R(0, 6) })) : [];
   function hut(g, x, y, s, col) { // мазанка неоном
     g.save(); g.translate(x, y); g.scale(s, s); g.fillStyle = '#12081d'; g.strokeStyle = col; g.lineWidth = 2.2 / s; g.lineJoin = 'round'; g.shadowColor = col; g.shadowBlur = 14 * D;
     g.beginPath(); g.rect(-38, -34, 76, 34); g.fill(); g.stroke();
@@ -49,7 +51,7 @@ const Stage = (() => {
     const n = 6; for (let i = 0; i < n; i++) { const c0 = BEAM_COL[i % 4], c = [lerp(c0[0], 255, hell), lerp(c0[1], 40, hell), lerp(c0[2], 20, hell)].map(v => v | 0), sp = REDUCED ? 0 : 1, a = Math.sin(t / (1900 - tens * 900) * sp + i * 1.9) * (.42 + beat * .1) + (i - (n - 1) / 2) * -.1, x = W * (i + .5) / n, L = H * 1.15, w = .075 + beat * .025, al = (.1 + beat * .13) * (1 - dark * .8);
       const g = cx.createLinearGradient(x, 0, x + Math.sin(a) * L, Math.cos(a) * L); g.addColorStop(0, `rgba(${c},${al * 2.2})`); g.addColorStop(.5, `rgba(${c},${al * .8})`); g.addColorStop(1, `rgba(${c},0)`); cx.fillStyle = g; cx.beginPath(); cx.moveTo(x - 5 * D, -5); cx.lineTo(x + Math.sin(a - w) * L, Math.cos(a - w) * L); cx.lineTo(x + Math.sin(a + w) * L, Math.cos(a + w) * L); cx.lineTo(x + 5 * D, -5); cx.fill(); }
     for (const e of embers) { e.y -= e.v * dt * (1 + tens * 1.5 + hell * 2.5); e.x += Math.sin(t / 900 + e.p) * .0006; if (e.y < -.03) { e.y = 1.03; e.x = Math.random(); } const s = e.s * 7 * D * (1 + hell * .6); cx.globalAlpha = (.35 + .4 * Math.sin(t / 260 + e.p * 9)) * clamp(e.y * 2.2, 0, 1); cx.drawImage(glowSprite, e.x * W - s / 2, e.y * H - s / 2, s, s); } cx.globalAlpha = 1;
-    cx.globalCompositeOperation = 'source-over';
+    cx.globalCompositeOperation = 'source-over'; cx.fillStyle = '#fff'; for (const f of flakes) { f.y += f.v * dt * (1 + hell * -.7); f.x += Math.sin(t / 1500 + f.p) * .0004; if (f.y > 1.02) { f.y = -.02; f.x = Math.random(); } cx.globalAlpha = .55 * (1 - hell * .8); cx.beginPath(); cx.arc(f.x * W, f.y * H, f.s * D, 0, 7); cx.fill(); } cx.globalAlpha = 1;
     const p = tens * (REDUCED ? .3 : .3 + .3 * Math.sin(t / 170)) + hell * .22 + dark * .5; if (p > .01) { const g = cx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .25, W / 2, H / 2, Math.max(W, H) * .72); g.addColorStop(0, `rgba(10,0,16,${dark * .45})`); g.addColorStop(1, `rgba(${tens > dark ? 190 : 8},0,${tens > dark ? 40 : 14},${p})`); cx.fillStyle = g; cx.fillRect(0, 0, W, H); }
   }
   build(); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 120); }); requestAnimationFrame(frame);

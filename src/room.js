@@ -14,13 +14,13 @@ const Room = (() => {
     const el = show(`<div class="rint">${code ? `<h2 class="inv">Тебе кличуть у кімнату ${pretty(code)}</h2>` : logo()}<div class="self">${card(m, 'data-me', 'Це ти. Натисни, щоб змінити')}</div>
       <div class="gate"><form id="jf"><label for="code">Код кімнати</label><div class="row c"><span class="pre">ЧОРТ-</span><input id="code" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="00000" value="${code}"><button class="btn cy" type="submit">Увійти</button></div></form>
       ${code ? '' : '<div class="or">або</div><button class="btn big pk go" id="mk">Створити кімнату</button>'}</div><button class="btn sm gh" id="bk">Грати на одному екрані</button></div>`, 'entry');
-    Host.say(code ? 'О, тебе вже чекають! Перевір, чи гарно виглядаєш, і тисни «Увійти».' : 'Онлайн! Тепер я зможу красти душі навіть на відстані.', 'sly');
-    const lock = on => { busy = on; $$('.btn', el).forEach(b => { b.disabled = on; }); }, fail = e => { lock(false); console.info('Онлайн:', e && e.message); Host.say(onClaude ? 'На сторінці Claude онлайн заблоковано. Відкрий гру на її власному сайті.' : 'Не достукався. Перевір інтернет і спробуй ще раз.', 'sad'); };
+    Host.line(code ? 'invited' : 'online');
+    const lock = on => { busy = on; $$('.btn', el).forEach(b => { b.disabled = on; }); }, fail = e => { lock(false); console.info('Онлайн:', e && e.message); Host.line(onClaude ? 'roomClaude' : 'roomFail'); };
     $('[data-me]', el).onclick = () => { Snd.click(); editPlayer(m, () => { keep(m); if (el.isConnected && !busy) { const c = $('#code', el).value; entry(code); $('#code').value = c; } }); };
     $('#bk', el).onclick = () => { Snd.click(); hash(''); Net.leave(true); Lobby.open(); };
     $('#code', el).oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5); };
     $('#jf', el).onsubmit = async e => { e.preventDefault(); if (busy) return; Snd.init(); Snd.click(); const c = $('#code', el).value; if (!/^[1-3]\d{4}$/.test(c)) return toast('Код — це 5 цифр. Перевір, чи все правильно.'); lock(true); toast('Стукаємо в кімнату…'); try { if (await Net.join(c, m)) { busy = false; hash(c); sig = ''; view(); } } catch (x) { Net.leave(true); fail(x); } };
-    if ($('#mk', el)) $('#mk', el).onclick = async () => { if (busy) return; Snd.init(); Snd.click(); lock(true); toast('Орендую приміщення в пеклі…'); try { if (await Net.create(m, { rounds: L.rounds, qn: L.qn, sec: L.sec })) { busy = false; hash(S.code); sig = ''; view(); Host.say('Кімната готова! Клич друзів, поки вони не передумали.', 'clap'); } } catch (x) { Net.leave(true); fail(x); } };
+    if ($('#mk', el)) $('#mk', el).onclick = async () => { if (busy) return; Snd.init(); Snd.click(); lock(true); toast('Орендую приміщення в пеклі…'); try { if (await Net.create(m, { rounds: L.rounds, qn: L.qn, sec: L.sec })) { busy = false; hash(S.code); sig = ''; view(); Host.line('room'); } } catch (x) { Net.leave(true); fail(x); } };
   }
 
   function view() {
@@ -30,7 +30,8 @@ const Room = (() => {
     const el = show(`<div class="codebox"><span>Код кімнати</span><b>${pretty(S.code)}</b><div class="row c"><button class="btn sm cy" id="inv">${ICON.share}Запросити</button><button class="btn sm gh" id="cp">${ICON.copy}Копіювати</button></div></div>
       ${!inside ? `<div class="cap">${S.note || 'Стукаємо в кімнату…'}</div><p class="hint">${S.note ? 'Не закривай сторінку.' : 'Якщо довго тихо, перевір код або попроси власника відкрити гру на екрані.'}</p>` : `
       <div class="plist">${S.ps.map(p => { const mine = p.pid === S.pid; return `<div class="pw ${off.includes(p.pid) ? 'gone' : ''}">${card(p, mine ? 'data-me' : 'disabled', mine ? 'Це ти. Змінити' : p === boss ? 'Власник кімнати' : p.human ? (off.includes(p.pid) ? 'Відійшов від екрана' : 'У кімнаті') : 'Бот')}${host && !mine ? `<button class="del" data-kick="${p.pid || ''}" data-n="${S.ps.indexOf(p)}" aria-label="Прибрати: ${esc(p.name)}">${ICON.x}</button>` : ''}</div>`; }).join('')}${host && S.ps.length < 8 ? `<button class="add" id="bot">${ICON.plus}Бот</button>` : ''}</div>
-      ${host ? `<div class="lfoot sticky"><div class="opts0">${seg('rounds', 'Раундів', [3, 4])}${seg('qn', 'Питань у раунді', [1, 2, 3])}${seg('sec', 'Секунд', [15, 20, 30])}</div><button class="btn big pk go" id="start">Готові до шоу!</button></div>` : `<div class="row c"><span class="tag">${C.rounds} раунди, питань у раунді: ${C.qn}, на відповідь ${C.sec} с</span></div><div class="cap">Чекаємо, поки ${esc(boss ? boss.name : 'власник')} почне шоу</div>`}`}`, 'lobby roomv'); screenEl.scrollTop = top;
+      <p class="hint">Сидите поруч? Лишіть голос Чорта на одному телефоні: кнопка з хмаринкою вгорі.</p>
+      ${host ? `<div class="lfoot sticky"><div class="opts0">${seg('rounds', 'Раундів', [3, 4, 5])}${seg('qn', 'Питань у раунді', [1, 2, 3])}${seg('sec', 'Секунд', [15, 20, 30])}</div><button class="btn big pk go" id="start">Готові до шоу!</button></div>` : `<div class="row c"><span class="tag">Раундів: ${C.rounds}, питань у раунді: ${C.qn}, на відповідь ${C.sec} с</span></div><div class="cap">Чекаємо, поки ${esc(boss ? boss.name : 'власник')} почне шоу</div>`}`}`, 'lobby roomv'); screenEl.scrollTop = top;
     const copy = async t => { try { await navigator.clipboard.writeText(t); toast('Скопійовано. Кидай у чат!'); } catch (e) { toast('Не вийшло скопіювати. Код: ' + pretty(S.code)); } };
     $('#cp', el).onclick = () => { Snd.click(); copy(link() || pretty(S.code)); };
     $('#inv', el).onclick = async () => { Snd.click(); const d = { title: 'Чорт його зна', text: `Заходь грати! Код кімнати: ${pretty(S.code)}` }; if (link()) d.url = link(); if (!navigator.share) return copy(`${d.text} ${d.url || ''}`.trim()); try { await navigator.share(d); } catch (e) { if (e.name !== 'AbortError') copy(`${d.text} ${d.url || ''}`.trim()); } };
@@ -46,7 +47,7 @@ const Room = (() => {
   function quit() { Net.leave(); hash(''); Lobby.open(); }
 
   Object.assign(Net.ui, {
-    onRoom: view, onInput: netTick, onJoin: p => { if (!G.on) Host.line('addHuman', { n: p.name }, 'sly'); },
+    onRoom: view, onInput: netTick, onReact: floatReact, onJoin: p => { if (!G.on) Host.line('addHuman', { n: p.name }, 'sly'); },
     onLobby: () => { resetStage(); sig = ''; view(); },
     onStart: v => { const ps = (Array.isArray(v && v.ps) ? v.ps : []).slice(0, 8).map(Net.okPlayer).filter(Boolean); if (ps.length > 1 && ps.some(p => p.pid === S.pid)) { S.ps = ps; startShow({ ...Net.okCfg(v.cfg), mode: 'net', players: ps }); } },
     onKick: t => { hash(''); Lobby.open(); toast(t); }, onState: t => { const n = $('#net'); n.textContent = t; n.classList.toggle('on', !!t); }
