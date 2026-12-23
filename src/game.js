@@ -123,7 +123,7 @@ async function startShow(L) {
   const seq = { 3: ['classic', 'dirty', 'final'], 4: ['classic', 'dirty', 'auction', 'final'] }[L.rounds] || ['classic', 'blitz', 'dirty', 'auction', 'final']; G.players.forEach(p => { p.help = { half: 1, freeze: 1, dbl: 1 }; }); G.lastTwist = -1;
   await intro();
   for (let i = 0; i < seq.length; i++) {
-    const r = G.round = seq[i]; G.twist = null; await roundIntro(r, i);
+    const r = G.round = seq[i]; G.twist = null; if (i && r !== 'final') await news(); await roundIntro(r, i);
     if (r === 'blitz') { const list = await decide(() => pickBlitz(G.cfg.mode === 'pass' && humans().length > 1 ? 3 : 5)); store.set('seenB', [...new Set([...store.get('seenB', []), ...list])]); G.players.forEach(p => { p.base0 = p.score; }); Voice.preload(list.flatMap(x => [BLITZ[x].q, BLITZ[x].c])); for (let j = 0; j < list.length; j++) await playQuestion(BLITZ[list[j]], BTOPIC, r, j, list.length); G.players.forEach(p => { p.prev = p.base0; }); await board(); continue; }
     if (r === 'dirty') G.players.forEach(p => { p.charges = Math.max(p.charges, 2); }); if (r === 'final') G.players.forEach(p => { p.charges = Math.min(4, p.charges + 1); });
     if (r === 'dirty' || r === 'auction') await wheel(r); const topic = await vote(); G.used.push(topic.id); const qs = (await decide(() => pickQs(topic, r === 'final' ? 0 : L.qn))).map(x => ({ i: topic.q[x.i] ? x.i : -1, o: x.o })); markSeen(topic, qs.map(x => x.i)); Voice.preload(qs.flatMap(x => { const q = x.i < 0 ? topic.fin : topic.q[x.i]; return [q.q, q.c]; }));
