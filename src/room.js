@@ -1,0 +1,62 @@
+/* ============================================================
+   ОНЛАЙН-КІМНАТА: вхід, запрошення, список гравців
+   ============================================================ */
+const Room = (() => {
+  const S = Net.S, L = Lobby.L, pretty = c => 'ЧОРТ-' + c, onClaude = /claude/i.test(location.hostname); let sig = '', busy = false;
+  const me = () => { const m = Profile.me() || { name: 'Гість', av: 'imp', color: COLORS[0] }; return { name: m.name, av: m.av, color: m.color, human: true }; };
+  const keep = p => Profile.save({ name: p.name, av: p.av, color: p.color });
+  const link = () => location.protocol.startsWith('http') && !onClaude ? location.origin + location.pathname + '#' + S.code : '';
+  const hash = c => { try { history.replaceState(null, '', location.pathname + location.search + (c ? '#' + c : '')); } catch (e) { /* ок */ } };
+  const card = (p, id, note) => `<button class="pcard" ${id} style="--c:${p.color}" aria-label="${esc(p.name)}">${av(p.av, p.color)}<b>${esc(p.name)}</b><small>${note}</small></button>`;
+
+  function entry(code = '') {
+    resetStage(); Snd.music('lobby'); const m = me(); $('#bHome').style.visibility = '';
+    const el = show(`<div class="rint">${code ? `<h2 class="inv">Тебе кличуть у кімнату ${pretty(code)}</h2>` : logo()}<div class="self">${card(m, 'data-me', 'Це ти. Натисни, щоб змінити')}</div>
+      <div class="gate"><form id="jf"><label for="code">Код кімнати</label><div class="row c"><span class="pre">ЧОРТ-</span><input id="code" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="00000" value="${code}"><button class="btn cy" type="submit">Увійти</button></div></form>
+      ${code ? '' : '<div class="or">або</div><button class="btn big pk go" id="mk">Створити кімнату</button>'}</div><button class="btn sm gh" id="bk">Грати на одному екрані</button></div>`, 'entry');
+    Host.say(code ? 'О, тебе вже чекають! Перевір, чи гарно виглядаєш, і тисни «Увійти».' : 'Онлайн! Тепер я зможу красти душі навіть на відстані.', 'sly');
+    const lock = on => { busy = on; $$('.btn', el).forEach(b => { b.disabled = on; }); }, fail = e => { lock(false); console.info('Онлайн:', e && e.message); Host.say(onClaude ? 'На сторінці Claude онлайн заблоковано. Відкрий гру на її власному сайті.' : 'Не достукався. Перевір інтернет і спробуй ще раз.', 'sad'); };
+    $('[data-me]', el).onclick = () => { Snd.click(); editPlayer(m, () => { keep(m); if (el.isConnected && !busy) { const c = $('#code', el).value; entry(code); $('#code').value = c; } }); };
+    $('#bk', el).onclick = () => { Snd.click(); hash(''); Net.leave(true); Lobby.open(); };
+    $('#code', el).oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5); };
+    $('#jf', el).onsubmit = async e => { e.preventDefault(); if (busy) return; Snd.init(); Snd.click(); const c = $('#code', el).value; if (!/^[1-3]\d{4}$/.test(c)) return toast('Код — це 5 цифр. Перевір, чи все правильно.'); lock(true); toast('Стукаємо в кімнату…'); try { if (await Net.join(c, m)) { busy = false; hash(c); sig = ''; view(); } } catch (x) { Net.leave(true); fail(x); } };
+    if ($('#mk', el)) $('#mk', el).onclick = async () => { if (busy) return; Snd.init(); Snd.click(); lock(true); toast('Орендую приміщення в пеклі…'); try { if (await Net.create(m, { rounds: L.rounds, qn: L.qn, sec: L.sec })) { busy = false; hash(S.code); sig = ''; view(); Host.say('Кімната готова! Клич друзів, поки вони не передумали.', 'clap'); } } catch (x) { Net.leave(true); fail(x); } };
+  }
+
+  function view() {
+    if (G.on || !S.on) return; if (!$('.roomv')) { resetStage(); sig = ''; Snd.music('lobby'); $('#bHome').style.visibility = ''; }
+    const host = S.host, off = host ? S.ps.filter(p => p.human && !Net.present(p.pid)).map(p => p.pid) : [], inside = host || (S.joined && S.st === 'lobby'), now = JSON.stringify([S.code, S.ps, S.cfg, off, inside, S.note, S.hostPid]); if (now === sig) return; sig = now; where(pretty(S.code)); const top = screenEl.scrollTop, C = S.cfg, boss = S.ps.find(p => p.pid === S.hostPid);
+    const seg = (k, t, v) => `<div class="seg"><span>${t}</span><div>${v.map(x => `<button data-set="${k}" data-v="${x}" aria-pressed="${C[k] === x}">${x}</button>`).join('')}</div></div>`;
+    const el = show(`<div class="codebox"><span>Код кімнати</span><b>${pretty(S.code)}</b><div class="row c"><button class="btn sm cy" id="inv">${ICON.share}Запросити</button><button class="btn sm gh" id="cp">${ICON.copy}Копіювати</button></div></div>
+      ${!inside ? `<div class="cap">${S.note || 'Стукаємо в кімнату…'}</div><p class="hint">${S.note ? 'Не закривай сторінку.' : 'Якщо довго тихо, перевір код або попроси власника відкрити гру на екрані.'}</p>` : `
+      <div class="plist">${S.ps.map(p => { const mine = p.pid === S.pid; return `<div class="pw ${off.includes(p.pid) ? 'gone' : ''}">${card(p, mine ? 'data-me' : 'disabled', mine ? 'Це ти. Змінити' : p === boss ? 'Власник кімнати' : p.human ? (off.includes(p.pid) ? 'Відійшов від екрана' : 'У кімнаті') : 'Бот')}${host && !mine ? `<button class="del" data-kick="${p.pid || ''}" data-n="${S.ps.indexOf(p)}" aria-label="Прибрати: ${esc(p.name)}">${ICON.x}</button>` : ''}</div>`; }).join('')}${host && S.ps.length < 8 ? `<button class="add" id="bot">${ICON.plus}Бот</button>` : ''}</div>
+      ${host ? `<div class="lfoot sticky"><div class="opts0">${seg('rounds', 'Раундів', [3, 4])}${seg('qn', 'Питань у раунді', [1, 2, 3])}${seg('sec', 'Секунд', [15, 20, 30])}</div><button class="btn big pk go" id="start">Готові до шоу!</button></div>` : `<div class="row c"><span class="tag">${C.rounds} раунди, питань у раунді: ${C.qn}, на відповідь ${C.sec} с</span></div><div class="cap">Чекаємо, поки ${esc(boss ? boss.name : 'власник')} почне шоу</div>`}`}`, 'lobby roomv'); screenEl.scrollTop = top;
+    const copy = async t => { try { await navigator.clipboard.writeText(t); toast('Скопійовано. Кидай у чат!'); } catch (e) { toast('Не вийшло скопіювати. Код: ' + pretty(S.code)); } };
+    $('#cp', el).onclick = () => { Snd.click(); copy(link() || pretty(S.code)); };
+    $('#inv', el).onclick = async () => { Snd.click(); const d = { title: 'Чорт його зна', text: `Заходь грати! Код кімнати: ${pretty(S.code)}` }; if (link()) d.url = link(); if (!navigator.share) return copy(`${d.text} ${d.url || ''}`.trim()); try { await navigator.share(d); } catch (e) { if (e.name !== 'AbortError') copy(`${d.text} ${d.url || ''}`.trim()); } };
+    el.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+      if ('me' in d) { Snd.click(); const x = S.ps.find(p => p.pid === S.pid), m = { ...x }; editPlayer(m, () => { keep(m); Net.setMe({ name: m.name, av: m.av, color: m.color }); sig = ''; view(); }); }
+      else if (d.set) { Snd.click(); S.cfg = Net.okCfg({ ...S.cfg, [d.set]: +d.v }); Net.changed(); }
+      else if ('kick' in d) { Snd.pass(); if (d.kick) Net.kick(d.kick); else { S.ps.splice(+d.n, 1); Net.changed(); } }
+      else if (b.id === 'bot') { Snd.click(); const x = Net.okPlayer(Lobby.bot(S.ps)); S.ps.push(x); Net.changed(); Host.line('addBot', { n: x.name }, 'evil'); }
+      else if (b.id === 'start') { Snd.click(); if (S.ps.length < 2) return toast('Поки ти тут сам. Поклич когось або додай бота.'); Net.start(S.ps.filter(p => !p.human || Net.present(p.pid)), S.cfg); }
+    };
+  }
+  function quit() { Net.leave(); hash(''); Lobby.open(); }
+
+  Object.assign(Net.ui, {
+    onRoom: view, onInput: netTick, onJoin: p => { if (!G.on) Host.line('addHuman', { n: p.name }, 'sly'); },
+    onLobby: () => { resetStage(); sig = ''; view(); },
+    onStart: v => { const ps = (Array.isArray(v && v.ps) ? v.ps : []).slice(0, 8).map(Net.okPlayer).filter(Boolean); if (ps.length > 1 && ps.some(p => p.pid === S.pid)) { S.ps = ps; startShow({ ...Net.okCfg(v.cfg), mode: 'net', players: ps }); } },
+    onKick: t => { hash(''); Lobby.open(); toast(t); }, onState: t => { const n = $('#net'); n.textContent = t; n.classList.toggle('on', !!t); }
+  });
+  function boot() {
+    const h = location.hash.slice(1), code = /^[1-3]\d{4}$/.test(h) ? h : ''; let old = null; try { old = JSON.parse(sessionStorage.getItem('chort.net')); } catch (e) { old = null; }
+    const start = () => code ? entry(code) : Lobby.open();
+    if (old && (!code || old.code === code) && Net.resume()) { if (S.st !== 'game') view(); else if (!G.on) { resetStage(); show(`<div class="cap">Повертаємось у гру…</div>`); $('#bHome').style.visibility = ''; } } else if (!Profile.me()) Profile.open(start, true); else start();
+  }
+  addEventListener('hashchange', () => { const c = location.hash.slice(1); if (/^[1-3]\d{4}$/.test(c) && !(S.on && S.code === c)) { if (S.on) Net.leave(); if (Profile.me()) entry(c); else Profile.open(() => entry(c), true); } });
+  return { entry, view, quit, boot };
+})();
+Room.boot();
