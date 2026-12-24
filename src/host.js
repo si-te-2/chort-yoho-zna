@@ -62,21 +62,21 @@ const Host = (() => {
     if (emo === 'shock') bx = Math.sin(t / 28) * 1.5;
     if (talk > .1 && (emo === 'sly' || emo === 'hell')) lyA += Math.sin(t / 190) * 10 - 16;
     if (REDUCED) { bx = 0; tilt = P.t; }
-    const see = () => { let g = null; if (look && look.isConnected) { const r = look.getBoundingClientRect(); g = [r.left + r.width / 2, r.top + r.height / 2]; } if (pt && t - ptAt < 1600) g = pt; const br = box.getBoundingClientRect(), ex = br.left + br.width / 2, ey = br.top + br.height * .37; if (!g) g = [ex + Math.sin(t / 1700) * 300, ey + Math.cos(t / 2300) * 120]; const dx = g[0] - ex, dy = g[1] - ey, dl = Math.hypot(dx, dy) || 1, m = Math.min(1, dl / 120); lx += (dx / dl * 12 * m - lx) * k * .8; ly += (dy / dl * 13 * m - ly) * k * .8; if (emo === 'bored') ly = Math.max(ly, 2); };
-    see();
-    nextBlink -= dt; if (nextBlink < 0) { blink = 1; nextBlink = R(1700, 4800); } blink = Math.max(0, blink - dt / 130); const lid = clamp(P.l + (blink > 0 ? Math.sin(blink * Math.PI) * 1.2 : 0), 0, 1.02);
-    const sp = emo === 'evil' || emo === 'hell' ? 210 : emo === 'bored' ? 1100 : 480, q = Math.sin(t / sp) * 20, q2 = Math.cos(t / sp) * 14, tx = 266 + q, ty = 226 + q2, w = 38 * P.w * (1 - talk * .16), c = P.s * 11, y0 = 211, L = [150 - w, y0 - c * .8 + P.k * .3], Rr = [150 + w, y0 - c * .8 - P.k], up = y0 + c * .75 - open * 3, dn = up + 3 + open * 46;
-    if (H3.on) return H3.draw({ t, bx, by, tilt, h: P.h, a: P.a, b: P.b, y: P.y, p: P.p, wide: P.wide, hell: P.hell, lid, gx: lx / 12 * .5, gy: ly / 13 * .4, lx, yaw: lx / 12 * .3, pitch: ly / 13 * .17, sly: emo === 'sly', clap: emo === 'clap', L, R: Rr, up, dn, open, soft: document.body.classList.contains('soft'), hat: WINTER, hands: [lxA, lyA, rxA, ryA, emo === 'clap' ? 60 : (lxA - 84) * .5 + Math.sin(t / 500) * 6, emo === 'clap' ? -14 : -12 + Math.sin(t / 800) * 3], tail: [[206, 372], [268, 392], [292, 340], [262 - q * .6, 304], [232 - q * 1.2, 268], [246 + q, 250], [tx, ty]], tipR: q * .9 + 12 });
     S('headg', 'transform', `translate(${bx} ${by}) rotate(${tilt} 150 245)`); S('bodyg', 'transform', `translate(0 ${by * .4})`);
     S('hornL', 'transform', `rotate(${-P.h + Math.sin(t / 420) * 1.5} 100 88)`); S('hornR', 'transform', `rotate(${P.h - Math.sin(t / 420) * 1.5} 200 88)`); S('chub', 'transform', `rotate(${Math.sin(t / 520) * 3 + tilt * -.5} 145 62)`);
+    // погляд
+    let g = null; if (look && look.isConnected) { const r = look.getBoundingClientRect(); g = [r.left + r.width / 2, r.top + r.height / 2]; } if (pt && t - ptAt < 1600) g = pt; const br = box.getBoundingClientRect(), ex = br.left + br.width / 2, ey = br.top + br.height * .37;
+    if (!g) g = [ex + Math.sin(t / 1700) * 300, ey + Math.cos(t / 2300) * 120]; const dx = g[0] - ex, dy = g[1] - ey, dl = Math.hypot(dx, dy) || 1, m = Math.min(1, dl / 120); lx += (dx / dl * 12 * m - lx) * k * .8; ly += (dy / dl * 13 * m - ly) * k * .8; if (emo === 'bored') ly = Math.max(ly, 2);
+    nextBlink -= dt; if (nextBlink < 0) { blink = 1; nextBlink = R(1700, 4800); } blink = Math.max(0, blink - dt / 130); const lid = clamp(P.l + (blink > 0 ? Math.sin(blink * Math.PI) * 1.2 : 0), 0, 1.02);
     [['L', 112, 'pl', 'wl', 'cel'], ['R', 188, 'pr', 'wr', 'cer']].forEach(([s, x, p, w, c]) => { S(p, 'transform', `translate(${x + lx} ${146 + ly}) scale(${P.p})`); S(w, 'ry', 27 * P.wide); S(c, 'ry', 27 * P.wide); const y = 146 - 32 + lid * 60, sl = (s === 'L' ? 1 : -1) * (P.a + P.b) * .16; S('lid' + s, 'd', `M${x - 34} 100H${x + 34}V${y + (s === 'L' ? sl : -sl)}Q${x} ${y + 7} ${x - 34} ${y - (s === 'L' ? sl : -sl)}z`); });
     S('bl', 'transform', `translate(112 ${110 + P.y}) rotate(${P.a})`); S('br', 'transform', `translate(188 ${110 + P.y - (emo === 'sly' ? 6 : 0)}) rotate(${-P.b})`);
     // рот
+    const w = 38 * P.w * (1 - talk * .16), c = P.s * 11, y0 = 211, L = [150 - w, y0 - c * .8 + P.k * .3], Rr = [150 + w, y0 - c * .8 - P.k], up = y0 + c * .75 - open * 3, dn = up + 3 + open * 46;
     const d = `M${L}Q150 ${up} ${Rr}Q150 ${dn} ${L}z`; S('mo', 'd', d); S('mclip', 'd', d); S('ml', 'd', `M${L}Q150 ${up} ${Rr}` + (open > .08 ? `Q150 ${dn} ${L}` : '')); S('teeth', 'd', `M${L}Q150 ${up} ${Rr}l0 5 -${w * .5} ${6 + open * 3} -4 9 -5 -7 -${w} 0 -5 7 -4 -9z`); S('tongue', 'transform', `translate(${150 + lx * .3} ${up + open * 23 + 5})`);
     S('beard', 'transform', `translate(0 ${open * 9}) rotate(${Math.sin(t / 400) * 3} 150 244)`);
     // руки та хвіст
     const arm = (id, x, y, hx, hy, s) => S(id, 'd', `M${x} ${y}Q${x + s * 26} ${(y + hy) / 2 + 42} ${hx} ${hy}`); arm('aL', 84, 296, lxA, lyA, -1); arm('aR', 216, 296, rxA, ryA + 13, 1); S('hL', 'transform', `translate(${lxA} ${lyA}) rotate(${emo === 'clap' ? 60 : (lxA - 84) * .5 + Math.sin(t / 500) * 6})`); S('hR', 'transform', `translate(${rxA} ${ryA}) rotate(${emo === 'clap' ? -14 : -12 + Math.sin(t / 800) * 3})`);
-    S('tail', 'd', `M206 372C268 392 292 340 ${262 - q * .6} 304S${246 + q} 250 ${tx} ${ty}`); S('tip', 'transform', `translate(${tx} ${ty}) rotate(${q * .9 + 12})`);
+    const sp = emo === 'evil' || emo === 'hell' ? 210 : emo === 'bored' ? 1100 : 480, q = Math.sin(t / sp) * 20, q2 = Math.cos(t / sp) * 14, tx = 266 + q, ty = 226 + q2; S('tail', 'd', `M206 372C268 392 292 340 ${262 - q * .6} 304S${246 + q} 250 ${tx} ${ty}`); S('tip', 'transform', `translate(${tx} ${ty}) rotate(${q * .9 + 12})`);
     S('haura', 'opacity', P.hell * (.7 + Math.sin(t / 110) * .2)); box.style.setProperty('--hf', P.hell); 
   }
   requestAnimationFrame(frame);
