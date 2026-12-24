@@ -2,6 +2,7 @@
    ЧОРТ: SVG-персонаж, міміка через плавну інтерполяцію, мова
    ============================================================ */
 let sayRate = () => 1; // темп мови: менше 1 — швидше
+let seedOf = () => ''; // онлайн усі телефони тягнуть репліки за одним зерном, тож Чорт усюди каже те саме
 const Host = (() => {
   const box = document.getElementById('host'), bub = document.getElementById('bubble'), txt = document.getElementById('btext');
   let st = ''; for (let y = 0; y < 13; y++) for (let x = 0; x < 5; x++) if ((Math.abs(x - 2) + Math.abs(y % 6 - 3)) % 3 === 0) st += `M${134 + x * 7} ${276 + y * 8}l4.5 4.500m0-4.500l-4.5 4.5`;
@@ -80,14 +81,19 @@ const Host = (() => {
   }
   requestAnimationFrame(frame);
   let finish = null;
+  const cnt = new Map(), hash = s => parseInt(voiceKey(s), 36);
+  const order = (seed, l) => { let h = hash(seed); const rnd = () => { h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, a = [...l]; for (let i = a.length; i > 1;) { const j = rnd() * i-- | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const at = (s, key, l, c) => order(s + key + (c / l.length | 0), l)[c % l.length];
+  function upcoming(key, l, n) { const s = seedOf(); if (s) { const c = cnt.get(key) || 0; return Array.from({ length: Math.min(n, l.length) }, (_, i) => at(s, key, l, c + i)); } if (!l._bag || !l._bag.length) l._bag = shuffle([...l]); return l._bag.slice(-n).reverse(); }
+  function draw(key, l) { const s = seedOf(); if (s) { const c = cnt.get(key) || 0; cnt.set(key, c + 1); return at(s, key, l, c); } if (!l._bag || !l._bag.length) l._bag = shuffle([...l]); return l._bag.pop(); }
   const api = {
     get emo() { return emo; }, mood(e) { emo = E[e] ? e : 'sly'; box.dataset.emo = emo; }, look(el) { look = el; },
     /* text — на екран, voice — що звучить (без імен). Запис є — говорить голосом, немає — бурмоче */
     async say(text, e = 'sly', voice = text, apart = false) {
       const id = ++say; idle = 0; if (finish) finish(); Voice.stop(); api.mood(e); if (e === 'clap') Snd.clapS();
       bub.classList.add('on'); bub.classList.remove('pop'); void bub.offsetWidth; bub.classList.add('pop'); bub.dataset.emo = e; txt.innerHTML = `<span></span><i></i>`; const [a, b] = txt.children; bub.setAttribute('aria-label', text); b.textContent = text; let skip = sayRate() < .1; finish = () => { skip = true; Voice.stop(); };
-      const buf = voice && sayRate() === 1 && Snd.on ? await Promise.race([Voice.get(voice), new Promise(r => setTimeout(r, 1100, null))]) : null; if (id !== say) return; if (!buf && e === 'evil') Snd.laugh();
-      const chars = [...text], step = buf && !apart ? buf.duration * 900 / chars.length : 43 * sayRate(), flat = !!buf && !apart, spoken = buf && !skip ? Voice.play(buf) : null; let i = 0, carry = 0, prev = performance.now();
+      const buf = voice && sayRate() >= .1 && Snd.on ? await Promise.race([Voice.get(voice, true), new Promise(r => setTimeout(r, 3500, null))]) : null; if (id !== say) return; if (!buf && e === 'evil') Snd.laugh();
+      const chars = [...text], step = buf && !apart ? buf.duration * 900 / (sayRate() < 1 ? 1.12 : 1) / chars.length : 43 * sayRate(), flat = !!buf && !apart, spoken = buf && !skip ? Voice.play(buf, sayRate() < 1 ? 1.12 : 1) : null; let i = 0, carry = 0, prev = performance.now();
       await new Promise(res => { const run = () => {
         if (id !== say) return res(); const n = performance.now(); carry += Math.min(120, n - prev); prev = n;
         while (carry > 0 && i < chars.length) { const ch = chars[i++]; carry -= step + (flat ? 0 : /[.!?…]/.test(ch) ? step * 7 : ch === ',' ? step * 3 : 0); if (/[а-яіїєґa-z0-9]/i.test(ch)) { if (i % 2 && !skip && !buf) { Snd.blip(e, ch); talkT = R(.25, .85); } } else if (!buf) talkT = .04; }
@@ -95,10 +101,14 @@ const Host = (() => {
         if (i >= chars.length) { if (!buf) talkT = 0; finish = spoken ? () => Voice.stop() : null; return res(); } setTimeout(run, 24); }; run(); });
       if (spoken && !apart && id === say) await spoken; if (id === say) finish = null;
     },
-    /* витягнути репліку з мішка: без повторів, доки не скінчаться всі */
-    line(key, v = {}, e, voice) { const l = Mood.lines(key); if (!l) return Promise.resolve(); if (!l._bag || !l._bag.length) l._bag = shuffle([...l]); const x = l._bag.pop(), pair = Array.isArray(x), t = pair ? x[1] : x, em = pair ? x[0] : e || 'sly'; return api.say(t.replace(/\{(\w)(?:\|([^}]*))?\}/g, (_, k) => v[k] ?? ''), em, voice || Host.vtext(t, v), !!voice); },
+    /* витягнути репліку з мішка: без повторів, доки не скінчаться всі. Онлайн порядок у мішку спільний для кімнати */
+    line(key, v = {}, e, voice) { const l = Mood.lines(key); if (!l) return Promise.resolve(); const x = draw(key, l), pair = Array.isArray(x), t = pair ? x[1] : x, em = pair ? x[0] : e || 'sly'; if (!voice) Voice.preload(api.peek(key, 1)); return api.say(t.replace(/\{(\w)(?:\|([^}]*))?\}/g, (_, k) => v[k] ?? ''), em, voice || Host.vtext(t, v), !!voice); },
+    reseed() { cnt.clear(); }, roll: (tag, n) => { const s = seedOf(); if (!s) return Math.random() * n | 0; const k = '?' + tag, c = cnt.get(k) || 0; cnt.set(k, c + 1); return hash(s + k + c) % n; },
+    deck(key) { const s = seedOf(), l = Mood.lines(key) || []; return s ? order(s + key, l) : shuffle(l); },
+    /* що Чорт скаже наступним: щоб завантажити голос заздалегідь */
+    peek(key, n) { const l = Mood.lines(key); if (!l || !l.length) return []; return upcoming(key, l, n).map(x => Array.isArray(x) ? x[1] : x).filter(t => !/\{a\}/.test(t)).map(t => Host.vtext(t)); },
     vtext: (t, v = {}) => t.replace(/\{(\w)(?:\|([^}]*))?\}/g, (_, k, d) => d !== undefined ? d : v[k] ?? ''),
-    prep(...keys) { keys.forEach(k => { const l = Mood.lines(k); if (!l) return; if (!l._bag || !l._bag.length) l._bag = shuffle([...l]); const x = l._bag[l._bag.length - 1], t = Array.isArray(x) ? x[1] : x; if (!/\{a\}/.test(t)) Voice.preload([Host.vtext(t)]); }); },
+prep(...keys) { keys.forEach(k => Voice.preload(api.peek(k, 1), true)); },
     get talking() { return !!finish || Voice.playing; },
     boop() { if (box.classList.contains('sulk')) return Snd.boing(); const was = emo; api.mood('shock'); Snd.boing(); box.animate([{ scale: 1 }, { scale: '1.12 .86' }, { scale: '.94 1.08' }, { scale: 1 }], { duration: 420 }); setTimeout(() => { if (emo === 'shock' && !finish) api.mood(was === 'shock' ? 'sly' : was); }, 800); },
     hush() { say++; talkT = 0; bub.classList.remove('on'); Voice.stop(); }, center(on) { document.body.classList.toggle('center', on); }, hide(on) { document.body.classList.toggle('nohost', on); }

@@ -12,7 +12,7 @@ const cap = c => c === 'Semicolon' ? ';' : c.slice(3);
 const G = { tk: 0, players: [], cfg: null };
 /* Паузи прив'язані до поточної гри: вийшли в лобі — старі сценарії просто завмирають */
 const pace = () => { if (!G.online) return 1; const b = Net.behind; return b >= 3 ? .02 : b ? .4 : 1; }; // відстали від кімнати — наздоганяємо
-sayRate = pace; sndQuiet = () => pace() < .1;
+sayRate = pace; seedOf = () => G.online ? Net.S.gid || '' : ''; sndQuiet = () => pace() < .1;
 const wait = ms => { const tk = G.tk; return new Promise(r => setTimeout(() => tk === G.tk && r(), ms * pace())); };
 const decide = async fn => G.online ? Net.decide(fn) : fn(); // випадкове вирішує один телефон на кімнату
 const live = f => { const tk = G.tk; return (...a) => { if (tk === G.tk) return f(...a); }; };
@@ -122,7 +122,7 @@ const ROUND = {
 const stakeBase = p => Math.max(p.score, 1000); // бідним Чорт позичає до тисячі
 const humans = () => G.players.filter(p => p.human), rank = () => [...G.players].sort((a, b) => b.score - a.score);
 async function startShow(L) {
-  G.tk++; G.on = true; closeModal(); $('#bHome').style.visibility = ''; Host.canBore = false; Host.look(null); G.cfg = { mode: L.mode, qn: L.qn, sec: L.sec }; G.used = []; G.log = []; G.online = L.mode === 'net';
+  G.tk++; G.on = true; closeModal(); $('#bHome').style.visibility = ''; Host.canBore = false; Host.look(null); G.cfg = { mode: L.mode, qn: L.qn, sec: L.sec }; G.used = []; G.log = []; G.online = L.mode === 'net'; Host.reseed(); Voice.preload(Object.keys(LINES).filter(k => !/^(T_|W_|P_|RO_|r_|mood|room|case|wear|level|home|back|lobby|winter|online|invited|reg|sound|bored|add)/.test(k)).flatMap(k => Host.peek(k, 2)));
   G.players = L.players.map((p, id) => ({ ...p, id, score: 0, streak: 0, charges: 0, place: 1, worst: 1, s: { ok: 0, bad: 0, none: 0, time: 0, n: 0, sent: 0, recv: 0, refl: 0, stole: 0, lost: 0, betW: 0, betL: 0, best: 0 } }));
   G.me = G.online ? G.players.find(p => p.pid === Net.S.pid) : null; G.boss = G.online ? (G.players.find(p => p.pid === Net.S.hostPid) || G.players[0]).name : '';
   G.sulk = 0; G.gr = ''; G.bossWon = null; G.players.forEach(p => { p.help = { half: 1, freeze: 1, dbl: 1, bribe: 1 }; }); G.lastTwist = -1;
@@ -150,14 +150,14 @@ async function intro() {
   for (const n of [3, 2, 1]) { curin.innerHTML = `<div class="count">${n}</div>`; Snd.count(n); await wait(850); }
   Snd.drum(.9); curin.innerHTML = `<div class="count" style="font-size:16vmin">Ефір!</div>`; await wait(950); curin.style.left = ''; Stage.set({ dark: 0, moon: 0 }); Snd.fanfare(); await uncurtain(); curin.innerHTML = '';
   Host.center(true); Host.hide(false); await wait(700); Fx.confetti(innerWidth * .15, innerHeight * .8, 60); Fx.confetti(innerWidth * .85, innerHeight * .8, 60);
-  Host.prep('meet'); for (const [e, t] of LINES['intro' + (1 + Math.random() * 4 | 0)]) { await Host.say(t, e); await wait(1700); }
+  Host.prep('meet'); for (const [e, t] of LINES['intro' + (1 + Host.roll('intro', 4))]) { await Host.say(t, e); await wait(1700); }
   Host.center(false); Snd.music('lobby'); const el = show(`<div class="rint"><h2 style="font-size:clamp(30px,5vw,60px)">Гравці вечора</h2><div class="meet"></div></div>`), m = $('.meet', el); Host.line('meet', {}, 'clap');
   for (const p of G.players) { const d = document.createElement('div'); d.className = 'pin'; d.innerHTML = av(p.av, p.color) + `<span>${esc(p.name)}</span>`; m.append(d); Snd.lock(); await wait(300); Fx.sparks(...mid(d), 14, p.color); }
   await next(el, 'Почати!');
 }
 async function roundIntro(r, i) {
   const D = ROUND[r], fin = r === 'final'; where(D.name); Snd.music(null); Stage.set({ hell: fin ? 1 : 0, tens: 0 });
-  if (fin) { show(''); Stage.set({ dark: .8 }); Host.center(true); await wait(500); Snd.hellHit(); Stage.set({ dark: 0 }); Fx.shake(2.4); Snd.music('hell'); for (const [e, t] of LINES['final' + (1 + Math.random() * 3 | 0)]) { await Host.say(t, e); await wait(1700); } Host.center(false); } else Snd.whoosh();
+  if (fin) { show(''); Stage.set({ dark: .8 }); Host.center(true); await wait(500); Snd.hellHit(); Stage.set({ dark: 0 }); Fx.shake(2.4); Snd.music('hell'); for (const [e, t] of LINES['final' + (1 + Host.roll('final', 3))]) { await Host.say(t, e); await wait(1700); } Host.center(false); } else Snd.whoosh();
   const el = show(`<div class="rint"><span class="no pin">${fin ? 'Фінал' : 'Раунд ' + (i + 1)}</span><h2 class="pin" style="--i:2;--sh:${D.sh}">${D.name}</h2><ul>${D.rules.map((t, k) => `<li class="pin" style="--i:${k * 2 + 5}">${t}</li>`).join('')}</ul></div>`);
   if (!fin) { Snd.music('calm'); Host.line('r_' + r, {}, r === 'dirty' ? 'evil' : 'sly'); } else Host.line('r_final', {}, 'hell'); await wait(500); await next(el, 'Погнали!', fin ? 'pk' : '');
 }
@@ -235,7 +235,7 @@ const readTime = q => clamp(q.q.length * 26, 1100, 2700);
 async function askSolo(Q, p, open) {
   const fx = Q.fx.get(p.id) || [], sm = p.streak >= 2 ? '×2' : p.streak === 1 ? '×1.5' : '';
   const el = show(`<div class="qw">${qHtml(Q, `${chip(p)}${sm ? `<span class="tag g">Серія: наступна ${sm}</span>` : ''}${Q.bet.get(p.id) ? `<span class="tag g">Ставка ${fmt(Q.bet.get(p.id))}</span>` : ''}`)}${timerHtml(Q.sec)}${qCard(Q)}<div class="ob"><div class="os"></div></div></div>${crewHtml(Q)}`), qw = $('.qw', el), os = $('.os', el), ob = $('.ob', el), tb = $('.timer', el);
-  drawTimer($('canvas', tb), 1); if (open) await uncurtain(); Snd.music(Q.r === 'final' ? 'hell' : 'think'); Snd.tempo(Q.r === 'final' ? 128 : 112); Host.look($('.qcard', el)); Host.line('q', {}, Q.r === 'final' ? 'hell' : 'sly', Q.q.q); playTune(Q, el); if (G.online) netTick(); await wait(readTime(Q.q)); if (Q.halt) return;
+  drawTimer($('canvas', tb), 1); if (open) await uncurtain(); Snd.music(Q.r === 'final' ? 'hell' : 'think'); Snd.tempo(Q.r === 'final' ? 128 : 112); Host.look($('.qcard', el)); Host.line('q', {}, Q.r === 'final' ? 'hell' : 'sly', Q.q.q); if (G.online) netTick(); await wait(readTime(Q.q)); if (Q.halt) return;
   os.innerHTML = optHtml(Q); Snd.whoosh(); const btns = $$('.op', os); Host.look(os); let over = false, clean = [], dbl = 0, brb = 0;
   setTimeout(() => btns.forEach(b => b.classList.remove('pin')), 900);
   const picked = new Promise(res => btns.forEach(b => b.addEventListener('click', live(() => { if (!over && !b._skip) res(+b.dataset.i); })))); const kd = live(e => { const i = '1234'.indexOf(e.key); if (i > -1 && e.key && !over && !modal.classList.contains('on') && !$('.ink,.catb,.pies', ob)) btns.find(b => +b.dataset.i === i)?.click(); }); addEventListener('keydown', kd);
@@ -248,7 +248,7 @@ async function askSolo(Q, p, open) {
 }
 async function askShared(Q, hs) {
   const el = show(`${qHtml(Q)}${qCard(Q)}<div class="ob"><div class="os"></div></div><div class="box"></div>${G.players.some(p => !p.human) ? crewHtml(Q) : ''}`, 'shared'), os = $('.os', el), box = $('.box', el);
-  Snd.music(Q.r === 'final' ? 'hell' : 'think'); Snd.tempo(Q.r === 'final' ? 128 : 112); Host.look($('.qcard', el)); Host.line('q', {}, Q.r === 'final' ? 'hell' : 'sly', Q.q.q); playTune(Q, el); await wait(readTime(Q.q)); os.innerHTML = optHtml(Q, 'div'); Snd.whoosh(); if (Q.fx.size) { Host.mood('evil'); if ([...Q.fx.values()].flat().includes('ink')) Snd.splat(); }
+  Snd.music(Q.r === 'final' ? 'hell' : 'think'); Snd.tempo(Q.r === 'final' ? 128 : 112); Host.look($('.qcard', el)); Host.line('q', {}, Q.r === 'final' ? 'hell' : 'sly', Q.q.q); await wait(readTime(Q.q)); os.innerHTML = optHtml(Q, 'div'); Snd.whoosh(); if (Q.fx.size) { Host.mood('evil'); if ([...Q.fx.values()].flat().includes('ink')) Snd.splat(); }
   box._frame = t => crewTick(Q, el, t); const r = await sharedInput(box, hs, () => Q.r === 'blitz' ? [0, 1, 0, 1].map(i => ({ t: ['Правда', 'Брехня'][i], c: OPC[[2, 0][i]] })) : ABC.map((t, i) => ({ t, c: OPC[i] })), Q.sec, { fx: p => Q.fx.get(p.id) || [], tense: true, onIn: p => { Q.done.add(p.id); $(`[data-p="${p.id}"]`, el)?.classList.add('in1'); }, onSec: s => { if (s === 5) Host.line('hurry', {}, Q.r === 'final' ? 'hell' : 'shock'); } }); r.forEach((v, k) => Q.ans.set(k, Q.r === 'blitz' ? { ...v, i: v.i % 2 } : v)); Stage.set({ tens: 0 }); await wait(250);
 }
 
@@ -335,14 +335,13 @@ function score(Q) {
   return out;
 }
 async function reveal(Q, cov) {
-  Snd.tuneStop();
   Snd.music(null); const el = show(`${qHtml(Q)}${qCard(Q)}<div class="ob"><div class="os rev wait">${Q.opts.map((o, i) => `<div class="op c${i}" data-i="${i}"><i>${ABC[i]}</i><span class="tx">${o.t}</span><span class="picks"></span></div>`).join('')}</div></div><div class="tray">${shuffle(G.players).map(p => `<span class="pk1" data-p="${p.id}">${av(p.av, p.color)}</span>`).join('')}</div><div class="gains"></div>`), os = $('.os', el), ops = $$('.op', el), pk = id => $(`.pk1[data-p="${id}"]`, el); os.classList.add('rev'); el.classList.add('rev');
   if (cov) await uncurtain(); Stage.set({ dark: .7 }); Host.look(os); const res = score(Q); Hist.add(Q, res); const bz = Q.r === 'blitz', say = bz ? null : Host.line('drum', {}, Q.r === 'final' ? 'hell' : 'sly'); Host.prep('allWrong', 'allRight', 'oneRight', 'leaderSame', 'last'); const order = shuffle(G.players.filter(p => Q.ans.has(p.id))), dr = Math.max(bz ? .9 : 1.9, order.length * .2 + (bz ? .4 : 1)); Snd.drum(dr); await wait(300);
   for (const p of order) { flyInto(pk(p.id), $('.picks', ops[Q.ans.get(p.id).i])); await wait(200); } await wait(Math.max(300, dr * 1000 - 300 - order.length * 200)); await say;
   Stage.set({ dark: 0 }); os.classList.remove('wait'); const gi = Q.opts.findIndex(o => o.ok), good = ops[gi]; ops.forEach((o, i) => o.classList.add(i === gi ? 'ok' : 'bad')); const [x, y] = mid(good), oks = G.players.filter(p => res.get(p.id).ok); Snd.right(); Fx.confetti(x, y, 120); Fx.sparks(x, y, 40, '#b6ff2e', 500); Host.look(good); oks.forEach(p => pk(p.id).classList.add('good')); await wait(650);
   const bad = shuffle(G.players.filter(p => !res.get(p.id).ok && Q.ans.has(p.id))), step = bad.length > 4 ? 240 : 400;
   for (const p of bad) { const c = pk(p.id); if (Math.random() < .5) { const [bx, by] = mid(c); Fx.bolt(bx, by); Snd.zap(); c.classList.add('bad'); } else { const k = document.createElement('span'); k.className = 'kg'; k.innerHTML = ICON.weight; c.append(k); k.animate([{ transform: 'translateY(-420px) rotate(-14deg)' }, { transform: 'none' }], { duration: 230, easing: 'cubic-bezier(.6,0,1,.6)' }); setTimeout(() => { c.classList.add('sq', 'bad'); Snd.thud(); Fx.sparks(...mid(c), 12, '#cfd8e3', 220); }, 215); } Fx.shake(.8); await wait(step); }
-  const allBad = !oks.length, allOk = oks.length === G.players.length; if (allBad && !bz) { Snd.wah(); await Host.line('allWrong', {}, 'shock'); await wait(700); } else if (allOk && !bz) { await Host.line('allRight', {}, 'clap'); await wait(500); } else if (!bz) { const hot = G.players.some(p => p.streak === 3 && res.get(p.id).ok), quick = oks.some(p => p.human && Q.ans.get(p.id).t < 2), k = oks.length === 1 && G.players.length > 2 ? 'oneRight' : hot ? 'streak' : quick ? 'fast' : G.players.some(p => p.human && !Q.ans.has(p.id)) ? 'noAnswer' : ''; if (k && Math.random() < .75) { await Host.line(k); await wait(300); } }
+  const allBad = !oks.length, allOk = oks.length === G.players.length; if (allBad && !bz) { Snd.wah(); await Host.line('allWrong', {}, 'shock'); await wait(700); } else if (allOk && !bz) { await Host.line('allRight', {}, 'clap'); await wait(500); } else if (!bz) { const hot = G.players.some(p => p.streak === 3 && res.get(p.id).ok), quick = oks.some(p => p.human && Q.ans.get(p.id).t < 2), k = oks.length === 1 && G.players.length > 2 ? 'oneRight' : hot ? 'streak' : quick ? 'fast' : G.players.some(p => p.human && !Q.ans.has(p.id)) ? 'noAnswer' : ''; if (k && Host.roll('say', 4)) { await Host.line(k); await wait(300); } }
   const com = Host.say(Mood.com(Q.q.c), Q.r === 'final' ? 'hell' : allBad ? 'evil' : 'sly');
   const box = $('.gains', el); G.players.forEach((p, i) => { const r = res.get(p.id); box.insertAdjacentHTML('beforeend', `<div class="gain pin" data-g="${p.id}" style="--i:${i}">${av(p.av, p.color)}<b class="${r.d > 0 ? 'pl' : r.d < 0 ? 'mi' : 'ze'}">${r.d > 0 ? '+' : r.d < 0 ? '−' : ''}${fmt(Math.abs(r.d))}</b><small>${r.tags.join(', ') || esc(p.name)}</small></div>`); }); screenEl.scrollTo({ top: 1e5, behavior: REDUCED ? 'auto' : 'smooth' }); await com; await wait(bz ? 700 : 1000);
   if (Q.r === 'auction') { const l = G.players.some(p => Q.bet.get(p.id) && !res.get(p.id).ok); if (l || G.players.some(p => Q.bet.get(p.id))) { await Host.line(l ? 'betLose' : 'betWin', {}, l ? 'evil' : 'sad'); await wait(400); } }
@@ -361,7 +360,7 @@ async function board() {
   await new Promise(res => { let t = 0, last = performance.now(); const tk = G.tk, loop = x => { if (tk !== G.tk) return; t += clamp(x - last, 0, 60) / pace(); last = x; const k = clamp(t / 2000, 0, 1), e = k < .5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2; const val = p => lerp(p.prev, p.score, e), nw = [...order].sort((a, b) => val(b) - val(a)); nw.forEach((p, i) => { if (order.indexOf(p) > i) { const r = $('.fl', row(p)).getBoundingClientRect(); Fx.sparks(r.right, r.top + r.height / 2, 22, p.color); Snd.pass(); row(p).style.zIndex = 3; } }); order = nw; order.forEach((p, i) => { const y = Y.get(p.id); Y.set(p.id, y + (i * h - y) * .16); }); paint(e); if (oldL && !(newL && newL !== oldL)) { const y = Y.get(oldL.id); crown.style.transform = `translate(${c0[0]}px,${y - 21}px)`; } else if (oldL) crown.style.transform = `translate(${c0[0]}px,${Y.get(oldL.id) - 21}px)`; if (t < 2600) requestAnimationFrame(loop); else { order.forEach((p, i) => Y.set(p.id, i * h)); paint(1); res(); } }; requestAnimationFrame(loop); });
   const rk = rank(); rk.forEach((p, i) => { p.place = i + 1; p.worst = Math.max(p.worst, i + 1); });
   if (newL && newL !== oldL) { const from = oldL ? cp(order.indexOf(oldL)) : [el.offsetWidth / 2, -160]; crown.style.opacity = 1; Snd.crown(); arc(crown, from, cp(0), 900, 90); await wait(900); Fx.sparks(...mid(crown), 40, '#ffd700'); await Host.line(oldL ? 'leaderNew' : 'leaderSame', { n: newL.name }, 'clap'); }
-  else if (newL) { const lastP = rk[n - 1], close = rk[0].score - rk[1].score < 250; await (Math.random() < .5 ? Host.line('last', { n: lastP.name }, 'evil') : close ? Host.line('close', {}, 'sly') : Host.line('leaderSame', { n: newL.name }, 'sly')); }
+  else if (newL) { const lastP = rk[n - 1], close = rk[0].score - rk[1].score < 250; await (Host.roll('last', 2) ? Host.line('last', { n: lastP.name }, 'evil') : close ? Host.line('close', {}, 'sly') : Host.line('leaderSame', { n: newL.name }, 'sly')); }
   await next(el);
 }
 

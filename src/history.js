@@ -12,7 +12,7 @@ const Hist = (() => {
   /* записуємо питання одразу після підрахунку очок */
   function add(Q, res) {
     const T = Q.topic, i = T.q ? T.q.indexOf(Q.q) : -1;
-    (G.log = G.log || []).push({ r: Q.r, n: T.name, c: T.color, q: Q.q.q, k: Q.opts.find(o => o.ok).t, ...(Q.q.pic || Q.q.tune ? { x: [T.id, i] } : {}), w: new Map(G.players.map(p => { const a = Q.ans.get(p.id), r = res.get(p.id); return [p.id, { a: a ? Q.opts[a.i].t : null, y: r.ok ? 1 : 0, s: a ? Math.round(a.t * 10) / 10 : 0, d: r.d }]; })) });
+    (G.log = G.log || []).push({ r: Q.r, n: T.name, c: T.color, q: Q.q.q, k: Q.opts.find(o => o.ok).t, ...(Q.q.pic ? { x: [T.id, i] } : {}), w: new Map(G.players.map(p => { const a = Q.ans.get(p.id), r = res.get(p.id); return [p.id, { a: a ? Q.opts[a.i].t : null, y: r.ok ? 1 : 0, s: a ? Math.round(a.t * 10) / 10 : 0, d: r.d }]; })) });
   }
   function save(rk, me) {
     const id = (G.online ? 'n' + String(Net.S.gid).replace(/\W/g, '') : 'l') + Date.now().toString(36), n = rk.map(p => p.id);
