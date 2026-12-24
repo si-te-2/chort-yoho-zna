@@ -38,11 +38,11 @@ function Mqtt(url, topic, onMsg, onDrop) {
 }
 
 const Net = (() => {
-  const TOPIC = 'chort-yoho-zna/v7/', FRESH = 9000, GONE = 45000, uid = () => Math.random().toString(36).slice(2, 10);
+  const TOPIC = 'chort-yoho-zna/v8/', FRESH = 9000, GONE = 45000, uid = () => Math.random().toString(36).slice(2, 10);
   const S = { on: false }; let mq = null, timers = [], tries = 0, waiters = new Map(), pend = null, lock = null, ses = 0;
   const ui = {}; // onRoom, onStart, onLobby, onKick, onInput, onState — ставить game.js
-  const str = (v, n) => String(v ?? '').slice(0, n), okPlayer = p => p && typeof p === 'object' ? { pid: str(p.pid, 20), name: str(p.name, 20).trim() || 'Безіменний', av: okAv(p.av) || 'imp', color: COLORS.includes(p.color) ? p.color : COLORS[0], human: !!p.human, skill: clamp(+p.skill || .5, 0, 1) } : null;
-  const okCfg = c => ({ rounds: [3, 4, 5].includes(+c?.rounds) ? +c.rounds : 5, qn: clamp(c?.qn | 0, 1, 3), sec: [15, 20, 30].includes(+c?.sec) ? +c.sec : 15 });
+  const str = (v, n) => String(v ?? '').slice(0, n), okPlayer = p => p && typeof p === 'object' ? { pid: str(p.pid, 20), name: str(p.name, 20).trim() || 'Безіменний', av: okAv(p.av) || 'imp', color: COLORS.includes(p.color) ? p.color : COLORS[0], human: !!p.human, h: okHouse(str(p.h, 12)), skill: clamp(+p.skill || .5, 0, 1) } : null;
+  const okCfg = c => ({ rounds: [3, 4, 5, 8].includes(+c?.rounds) ? +c.rounds : 5, qn: clamp(c?.qn | 0, 1, 3), sec: [15, 20, 30].includes(+c?.sec) ? +c.sec : 15 });
   const save = () => { if (!S.on) return; try { sessionStorage.setItem('chort.net', JSON.stringify({ code: S.code, host: S.host, hostPid: S.hostPid, pid: S.pid, gid: S.gid, st: S.st, log: S.log, ps: S.ps, cfg: S.cfg, me: S.me, at: Date.now() })); } catch (e) { /* ок */ } };
   const send = o => mq && mq.send({ ...o, f: S.pid });
   const state = t => ui.onState && ui.onState(t);
@@ -70,6 +70,7 @@ const Net = (() => {
   function got(m) {
     if (m.f === S.pid || typeof m.f !== 'string' || !S.on) return; S.seen[m.f] = Date.now();
     if (m.t === 're') { ui.onReact && ui.onReact(m.f, m.e | 0); return; }
+    if (m.t === 'dr') { ui.onDraw && ui.onDraw(m.f, m); return; } if (m.t === 'pk') { if (S.host && ui.onSulk) ui.onSulk(m.v | 0); return; }
     if (S.host) {
       if (m.t === 'hello') {
         const p = okPlayer({ ...m.me, pid: m.f, human: true }); if (!p) return; const old = S.ps.find(x => x.pid === m.f); if (old) return beat();
@@ -88,7 +89,7 @@ const Net = (() => {
     if (!S.hostPid) S.hostPid = m.f; S.heard = Date.now(); if (S.quiet) { S.quiet = false; state(''); }
     if (m.t === 'hb') {
       const ps = (Array.isArray(m.ps) ? m.ps : []).slice(0, 8).map(okPlayer).filter(Boolean), mine = ps.find(p => p.pid === S.pid); S.ps = ps; S.cfg = okCfg(m.cfg);
-      if (mine) { if (!S.joined) { S.joined = true; state(''); Snd.lock(); } S.me = { name: mine.name, av: mine.av, color: mine.color }; } else { S.joined = false; if (m.st === 'lobby') beat(); }
+      if (mine) { if (!S.joined) { S.joined = true; state(''); Snd.lock(); } S.me = { name: mine.name, av: mine.av, color: mine.color, h: mine.h }; } else { S.joined = false; if (m.st === 'lobby') beat(); }
       if (m.st === 'lobby') { const was = S.st; S.st = 'lobby'; S.gid = m.gid; S.log = []; if (was === 'game') { reset(); ui.onLobby(); } else ui.onRoom && ui.onRoom(); save(); }
       else if (mine) { if (S.gid !== m.gid || S.st !== 'game') { S.gid = m.gid; S.st = 'game'; S.log = []; S.started = false; reset(); } if ((m.n | 0) > have()) need(); }
       else ui.onRoom && ui.onRoom();
@@ -118,7 +119,7 @@ const Net = (() => {
   document.addEventListener('visibilitychange', () => { if (document.hidden || !S.on) return; awake(); S.heard = Date.now(); if (mq && mq.up && mq.idle < 20000) { beat(); if (!S.host && S.st === 'game') need(); } else { const m = mq; ses++; mq = null; if (m) m.close(); again(); } });
   addEventListener('online', () => S.on && again());
   return {
-    S, ui, decide, gather, put, react: e => send({ t: 're', e }), leave, present, changed, okCfg, okPlayer,
+    S, ui, decide, gather, put, react: e => send({ t: 're', e }), draw: o => send({ t: 'dr', ...o }), sulk: v => send({ t: 'pk', v }), leave, present, changed, okCfg, okPlayer,
     get behind() { return S.on ? Math.max(0, have() - S.i) : 0; },
     async create(me, cfg) { // пробуємо брокери по черзі, доки один не відповість
       for (let b = 0; b < BROKERS.length; b++) {

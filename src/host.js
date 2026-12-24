@@ -17,6 +17,7 @@ const Host = (() => {
       <path d="M118 256h64l-10 134h-44z" fill="#fbf5e9"/><path d="${st}" stroke="#ff2a6d" stroke-width="2.6" stroke-linecap="round"/>
       <path d="M118 256l-26 6 22 68 22 60h8zM182 256l26 6-22 68-22 60h-8z" fill="#05d9e8"/><path d="M118 256l-20 7 19 62 18 65h9zM182 256l20 7-19 62-18 65h-9z" fill="#5a1f8f"/>
       <path d="M150 266l-30-14v26zM150 266l30-14v26z" fill="#ffd700"/><circle cx="150" cy="265" r="7" fill="#c78d00"/></g>
+    <path id="back" d="M58 390c-6-60 6-112 38-126 20-8 88-8 108 0 32 14 44 66 38 126z" fill="#2c0f4c"/>
     <g id="headg">
       <g id="hornL"><path d="M96 92C52 84 40 44 62 8c6 34 26 46 58 56z" fill="url(#horn)"/><path d="M62 62l14-10M78 80l14-14M56 42l10-6" stroke="#9a5b00" stroke-width="4" stroke-linecap="round"/></g>
       <g id="hornR"><path d="M204 92c44-8 56-48 34-84-6 34-26 46-58 56z" fill="url(#horn)"/><path d="M238 62l-14-10M222 80l-14-14M244 42l-10-6" stroke="#9a5b00" stroke-width="4" stroke-linecap="round"/></g>
@@ -99,7 +100,7 @@ const Host = (() => {
     vtext: (t, v = {}) => t.replace(/\{(\w)(?:\|([^}]*))?\}/g, (_, k, d) => d !== undefined ? d : v[k] ?? ''),
     prep(...keys) { keys.forEach(k => { const l = Mood.lines(k); if (!l) return; if (!l._bag || !l._bag.length) l._bag = shuffle([...l]); const x = l._bag[l._bag.length - 1], t = Array.isArray(x) ? x[1] : x; if (!/\{a\}/.test(t)) Voice.preload([Host.vtext(t)]); }); },
     get talking() { return !!finish || Voice.playing; },
-    boop() { const was = emo; api.mood('shock'); Snd.boing(); box.animate([{ scale: 1 }, { scale: '1.12 .86' }, { scale: '.94 1.08' }, { scale: 1 }], { duration: 420 }); setTimeout(() => { if (emo === 'shock' && !finish) api.mood(was === 'shock' ? 'sly' : was); }, 800); },
+    boop() { if (box.classList.contains('sulk')) return Snd.boing(); const was = emo; api.mood('shock'); Snd.boing(); box.animate([{ scale: 1 }, { scale: '1.12 .86' }, { scale: '.94 1.08' }, { scale: 1 }], { duration: 420 }); setTimeout(() => { if (emo === 'shock' && !finish) api.mood(was === 'shock' ? 'sly' : was); }, 800); },
     hush() { say++; talkT = 0; bub.classList.remove('on'); Voice.stop(); }, center(on) { document.body.classList.toggle('center', on); }, hide(on) { document.body.classList.toggle('nohost', on); }
   };
   bub.addEventListener('click', () => finish && finish());

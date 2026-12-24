@@ -3,7 +3,7 @@
    ============================================================ */
 const Room = (() => {
   const S = Net.S, L = Lobby.L, pretty = c => 'ЧОРТ-' + c, onClaude = /claude/i.test(location.hostname); let sig = '', busy = false;
-  const me = () => { const m = Profile.me() || { name: 'Гість', av: 'imp', color: COLORS[0] }; return { name: m.name, av: m.av, color: m.color, human: true }; };
+  const me = () => { const m = Profile.me() || { name: 'Гість', av: 'imp', color: COLORS[0] }; return { name: m.name, av: m.av, color: m.color, h: Home.code(), human: true }; };
   const keep = p => Profile.save({ name: p.name, av: p.av, color: p.color });
   const link = () => location.protocol.startsWith('http') && !onClaude ? location.origin + location.pathname + '#' + S.code : '';
   const hash = c => { try { history.replaceState(null, '', location.pathname + location.search + (c ? '#' + c : '')); } catch (e) { /* ок */ } };
@@ -26,18 +26,19 @@ const Room = (() => {
   function view() {
     if (G.on || !S.on) return; if (!$('.roomv')) { resetStage(); sig = ''; Snd.music('lobby'); $('#bHome').style.visibility = ''; }
     const host = S.host, off = host ? S.ps.filter(p => p.human && !Net.present(p.pid)).map(p => p.pid) : [], inside = host || (S.joined && S.st === 'lobby'), now = JSON.stringify([S.code, S.ps, S.cfg, off, inside, S.note, S.hostPid]); if (now === sig) return; sig = now; where(pretty(S.code)); const top = screenEl.scrollTop, C = S.cfg, boss = S.ps.find(p => p.pid === S.hostPid);
-    const seg = (k, t, v) => `<div class="seg"><span>${t}</span><div>${v.map(x => `<button data-set="${k}" data-v="${x}" aria-pressed="${C[k] === x}">${x}</button>`).join('')}</div></div>`;
+    const seg = (k, t, v) => `<div class="seg"><span>${t}</span><div>${v.map(x => `<button data-set="${k}" data-v="${x}" aria-pressed="${C[k] === x}">${x === 8 ? 'Усі' : x}</button>`).join('')}</div></div>`;
     const el = show(`<div class="codebox"><span>Код кімнати</span><b>${pretty(S.code)}</b><div class="row c"><button class="btn sm cy" id="inv">${ICON.share}Запросити</button><button class="btn sm gh" id="cp">${ICON.copy}Копіювати</button></div></div>
       ${!inside ? `<div class="cap">${S.note || 'Стукаємо в кімнату…'}</div><p class="hint">${S.note ? 'Не закривай сторінку.' : 'Якщо довго тихо, перевір код або попроси власника відкрити гру на екрані.'}</p>` : `
-      <div class="plist">${S.ps.map(p => { const mine = p.pid === S.pid; return `<div class="pw ${off.includes(p.pid) ? 'gone' : ''}">${card(p, mine ? 'data-me' : 'disabled', mine ? 'Це ти. Змінити' : p === boss ? 'Власник кімнати' : p.human ? (off.includes(p.pid) ? 'Відійшов від екрана' : 'У кімнаті') : 'Бот')}${host && !mine ? `<button class="del" data-kick="${p.pid || ''}" data-n="${S.ps.indexOf(p)}" aria-label="Прибрати: ${esc(p.name)}">${ICON.x}</button>` : ''}</div>`; }).join('')}${host && S.ps.length < 8 ? `<button class="add" id="bot">${ICON.plus}Бот</button>` : ''}</div>
+      <div class="plist">${S.ps.map(p => { const mine = p.pid === S.pid; return `<div class="pw ${off.includes(p.pid) ? 'gone' : ''}">${card(p, mine ? 'data-me' : 'disabled', mine ? 'Це ти. Змінити' : p === boss ? 'Власник кімнати' : p.human ? (off.includes(p.pid) ? 'Відійшов від екрана' : 'У кімнаті') : 'Бот')}${mine ? '' : `<button class="vis" data-vis="${S.ps.indexOf(p)}">${ICON.house}У гості</button>`}${host && !mine ? `<button class="del" data-kick="${p.pid || ''}" data-n="${S.ps.indexOf(p)}" aria-label="Прибрати: ${esc(p.name)}">${ICON.x}</button>` : ''}</div>`; }).join('')}${host && S.ps.length < 8 ? `<button class="add" id="bot">${ICON.plus}Бот</button>` : ''}</div>
       <p class="hint">Сидите поруч? Лишіть голос Чорта на одному телефоні: вимкни його на решті в меню вгорі.</p>
-      ${host ? `<div class="lfoot sticky"><div class="opts0">${seg('rounds', 'Раундів', [3, 4, 5])}${seg('qn', 'Питань у раунді', [1, 2, 3])}${seg('sec', 'Секунд', [15, 20, 30])}</div><button class="btn big pk go" id="start">Готові до шоу!</button></div>` : `<div class="row c"><span class="tag">Раундів: ${C.rounds}, питань у раунді: ${C.qn}, на відповідь ${C.sec} с</span></div><div class="cap">Чекаємо, поки ${esc(boss ? boss.name : 'власник')} почне шоу</div>`}`}`, 'lobby roomv'); screenEl.scrollTop = top;
+      ${host ? `<div class="lfoot sticky"><div class="opts0">${seg('rounds', 'Раундів', [3, 4, 5, 8])}${seg('qn', 'Питань у раунді', [1, 2, 3])}${seg('sec', 'Секунд', [15, 20, 30])}</div><button class="btn big pk go" id="start">Готові до шоу!</button></div>` : `<div class="row c"><span class="tag">Раундів: ${C.rounds}, питань у раунді: ${C.qn}, на відповідь ${C.sec} с</span></div><div class="cap">Чекаємо, поки ${esc(boss ? boss.name : 'власник')} почне шоу</div>`}`}`, 'lobby roomv'); screenEl.scrollTop = top;
     const copy = async t => { try { await navigator.clipboard.writeText(t); toast('Скопійовано. Кидай у чат!'); } catch (e) { toast('Не вийшло скопіювати. Код: ' + pretty(S.code)); } };
     $('#cp', el).onclick = () => { Snd.click(); copy(link() || pretty(S.code)); };
     $('#inv', el).onclick = async () => { Snd.click(); const d = { title: 'Чорт його зна', text: `Заходь грати! Код кімнати: ${pretty(S.code)}` }; if (link()) d.url = link(); if (!navigator.share) return copy(`${d.text} ${d.url || ''}`.trim()); try { await navigator.share(d); } catch (e) { if (e.name !== 'AbortError') copy(`${d.text} ${d.url || ''}`.trim()); } };
     el.onclick = e => {
       const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-      if ('me' in d) { Snd.click(); const x = S.ps.find(p => p.pid === S.pid), m = { ...x }; editPlayer(m, () => { keep(m); Net.setMe({ name: m.name, av: m.av, color: m.color }); sig = ''; view(); }); }
+      if ('me' in d) { Snd.click(); const x = S.ps.find(p => p.pid === S.pid), m = { ...x }; editPlayer(m, () => { keep(m); Net.setMe({ name: m.name, av: m.av, color: m.color, h: Home.code() }); sig = ''; view(); }); }
+      else if (d.vis) { Snd.click(); Home.visit(S.ps[+d.vis]); }
       else if (d.set) { Snd.click(); S.cfg = Net.okCfg({ ...S.cfg, [d.set]: +d.v }); Net.changed(); }
       else if ('kick' in d) { Snd.pass(); if (d.kick) Net.kick(d.kick); else { S.ps.splice(+d.n, 1); Net.changed(); } }
       else if (b.id === 'bot') { Snd.click(); const x = Net.okPlayer(Lobby.bot(S.ps)); S.ps.push(x); Net.changed(); Host.line('addBot', { n: x.name }, 'evil'); }
