@@ -13,13 +13,13 @@ const AVATARS = {
     ${eye(39, 44)}<g class="pulse"><circle cx="62" cy="44" r="8" fill="${K}"/><circle cx="62" cy="44" r="5" fill="#ff2a2a"/><circle cx="64" cy="42" r="1.6" fill="#fff"/></g>
     <path d="M31 36l14 2" stroke="${K}" stroke-width="4" stroke-linecap="round"/>
     <path d="M50 58c-6-5-14-3-18 4-2 4-4 8-7 9 8 3 18-1 25-9 7 8 17 12 25 9-3-1-5-5-7-9-4-7-12-9-18-4z" fill="${K}"/>`],
-  varenyk: ['Вареник у короні', c => `
+  varenyk: ['Вареник у короні', (c, h) => `
     <g class="bob"><path d="M8 66c4-26 22-38 42-38s38 12 42 38c1 8-6 14-14 14H22c-8 0-15-6-14-14z" fill="#fff0cf"/>
     <path d="M8 66c4-26 22-38 42-38s38 12 42 38" fill="none" stroke="#e8c98d" stroke-width="7" stroke-linecap="round" stroke-dasharray="1 9"/>
     <path d="M20 74c18 5 42 5 60 0" stroke="#e8c98d" stroke-width="3" fill="none" stroke-linecap="round"/>
     <circle cx="28" cy="62" r="5" fill="#ff9aa8"/><circle cx="72" cy="62" r="5" fill="#ff9aa8"/>
     ${eye(39, 53, 6)}${eye(61, 53, 6)}<path d="M42 64c4 6 12 6 16 0" stroke="${K}" stroke-width="3" fill="none" stroke-linecap="round"/></g>
-    <g class="wig" style="transform-origin:50px 28px"><path d="M32 28l-4-20 12 9L50 4l10 13 12-9-4 20z" fill="#ffd700" stroke="#c78d00" stroke-width="2" stroke-linejoin="round"/><circle cx="50" cy="20" r="3.5" fill="#ff2a6d"/><circle cx="38" cy="22" r="2.5" fill="#05d9e8"/><circle cx="62" cy="22" r="2.5" fill="#05d9e8"/></g>`],
+    ${h ? '' : `<g class="wig" style="transform-origin:50px 28px"><path d="M32 28l-4-20 12 9L50 4l10 13 12-9-4 20z" fill="#ffd700" stroke="#c78d00" stroke-width="2" stroke-linejoin="round"/><circle cx="50" cy="20" r="3.5" fill="#ff2a6d"/><circle cx="38" cy="22" r="2.5" fill="#05d9e8"/><circle cx="62" cy="22" r="2.5" fill="#05d9e8"/></g>`}`],
   cat: ['Кіт-салоїд', c => `
     <path d="M20 40L18 10l20 14h24l20-14-2 30c4 8 4 18 2 24-4 12-16 18-32 18S22 76 18 64c-2-6-2-16 2-24z" fill="#ff9b3d"/>
     <path d="M23 18l2 12 8-6zM77 18l-2 12-8-6z" fill="#ffd0d8"/><path d="M50 24v12M42 25l2 9M58 25l-2 9" stroke="#c8641a" stroke-width="4" stroke-linecap="round"/>
@@ -27,14 +27,14 @@ const AVATARS = {
     <path d="M30 60l-18-3M30 65l-17 4M70 60l18-3M70 65l17 4" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
     <g class="wig" style="transform-origin:50px 70px"><path d="M26 66h48l4 16H22z" fill="#fff4ea"/><path d="M24 74h52l2 8H22z" fill="#ffb3b0"/><path d="M27 70h46" stroke="#ffd0c4" stroke-width="3"/><path d="M26 66h48" stroke="#c98a4a" stroke-width="4" stroke-linecap="round"/></g>
     <path d="M42 66l2 6 3-6M53 66l3 6 2-6" fill="#fff"/>`],
-  dog: ['Пес-сапер', c => `
+  dog: ['Пес-сапер', (c, h) => `
     <path d="M22 100c0-14 12-20 28-20s28 6 28 20z" fill="#5a6b3a"/><path d="M38 82h24v18H38z" fill="#74884c"/>
     <path d="M24 46c0-18 12-26 26-26s26 8 26 26v12c0 14-10 26-26 26S24 72 24 58z" fill="#8a5a3a"/>
     <path d="M40 40h20l6 26c0 10-6 16-16 16s-16-6-16-16z" fill="#f0dcc0"/>
     <g class="wig" style="transform-origin:26px 40px"><path d="M26 38c-14 0-18 14-14 28 8 2 14-6 16-16z" fill="#5f3a22"/></g><g class="wig r" style="transform-origin:74px 40px"><path d="M74 38c14 0 18 14 14 28-8 2-14-6-16-16z" fill="#5f3a22"/></g>
     ${eye(38, 50, 6)}${eye(62, 50, 6)}<ellipse cx="50" cy="62" rx="7" ry="5" fill="${K}"/><path d="M50 67v4m0 0c-3 4-8 4-10 1m10-1c3 4 8 4 10 1" stroke="${K}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
     <path d="M46 74h8v5a4 4 0 01-8 0z" fill="#ff6d8a"/>
-    <path d="M20 38c0-20 14-30 30-30s30 10 30 30c-18-6-42-6-60 0z" fill="#6b7f45"/><path d="M18 38c20-7 44-7 64 0" stroke="#4b5c2c" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M50 14l3 6 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z" fill="#ffd700"/>`],
+    ${h ? '' : `<path d="M20 38c0-20 14-30 30-30s30 10 30 30c-18-6-42-6-60 0z" fill="#6b7f45"/><path d="M18 38c20-7 44-7 64 0" stroke="#4b5c2c" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M50 14l3 6 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z" fill="#ffd700"/>`}`],
   imp: ['Чортеня', c => `
     <g class="wig" style="transform-origin:50px 40px"><path d="M26 32C14 26 12 14 18 4c4 10 12 14 20 18zM74 32c12-6 14-18 8-28-4 10-12 14-20 18z" fill="#ffd700"/></g>
     <path d="M20 54c0-20 12-32 30-32s30 12 30 32-12 32-30 32-30-12-30-32z" fill="#e0245e"/>
@@ -42,20 +42,20 @@ const AVATARS = {
     ${eye(38, 48, 8, '#fff6d8')}${eye(62, 48, 8, '#fff6d8')}<path d="M28 36l16 6M72 36l-16 6" stroke="${K}" stroke-width="4" stroke-linecap="round"/>
     <ellipse cx="50" cy="61" rx="9" ry="6" fill="#ff6d96"/><circle cx="47" cy="61" r="1.8" fill="${K}"/><circle cx="53" cy="61" r="1.8" fill="${K}"/>
     <path d="M34 70c8 10 24 10 32 0-10 3-22 3-32 0z" fill="${K}"/><path d="M39 72l3 5 3-4zM61 72l-3 5-3-4z" fill="#fff"/>`],
-  borsch: ['Борщ-мен', c => `
-    <g class="steam" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"><path d="M36 22c-5-6 5-8 0-16"/><path d="M50 20c-5-6 5-8 0-16"/><path d="M64 22c-5-6 5-8 0-16"/></g>
+  borsch: ['Борщ-мен', (c, h) => `
+    ${h ? '' : `<g class="steam" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"><path d="M36 22c-5-6 5-8 0-16"/><path d="M50 20c-5-6 5-8 0-16"/><path d="M64 22c-5-6 5-8 0-16"/></g>`}
     <path d="M10 60L2 92l22-8zM90 60l8 32-22-8z" fill="#05d9e8"/>
     <path d="M12 38h76c2 30-12 50-38 50S10 68 12 38z" fill="#2b5cd6"/><path d="M14 52c22 8 50 8 72 0" stroke="#ffd700" stroke-width="4" fill="none" stroke-dasharray="6 5"/>
     <ellipse cx="50" cy="38" rx="40" ry="11" fill="#f4efe6"/><ellipse cx="50" cy="38" rx="34" ry="8" fill="#c4163f"/><path d="M40 36c4-6 16-5 18 1-2 5-16 5-18-1z" fill="#fff"/><path d="M64 38l8-3M28 38l6 2" stroke="#7bd13c" stroke-width="3" stroke-linecap="round"/>
     <path d="M22 54h56l-6 13c-8 2-16 0-22-5-6 5-14 7-22 5z" fill="${K}"/>${eye(38, 60, 5)}${eye(62, 60, 5)}
     <path d="M40 75c6 5 14 5 20 0" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>`],
-  owl: ['Сова-зубрилка', c => `
+  owl: ['Сова-зубрилка', (c, h) => `
     <path d="M20 40L16 14l18 8h32l18-8-4 26c4 26-4 48-30 48S16 66 20 40z" fill="#7a5638"/><path d="M34 62c0-8 32-8 32 0 0 14-6 24-16 24s-16-10-16-24z" fill="#e7c79a"/><path d="M42 68l4 4 4-4 4 4 4-4M44 76l3 3 3-3 3 3 3-3" stroke="#a3764a" stroke-width="2" fill="none"/>
     <circle cx="35" cy="44" r="15" fill="#fff" stroke="#ff2a6d" stroke-width="4"/><circle cx="65" cy="44" r="15" fill="#fff" stroke="#ff2a6d" stroke-width="4"/><path d="M47 42h6" stroke="#ff2a6d" stroke-width="4"/>
     <g class="blink"><circle cx="37" cy="45" r="7" fill="${K}"/><circle cx="63" cy="45" r="7" fill="${K}"/><circle cx="39" cy="42" r="2.4" fill="#fff"/><circle cx="65" cy="42" r="2.4" fill="#fff"/></g><path d="M45 54h10l-5 9z" fill="#ffb020"/>
-    <path d="M50 6l32 11-32 11-32-11z" fill="#2b1840"/><g class="wig" style="transform-origin:78px 18px"><path d="M78 18v14" stroke="#ffd700" stroke-width="3"/><circle cx="78" cy="34" r="4" fill="#ffd700"/></g>`],
-  ghost: ['Привид Wi-Fi', c => `
-    <g class="bob"><g class="pulse" fill="none" stroke="#05d9e8" stroke-width="5" stroke-linecap="round"><path d="M28 18c14-12 30-12 44 0"/><path d="M38 27c8-6 16-6 24 0"/></g>
+    ${h ? '' : `<path d="M50 6l32 11-32 11-32-11z" fill="#2b1840"/><g class="wig" style="transform-origin:78px 18px"><path d="M78 18v14" stroke="#ffd700" stroke-width="3"/><circle cx="78" cy="34" r="4" fill="#ffd700"/></g>`}`],
+  ghost: ['Привид Wi-Fi', (c, h) => `
+    <g class="bob">${h ? '' : `<g class="pulse" fill="none" stroke="#05d9e8" stroke-width="5" stroke-linecap="round"><path d="M28 18c14-12 30-12 44 0"/><path d="M38 27c8-6 16-6 24 0"/></g>`}
     <path d="M22 90V56c0-16 12-26 28-26s28 10 28 26v34l-9-8-9 8-10-8-10 8-9-8z" fill="#eaf6ff"/><path d="M66 36c8 4 12 11 12 20v34l-9-8z" fill="#bcd9f0"/>
     <ellipse class="blink" cx="40" cy="54" rx="5" ry="7" fill="${K}"/><ellipse class="blink" cx="60" cy="54" rx="5" ry="7" fill="${K}"/><ellipse cx="50" cy="68" rx="5" ry="6" fill="${K}"/><circle cx="31" cy="63" r="4" fill="#ff9ac0"/><circle cx="69" cy="63" r="4" fill="#ff9ac0"/></g>`],
   granny: ['Бабця-хакерка', c => `
@@ -65,18 +65,18 @@ const AVATARS = {
     <path d="M28 50c0-14 10-22 22-22s22 8 22 22-8 28-22 28-22-14-22-28z" fill="#ffd9b8"/><path d="M30 40c6-10 34-10 40 0-10-5-30-5-40 0z" fill="#e8e4f0"/>
     <path d="M26 44h48v8c0 6-6 10-12 10s-10-4-12-8c-2 4-6 8-12 8s-12-4-12-10z" fill="${K}"/><path class="pulse" d="M31 48h10M31 53h6M56 48h12M58 53h8" stroke="#39ff6a" stroke-width="2.5" stroke-linecap="round"/>
     <path d="M42 68c4 4 12 4 16 0" stroke="#b3455a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M38 80l12 6 12-6-6 14H44z" fill="#ff2a6d"/>`],
-  goose: ['Гусак-маршрутник', c => `
+  goose: ['Гусак-маршрутник', (c, h) => `
     <path d="M10 92c0-18 16-26 36-24 18 2 34 8 42 24z" fill="#fff"/><path d="M34 80V44c0-14 8-22 20-22s18 8 18 18-6 16-14 18v26z" fill="#fff"/><path d="M58 58v26H48V60z" fill="#d9e4f2"/>
     <g class="wig" style="transform-origin:66px 42px"><path d="M66 36l28 5-28 9z" fill="#ff8a1f"/><path d="M66 43l26-1" stroke="#c05f00" stroke-width="2"/></g>
     ${eye(57, 36, 5.5)}<path d="M49 27l14 4" stroke="${K}" stroke-width="4" stroke-linecap="round"/>
-    <path d="M32 24c2-12 34-14 40-2l10 4c-14 4-36 4-50-2z" fill="${K}"/><path d="M34 19c10-3 26-3 36 0" stroke="#ffd700" stroke-width="3" fill="none"/>
+    ${h ? '' : `<path d="M32 24c2-12 34-14 40-2l10 4c-14 4-36 4-50-2z" fill="${K}"/><path d="M34 19c10-3 26-3 36 0" stroke="#ffd700" stroke-width="3" fill="none"/>`}
     <path d="M10 92h80v8H10z" fill="#ffd700"/><path d="M14 96h72" stroke="${K}" stroke-width="3" stroke-dasharray="7 6"/>`],
-  sunflower: ['Соняшник-конспіролог', c => `
+  sunflower: ['Соняшник-конспіролог', (c, h) => `
     <g class="spin">${Array.from({ length: 14 }, (_, i) => `<path d="M50 50C40 30 42 14 50 4c8 10 10 26 0 46z" fill="${i % 2 ? '#ffd700' : '#ffae00'}" transform="rotate(${i * 360 / 14} 50 50)"/>`).join('')}</g>
     <circle cx="50" cy="50" r="25" fill="#5b3417"/><circle cx="50" cy="50" r="25" fill="none" stroke="#7d4a22" stroke-width="4" stroke-dasharray="3 4"/>
     <g class="blink"><circle cx="41" cy="46" r="7" fill="#fff"/><circle cx="59" cy="46" r="7" fill="#fff"/></g><circle cx="44" cy="47" r="3" fill="${K}"/><circle cx="62" cy="47" r="3" fill="${K}"/>
     <path d="M34 36l12 3M66 34l-12 5" stroke="${K}" stroke-width="3.5" stroke-linecap="round"/><path d="M42 62c4-4 12-4 16 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
-    <path d="M22 30L50 0l28 30c-16-7-40-7-56 0z" fill="#cfd8e3"/><path d="M50 0v24M36 15l6 10M64 15l-6 10" stroke="#9aa8b8" stroke-width="2"/>`],
+    ${h ? '' : `<path d="M22 30L50 0l28 30c-16-7-40-7-56 0z" fill="#cfd8e3"/><path d="M50 0v24M36 15l6 10M64 15l-6 10" stroke="#9aa8b8" stroke-width="2"/>`}`],
   beetle: ['Жук із перфоратором', c => `
     <path d="M30 24C26 12 18 12 16 6M70 24c4-12 12-12 14-18" stroke="${K}" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="16" cy="6" r="4" fill="#ff8a3d"/><circle cx="84" cy="6" r="4" fill="#ff8a3d"/>
     <ellipse cx="50" cy="60" rx="36" ry="34" fill="#ffb52e"/><path d="M50 40v54M34 42c-4 16-4 34 2 48M66 42c4 16 4 34-2 48M20 48c-3 10-3 20 1 30M80 48c3 10 3 20-1 30" stroke="${K}" stroke-width="5" fill="none"/>
@@ -84,7 +84,7 @@ const AVATARS = {
     <g class="buzz"><path d="M56 66h26v12H70l-2 14h-9l2-14h-5z" fill="#05a3b0"/><path d="M82 69h16v5H82z" fill="#cfd8e3"/><path d="M60 69h12" stroke="#fff" stroke-width="2.5"/></g>`]
 };
 const AV_KEYS = Object.keys(AVATARS);
-const av = (key, color, cls = '') => `<span class="av ${cls}" style="--c:${color}"><svg viewBox="0 0 100 100" aria-hidden="true">${AVATARS[key][1](color)}</svg></span>`;
+/* av() малює аватар разом із речами, див. gear.js */
 
 /* ---------- іконки ---------- */
 const svg = (p, vb = '0 0 24 24') => `<svg viewBox="${vb}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;

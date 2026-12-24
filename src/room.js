@@ -30,7 +30,7 @@ const Room = (() => {
     const el = show(`<div class="codebox"><span>Код кімнати</span><b>${pretty(S.code)}</b><div class="row c"><button class="btn sm cy" id="inv">${ICON.share}Запросити</button><button class="btn sm gh" id="cp">${ICON.copy}Копіювати</button></div></div>
       ${!inside ? `<div class="cap">${S.note || 'Стукаємо в кімнату…'}</div><p class="hint">${S.note ? 'Не закривай сторінку.' : 'Якщо довго тихо, перевір код або попроси власника відкрити гру на екрані.'}</p>` : `
       <div class="plist">${S.ps.map(p => { const mine = p.pid === S.pid; return `<div class="pw ${off.includes(p.pid) ? 'gone' : ''}">${card(p, mine ? 'data-me' : 'disabled', mine ? 'Це ти. Змінити' : p === boss ? 'Власник кімнати' : p.human ? (off.includes(p.pid) ? 'Відійшов від екрана' : 'У кімнаті') : 'Бот')}${host && !mine ? `<button class="del" data-kick="${p.pid || ''}" data-n="${S.ps.indexOf(p)}" aria-label="Прибрати: ${esc(p.name)}">${ICON.x}</button>` : ''}</div>`; }).join('')}${host && S.ps.length < 8 ? `<button class="add" id="bot">${ICON.plus}Бот</button>` : ''}</div>
-      <p class="hint">Сидите поруч? Лишіть голос Чорта на одному телефоні: кнопка з хмаринкою вгорі.</p>
+      <p class="hint">Сидите поруч? Лишіть голос Чорта на одному телефоні: вимкни його на решті в меню вгорі.</p>
       ${host ? `<div class="lfoot sticky"><div class="opts0">${seg('rounds', 'Раундів', [3, 4, 5])}${seg('qn', 'Питань у раунді', [1, 2, 3])}${seg('sec', 'Секунд', [15, 20, 30])}</div><button class="btn big pk go" id="start">Готові до шоу!</button></div>` : `<div class="row c"><span class="tag">Раундів: ${C.rounds}, питань у раунді: ${C.qn}, на відповідь ${C.sec} с</span></div><div class="cap">Чекаємо, поки ${esc(boss ? boss.name : 'власник')} почне шоу</div>`}`}`, 'lobby roomv'); screenEl.scrollTop = top;
     const copy = async t => { try { await navigator.clipboard.writeText(t); toast('Скопійовано. Кидай у чат!'); } catch (e) { toast('Не вийшло скопіювати. Код: ' + pretty(S.code)); } };
     $('#cp', el).onclick = () => { Snd.click(); copy(link() || pretty(S.code)); };
@@ -53,11 +53,11 @@ const Room = (() => {
     onKick: t => { hash(''); Lobby.open(); toast(t); }, onState: t => { const n = $('#net'); n.textContent = t; n.classList.toggle('on', !!t); }
   });
   function boot() {
-    const h = location.hash.slice(1), code = /^[1-3]\d{4}$/.test(h) ? h : ''; let old = null; try { old = JSON.parse(sessionStorage.getItem('chort.net')); } catch (e) { old = null; }
+    const h = location.hash.slice(1) || new URLSearchParams(location.search).get('r') || '', code = /^[1-3]\d{4}$/.test(h) ? h : ''; let old = null; try { old = JSON.parse(sessionStorage.getItem('chort.net')); } catch (e) { old = null; }
     const start = () => code ? entry(code) : Lobby.open();
     if (old && (!code || old.code === code) && Net.resume()) { if (S.st !== 'game') view(); else if (!G.on) { resetStage(); show(`<div class="cap">Повертаємось у гру…</div>`); $('#bHome').style.visibility = ''; } } else if (!Profile.me()) Profile.open(start, true); else start(); Profile.sync();
   }
   addEventListener('hashchange', () => { const c = location.hash.slice(1); if (/^[1-3]\d{4}$/.test(c) && !(S.on && S.code === c)) { if (S.on) Net.leave(); if (Profile.me()) entry(c); else Profile.open(() => entry(c), true); } });
   return { entry, view, quit, boot };
 })();
-Room.boot();
+Inv.apply(); Room.boot();

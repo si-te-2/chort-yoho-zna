@@ -8,7 +8,7 @@ const Hist = (() => {
   const when = t => new Date(t).toLocaleString('uk-UA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
   const place = m => m.pl === 1 ? 'Перемога' : `${m.pl}-е місце з ${m.ps.length}`;
   const topics = m => { const t = new Map(); m.qs.forEach(q => { const x = t.get(q.n) || { n: q.n, c: q.c, ok: 0, all: 0 }; x.all++; x.ok += q.y ? 1 : 0; t.set(q.n, x); }); return [...t.values()]; };
-  const col = c => /^#[0-9a-f]{3,8}$/i.test(c) ? c : '#c8ff3d', face = p => av(AVATARS[p.av] ? p.av : 'imp', col(p.color));
+  const col = c => /^#[0-9a-f]{3,8}$/i.test(c) ? c : '#c8ff3d', face = p => av(okAv(p.av) || 'imp', col(p.color));
   /* записуємо питання одразу після підрахунку очок */
   function add(Q, res) {
     const T = Q.topic, i = T.q ? T.q.indexOf(Q.q) : -1;

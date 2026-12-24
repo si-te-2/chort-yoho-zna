@@ -39,6 +39,7 @@ const Cloud = (() => {
     async signUp(email, password) { const a = keep({ ...await auth('signUp', { email, password, returnSecureToken: true }), kind: 'new' }, 'mail'); auth('sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: idt }).catch(() => {}); return a; },
     signIn: async (email, password) => keep({ ...await auth('signInWithPassword', { email, password, returnSecureToken: true }), kind: '' }, 'mail'),
     google: async cred => { const d = await auth('signInWithIdp', { postBody: 'id_token=' + encodeURIComponent(cred) + '&providerId=google.com', requestUri: location.origin, returnSecureToken: true }); if (!d.idToken) throw new Error('EMAIL_EXISTS'); return keep(d, 'google'); },
+    async addPassword(email, password) { const a = acc(), d = await auth('update', { idToken: await token(), email, password, returnSecureToken: true }); idt = d.idToken || ''; exp = d.idToken ? Date.now() + (+d.expiresIn - 120) * 1000 : 0; if (d.refreshToken) store.set('auth', { ...a, rt: d.refreshToken }); },
     reset: email => auth('sendOobCode', { requestType: 'PASSWORD_RESET', email }), out() { idt = ''; exp = 0; },
     async wipe() { const a = acc(), t = await token(); for (;;) { const g = await doc(`${a.id}/games?pageSize=100`); if (!g.documents || !g.documents.length) break; for (const x of g.documents) await doc(`${a.id}/games/${x.name.split('/').pop()}`, 'DELETE'); } await doc(a.id, 'DELETE'); await auth('delete', { idToken: t }); }
   };
