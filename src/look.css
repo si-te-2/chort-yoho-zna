@@ -65,3 +65,24 @@ button.op:hover{transform:none;filter:none}.op.off{filter:none;opacity:.45}.op.s
 @media (max-width:560px){.os,.rev .os{gap:9px}}
 @media (max-width:560px){.entry .logo{width:min(56%,190px)}.entry.rint{gap:9px}.entry .self .av{width:46px}.entry .pcard{padding:8px}.entry .gate{gap:7px}.regv>.row{padding-top:26px}}
 .logv .btn.big{box-shadow:var(--aue)}
+/* вибір теми: ніхто не стискається й не стрибає, решта просто гасне на місці */
+.topic{animation:drop1 .5s cubic-bezier(.3,1.4,.5,1) backwards;animation-delay:calc(var(--i)*80ms);transition:opacity .45s,filter .3s}.topics.spin .topic,.topics.spin .topic.hot,.topics.done .topic,.topics.done .topic:not(.win){transform:none}.topics.spin .topic{filter:brightness(.5)}.topics.spin .topic.hot{filter:brightness(1.25)}.topics.done .topic{animation:none}.topics.done .topic:not(.win){opacity:.28;filter:none}.topics.done .topic.win{transform:none!important;animation:okj .5s cubic-bezier(.3,1.5,.5,1)}
+/* ---------- відповіді: світлі плашки з кольоровою літерою ---------- */
+.op,.lieo{--face:#fff4e0;--edge:#c99a6a;background:linear-gradient(#fffaf0,var(--face));color:#2e0a10;box-shadow:0 0 0 3px #3a0409,0 6px 0 3px #3a0409,inset 0 -5px 0 var(--edge);border-radius:18px;margin-bottom:6px;font-weight:800}
+.op{padding:0 14px 0 0;gap:14px;min-height:58px;grid-template-columns:auto minmax(0,1fr) auto;overflow:visible}
+.op>i{align-self:stretch;width:54px;height:auto;min-height:100%;border-radius:18px 0 0 18px;background:linear-gradient(color-mix(in srgb,var(--c) 82%,#fff),var(--c));color:#2e0a10;box-shadow:inset 0 -5px 0 color-mix(in srgb,var(--c) 62%,#3a0409),inset 0 2px 0 #fff8;font-size:24px;display:grid;place-items:center;padding-bottom:4px}
+.op.c0{--c:#ff6f95}.op.c1{--c:#ffc93c}.op.c2{--c:#43cfd9}.op.c3{--c:#b18cff}.op .tx{padding:9px 0 12px;line-height:1.16}
+button.op:active{transform:translateY(5px);box-shadow:0 0 0 3px #3a0409,0 1px 0 3px #3a0409,inset 0 -2px 0 var(--edge);background:var(--face)}
+.op.sel{box-shadow:0 0 0 3px #3a0409,0 0 0 7px var(--gold),0 6px 0 7px #a84a00,inset 0 -5px 0 var(--edge);z-index:1}.op.off:not(.sel){opacity:.5}.op.sel>i{animation:none}
+/* розкриття: усі на своїх місцях, аватари стають праворуч */
+.rev .op{transition:opacity .35s,filter .35s,background .3s}.rev.wait .op{opacity:1;filter:none}
+.rev .op.bad{--face:#7a1b22;--edge:#4c0c13;background:linear-gradient(#86222a,#74181f);color:#ffd9c4;opacity:1;box-shadow:0 0 0 3px #3a0409,0 6px 0 3px #3a0409,inset 0 -5px 0 var(--edge)}.rev .op.bad>i{background:#54101a;color:#ff9a86;box-shadow:inset 0 -5px 0 #3a0a12;font-size:0}.rev .op.bad>i::after{content:'✕';font-size:24px}
+.rev .op.ok{--edge:#4f9a22;background:linear-gradient(#d0fa8a,#9be24f);color:#16330a;box-shadow:0 0 0 3px #16330a,0 6px 0 3px #16330a,inset 0 -5px 0 var(--edge),0 0 34px #b6ff6a88}.rev .op.ok>i{background:linear-gradient(#3f8a1c,#2c6a10);color:#fff;box-shadow:inset 0 -5px 0 #1d4a08;font-size:0}.rev .op.ok>i::after{content:'✓';font-size:28px}
+.op .picks{grid-column:auto;flex-wrap:nowrap;gap:0;padding-left:8px}.op .picks .pk1{margin-left:-9px}.op .picks .pk1 .av{width:38px;box-shadow:0 0 0 2.5px #fff6ea}.op .pk1 .kg{left:-4%;width:108%;bottom:52%}.op .pk1.bad .av{filter:grayscale(.75) brightness(.75)}.op .pk1.sq .av{transform:scale(1.18,.5) translateY(48%)}
+.rev .os{gap:9px}.tray{min-height:0;margin-top:8px}.rev .gains{margin-top:10px}.tray .pk1 .av{width:38px}
+.lieo{padding:9px 16px 13px}.lieo small{color:#8a4a34}button.lieo:active{transform:translateY(5px)}.lieo.mine{box-shadow:0 0 0 3px #3a0409,0 0 0 7px var(--gold),0 6px 0 7px #a84a00,inset 0 -5px 0 var(--edge)}.lieo.no{--edge:#4c0c13;background:linear-gradient(#86222a,#74181f);color:#ffd9c4}.lieo.no small{color:#ffb39c}.lieo.yes{--edge:#4f9a22;background:linear-gradient(#d0fa8a,#9be24f);color:#16330a}.lieo.yes small{color:#2c5a12}.lieo:disabled:not(.mine):not(.yes):not(.no){opacity:.55}
+@media (max-width:560px){.op{min-height:54px;padding:0 12px 0 0;gap:12px}.op>i{width:50px}.op .tx{padding:7px 0 11px}.rev .op{min-height:54px}.shared .op{min-height:48px;padding:0 8px 0 0;gap:8px;font-size:15px}.shared .op>i{width:36px;font-size:18px}.os.two .op{gap:9px}.os.two .op>i{width:40px;font-size:20px}}
+@media (max-height:480px) and (min-aspect-ratio:1/1){.op,.rev .op{min-height:46px}}
+.rev .qcard{animation:none}
+/* об'ємна назва в головному меню */
+#g3{position:fixed;inset:0;width:100%;height:100%;z-index:12;pointer-events:none;display:none}.logo3{width:100%;height:clamp(104px,20vh,230px);cursor:pointer}@media (max-width:560px){.homev{gap:9px}.op{min-height:50px}}@media (max-height:480px) and (min-aspect-ratio:1/1){.logo3{height:34vh}}
