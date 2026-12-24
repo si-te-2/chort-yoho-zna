@@ -110,4 +110,6 @@ const Fx = (() => {
   };
   return api;
 })();
+/* дотик: кнопка пружинить, а з-під пальця летять іскри */
+document.addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest('button'); if (!b || b.disabled || b.id === 'poke' || REDUCED || b.closest('.dcol')) return; const big = b.matches('.btn,.play,.op,.topic,.pr'); b.animate([{ scale: '1' }, { scale: big ? '.95 .88' : '.88', offset: .25 }, { scale: big ? '1.03 1.06' : '1.1', offset: .55 }, { scale: '.99 .98', offset: .8 }, { scale: '1' }], { duration: 420, easing: 'ease-out' }); if (big) Fx.sparks(e.clientX, e.clientY, 12, undefined, 260); const s = b.querySelector('svg'); if (s && b.matches('.play,.mbt,.ib,.helps button')) s.animate([{ rotate: '0deg' }, { rotate: '-16deg' }, { rotate: '12deg' }, { rotate: '-6deg' }, { rotate: '0deg' }], { duration: 480 }); }, { capture: true, passive: true });
 const mid = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };

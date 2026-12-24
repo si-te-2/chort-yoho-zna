@@ -5,7 +5,7 @@ const store = { get(k, d) { try { const v = localStorage.getItem('chort.' + k); 
 
 let sndQuiet = () => false; // тиша, поки телефон наздоганяє онлайн-гру
 const Snd = (() => {
-  let ac, master, music, sfx, noiseBuf, muted = store.get('mute', false);
+  let ac, master, music, sfx, noiseBuf, beatIv, stuck = 0, lastCT = -1, muted = store.get('mute', false);
   let mode = null, step = 0, nextT = 0, bpm = 108, bar = 0;
   const beats = []; // удари для світла: {t, k}
   const rnd = (a, b) => a + Math.random() * (b - a);
@@ -20,7 +20,7 @@ const Snd = (() => {
     if (hush.paused && !muted && !document.hidden) { const p = hush.play(); if (p) p.catch(() => {}); }
   }
   function init() {
-    unmute(); if (ac) { if (ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {}); return; }
+    unmute(); if (ac) { if (stuck > 2) { try { ac.close().catch(() => {}); } catch (e) { /* уже закрито */ } ac = null; stuck = 0; } else { if (ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {}); return; } }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     ac = new C();
     master = ac.createGain(); master.gain.value = muted ? 0 : .85;
@@ -32,8 +32,13 @@ const Snd = (() => {
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     nextT = ac.currentTime + .1;
-    setInterval(tick, 30);
+    clearInterval(beatIv); beatIv = setInterval(tick, 30);
+    const me = ac; ac.onstatechange = () => { if (me === ac && ac.state !== 'running' && ac.state !== 'closed') revive(); };
   }
+  /* дзвінок, Siri чи інша програма можуть приспати звук посеред гри: пробуємо розбудити самі, а як не вийде — з першим дотиком */
+  const revive = () => setTimeout(() => { if (ac && ac.state !== 'running' && !document.hidden) ac.resume().catch(() => {}); }, 250);
+  setInterval(() => { if (!ac || document.hidden) return; if (ac.state !== 'running') { stuck++; revive(); } else { stuck = ac.currentTime === lastCT ? stuck + 1 : 0; lastCT = ac.currentTime; if (stuck === 2) ac.suspend().then(() => ac.resume()).catch(() => {}); } if (hush && hush.paused) unmute(); }, 1000);
+  ['pointerdown', 'touchend', 'keydown'].forEach(e => document.addEventListener(e, () => { if (!ac || ac.state !== 'running' || stuck > 2) init(); }, { capture: true, passive: true }));
   const now = () => ac.currentTime;
   /* базові цеглинки синтезу */
   function tone(f, t, dur, { type = 'triangle', v = .2, to, out = sfx, a = .005, lp, q = 1, det = 0 } = {}) {
@@ -92,17 +97,15 @@ const Snd = (() => {
   }
   document.addEventListener('visibilitychange', () => { if (ac) { if (document.hidden) { ac.suspend().catch(() => {}); if (hush) hush.pause(); } else { ac.resume().catch(() => {}); unmute(); } } });
 
-  let tuneN = [];
   const safe = f => (...a) => { if (!ac || ac.state !== 'running' || sndQuiet()) return; try { f(...a); } catch (e) { /* звук не критичний */ } };
   const VOX = { sly: [150, 40, 'square'], evil: [118, 60, 'sawtooth'], shock: [260, 90, 'square'], clap: [205, 80, 'square'], bored: [105, 12, 'triangle'], hell: [78, 26, 'sawtooth'], sad: [120, 20, 'triangle'] };
   return {
     init, decode: b => ac ? new Promise((r, j) => { const p = ac.decodeAudioData(b, r, j); if (p && p.catch) p.catch(j); }) : null, voiceNode(buf) { if (!ac || ac.state !== 'running') return null; const n = ac.createBufferSource(); n.buffer = buf; n.connect(an); return n; }, voiceLevel() { an.getByteTimeDomainData(anBuf); let m = 0; for (const x of anBuf) m = Math.max(m, Math.abs(x - 128)); return Math.min(1, m / 58); },
-    get muted() { return muted; }, beats, get time() { return ac ? ac.currentTime : 0; }, get on() { return !!ac && ac.state === 'running'; },
+    get muted() { return muted; }, beats, get time() { return ac ? ac.currentTime : 0; }, get on() { return !!ac && ac.state === 'running' && stuck < 2; },
     toggle() { muted = !muted; store.set('mute', muted); init(); if (master) master.gain.setTargetAtTime(muted ? 0 : .85, now(), .03); if (muted) { if (hush) hush.pause(); } return muted; },
     music(m) { if (m === mode) return; mode = m; bar = 0; step = 0; bpm = { lobby: 108, win: 122, think: 112, hell: 128, calm: 96 }[m] || 108; if (ac) nextT = now() + .06; },
     tempo(b) { bpm = b; }, duck(on) { if (ac) music.gain.setTargetAtTime(on ? .13 : .42, now(), .1); },
     blip: safe((emo, ch) => { const [f, r, type] = VOX[emo] || VOX.sly, t = now(), p = f * (1 + ((ch.charCodeAt(0) * 7) % 11) / 22) + rnd(0, r); tone(p * 2, t, .065, { type, v: .085, to: p * rnd(1.6, 2.3), lp: 2400 }); }),
-    tune([b, str]) { if (!ac || ac.state !== 'running') return 0; tuneN.forEach(o => { try { o.stop(); } catch (e) { /* уже стихло */ } }); tuneN = []; let t = now() + .08; const t0 = t; str.split(' ').forEach(x => { const [m, l] = x.split(':').map(Number), d = l * 60 / b; if (m) tuneN.push(tone(mtof(m), t, d * 1.05 + .12, { v: .34 }), tone(mtof(m + 12), t, d * .7 + .1, { type: 'sine', v: .12 }), tone(mtof(m - 12), t, d + .1, { type: 'sine', v: .13 })); t += d; }); return t - t0; }, tuneStop() { tuneN.forEach(o => { try { o.stop(); } catch (e) { /* уже стихло */ } }); tuneN = []; },
     click: safe(() => { const t = now(); tone(520, t, .07, { v: .2, to: 900 }); noise(t, .02, { v: .12, f: 4000 }); }),
     hover: safe(() => tone(1300, now(), .03, { v: .03 })),
     tick: safe(n => { const t = now(); tone(900 + (5 - n) * 130, t, .09, { type: 'square', v: .13 }); }),
@@ -140,13 +143,20 @@ const Snd = (() => {
    ============================================================ */
 const voiceKey = t => { let h = 2166136261; for (const c of new TextEncoder().encode(t)) { h ^= c; h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
 const Voice = (() => {
-  let on = store.get('voice', true), cur = null; const cache = new Map();
-  const get = t => { if (!on || Snd.muted || !location.protocol.startsWith('http')) return Promise.resolve(null); const k = voiceKey(t); if (!cache.has(k)) { cache.set(k, fetch('voice/' + k + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && Snd.decode(b)).catch(() => null)); if (cache.size > 90) cache.delete(cache.keys().next().value); } return cache.get(k); };
+  if (!store.get('voiceAll', false)) { store.set('voiceAll', true); store.set('voice', true); } // колись радили лишати голос на одному телефоні, тепер говорять усі
+  let on = store.get('voice', true), cur = null, busy = 0; const raw = new Map(), ready = new Map(), queue = [], sleep = ms => new Promise(r => setTimeout(r, ms));
+  /* файл пробуємо взяти чотири рази: на слабкому інтернеті одна невдача не лишає Чорта німим */
+  async function load(k) { for (let i = 0; i < 4; i++) { const c = new AbortController(), t = setTimeout(() => c.abort(), 9000); try { const r = await fetch('voice/' + k + '.mp3', { signal: c.signal }); if (r.ok) return await r.arrayBuffer(); if (r.status === 404) return null; } catch (e) { /* ще раз */ } finally { clearTimeout(t); } await sleep(300 * 2 ** i); } raw.delete(k); return null; }
+  function pump() { while (busy < 4 && queue.length) { const j = queue.shift(); if (j.go) continue; run(j); } }
+  function run(j) { j.go = true; busy++; load(j.k).then(b => { busy--; j.ok(b); pump(); }); }
+  function file(k, now) { let j = raw.get(k); if (!j) { j = { k, go: false }; j.p = new Promise(r => { j.ok = r; }); raw.set(k, j); if (raw.size > 420) raw.delete(raw.keys().next().value); if (!now) queue.push(j); } if (now && !j.go) run(j); else pump(); return j.p; }
+  const usable = () => on && location.protocol.startsWith('http');
+  const get = async (t, now) => { if (!usable() || Snd.muted) return null; const k = voiceKey(t); if (ready.has(k)) return ready.get(k); const b = await file(k, now); if (!b) return null; try { const a = await Snd.decode(b.slice(0)); if (!a) return null; ready.set(k, a); if (ready.size > 12) ready.delete(ready.keys().next().value); return a; } catch (e) { return null; } };
   const stop = () => { if (cur) { const c = cur; cur = null; try { c.src.onended = null; c.src.stop(); } catch (e) { /* уже скінчився */ } Snd.duck(false); c.done(); } };
   return {
-    get on() { return on; }, get, stop, get playing() { return !!cur; }, preload(list) { list.forEach(t => get(t)); },
+    get on() { return on; }, get, stop, get playing() { return !!cur; }, preload(list, now) { if (usable()) list.forEach(t => file(voiceKey(t), now)); },
     toggle() { on = !on; store.set('voice', on); if (!on) stop(); return on; },
-    play(buf) { stop(); const n = Snd.voiceNode(buf); if (!n) return Promise.resolve(); return new Promise(done => { cur = { src: n, done }; Snd.duck(true); n.onended = () => { if (cur && cur.src === n) { cur = null; Snd.duck(false); } done(); }; n.start(); setTimeout(done, buf.duration * 1000 + 700); }); },
+    play(buf, rate = 1) { stop(); const n = Snd.voiceNode(buf); if (!n) return Promise.resolve(); return new Promise(done => { n.playbackRate.value = rate; cur = { src: n, done }; Snd.duck(true); n.onended = () => { if (cur && cur.src === n) { cur = null; Snd.duck(false); } done(); }; n.start(); setTimeout(done, buf.duration * 1000 + 700); }); },
     level: () => cur ? Snd.voiceLevel() : 0
   };
 })();
