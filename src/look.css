@@ -64,3 +64,4 @@ button.op:hover{transform:none;filter:none}.op.off{filter:none;opacity:.45}.op.s
 .play:active,.btn:active,.btn.big:active{animation-play-state:paused}
 @media (max-width:560px){.os,.rev .os{gap:9px}}
 @media (max-width:560px){.entry .logo{width:min(56%,190px)}.entry.rint{gap:9px}.entry .self .av{width:46px}.entry .pcard{padding:8px}.entry .gate{gap:7px}.regv>.row{padding-top:26px}}
+.logv .btn.big{box-shadow:var(--aue)}
