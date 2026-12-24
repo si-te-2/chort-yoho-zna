@@ -2,6 +2,7 @@
    МОНЕТКИ, КЕЙСИ, ГАРДЕРОБ, РІВНІ. Монетки лише ігрові, за гроші не продаються.
    ============================================================ */
 Object.assign(ICON, {
+  house: svg('<path d="M3 12l9-8 9 8M6 10v10h12V10M10 20v-6h4v6"/>'),
   menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'), user: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 4-7 8-7s8 2 8 7"/>'), box: svg('<path d="M3 8h18v12H3zM5 8l1-4h12l1 4M10 12h4"/>'), shirt: svg('<path d="M8 4L3 8l3 4 2-1v9h8v-9l2 1 3-4-5-4c-1 2-7 2-8 0z"/>'),
   star: svg('<path d="M12 3l2.7 5.6 6.2.8-4.5 4.3 1.1 6.100L12 16.9 6.5 19.800l1.1-6.100L3.1 9.400l6.2-.8z"/>'), list: svg('<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>'), lock: svg('<path d="M6 11h12v9H6zM8 11V8a4 4 0 018 0v3"/>'), web: svg('<circle cx="12" cy="12" r="9"/><path d="M15.5 8.500l-2 5-5 2 2-5z"/>')
 });
@@ -15,7 +16,7 @@ const CASES = {
 const PRIZE = [0, 0, 'santa', 100, '!imp', 'rlime', 120, '!ny', 'stache', 150, 'frog', '!imp', 'dheart', 200, '!pot', 'tophat', 200, '!ny', 'bsea', 250, 'rgold', '!pot', 300, 'dcoin', '!pot', 'goldimp', 350, '!pot', 'horns', 500, 'bgold'];
 const Inv = (() => {
   const START = 150, num = v => clamp(Math.floor(+v) || 0, 0, 1e7), MAX = PRIZE.length - 1;
-  const fix = o => { o = o && typeof o === 'object' ? o : {}; const own = [...new Set((Array.isArray(o.own) ? o.own : []).filter(x => Object.hasOwn(ITEMS, x)))]; return { g: 'g' in o ? num(o.g) : START, s: num(o.s), own, lv: clamp(num(o.lv), 1, MAX), bg: own.includes(o.bg) ? o.bg : '', de: own.includes(o.de) ? o.de : '', t: +o.t || 0 }; };
+  const fix = o => { o = o && typeof o === 'object' ? o : {}; const own = [...new Set((Array.isArray(o.own) ? o.own : []).filter(x => Object.hasOwn(ITEMS, x)))]; return { g: 'g' in o ? num(o.g) : START, s: num(o.s), own, lv: clamp(num(o.lv), 1, MAX), bg: own.includes(o.bg) ? o.bg : '', de: own.includes(o.de) ? o.de : '', home: Home.fix(o.home), t: +o.t || 0 }; };
   const get = () => fix(store.get('inv', null)), apply = () => { const i = get(); Stage.skin(Profile.me() ? i.bg : '', Profile.me() ? i.de : ''); Hub.tick(); }, set = o => { store.set('inv', o); Cloud.mark(); apply(); };
   const coins = () => { const i = get(); return Math.max(0, i.g - i.s); }, earn = n => { const i = get(); i.g = num(i.g + n); set(i); };
   const give = id => { const i = get(), dup = i.own.includes(id), back = dup ? BACK[ITEMS[id].q] : 0; if (dup) i.g = num(i.g + back); else i.own.push(id); set(i); return { id, dup, back }; };
@@ -25,7 +26,7 @@ const Inv = (() => {
   return {
     START, MAX, get, set, coins, earn, give, pool, roll, open, apply, has: id => !ITEMS[id] || get().own.includes(id), avatars: () => [...AV_KEYS, ...get().own.filter(k => ITEMS[k].t === 'a')],
     ready: () => { const m = Profile.me(); return m ? Awards.level(m.xp | 0).n > get().lv : false; },
-    merge(b, plus) { const a = get(); b = fix(b); const n = plus ? b : b.t > a.t ? b : a, own = [...new Set([...a.own, ...b.own])]; store.set('inv', { g: plus ? num(a.g + b.g - START) : Math.max(a.g, b.g), s: plus ? num(a.s + b.s) : Math.max(a.s, b.s), own, lv: Math.max(a.lv, b.lv), bg: n.bg || (plus ? a.bg : ''), de: n.de || (plus ? a.de : ''), t: Math.max(a.t, b.t) }); },
+    merge(b, plus) { const a = get(); b = fix(b); const n = plus ? b : b.t > a.t ? b : a, own = [...new Set([...a.own, ...b.own])]; store.set('inv', { g: plus ? num(a.g + b.g - START) : Math.max(a.g, b.g), s: plus ? num(a.s + b.s) : Math.max(a.s, b.s), own, lv: Math.max(a.lv, b.lv), bg: n.bg || (plus ? a.bg : ''), de: n.de || (plus ? a.de : ''), home: Home.merge(a.home, b.home), t: Math.max(a.t, b.t) }); },
     wear(id) { const t = ITEMS[id] ? ITEMS[id].t : 'a', i = get(); if (t === 'b' || t === 'd') { const k = t === 'b' ? 'bg' : 'de'; i[k] = i[k] === id ? '' : id; i.t = Date.now(); set(i); } else { const m = Profile.me(); Profile.save({ av: t === 'a' ? avSwap(m.av, id) : avWear(m.av, id) }); } },
     worn(id) { const i = get(); return i.bg === id || i.de === id || String((Profile.me() || {}).av).split('+').includes(id); }
   };
@@ -41,13 +42,13 @@ const Hub = (() => {
   let tab = 'cases', slot = 'h', el = null, back = null;
 
   function open(t = 'cases', b) {
-    if (!Profile.me()) return Profile.open(() => open(t, b)); if (b !== undefined) back = b; resetStage(); Snd.music('lobby'); $('#bHome').style.visibility = ''; where({ cases: 'Кейси', wear: 'Гардероб', levels: 'Рівні' }[t]); tab = t; el = null; draw(); Host.line({ cases: 'case', wear: 'wear', levels: 'levels' }[t]);
+    if (!Profile.me()) return Profile.open(() => open(t, b)); if (b !== undefined) back = b; resetStage(); Snd.music('lobby'); $('#bHome').style.visibility = ''; where({ cases: 'Кейси', wear: 'Гардероб', levels: 'Рівні', home: 'Хата' }[t]); tab = t; el = null; draw(); Host.line({ cases: 'case', wear: 'wear', levels: 'levels', home: Home.line() }[t]);
   }
   function draw() {
-    const top = el && el.isConnected ? screenEl.scrollTop : 0, tabs = `<div class="hseg tabs">${[['cases', 'Кейси'], ['wear', 'Гардероб'], ['levels', 'Рівні']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${k === tab}">${n}${k === 'levels' && Inv.ready() ? '<i class="dot"></i>' : ''}</button>`).join('')}</div>`;
-    el = show(`<div class="hub">${tabs}${tab === 'cases' ? cases() : tab === 'wear' ? wear() : levels()}</div>`); screenEl.scrollTop = top; tick();
+    const top = el && el.isConnected ? screenEl.scrollTop : 0, tabs = `<div class="hseg tabs">${[['cases', 'Кейси'], ['wear', 'Гардероб'], ['levels', 'Рівні'], ['home', 'Хата']].map(([k, n]) => `<button data-tab="${k}" aria-pressed="${k === tab}">${n}${k === 'levels' && Inv.ready() ? '<i class="dot"></i>' : ''}</button>`).join('')}</div>`;
+    el = show(`<div class="hub">${tabs}${tab === 'cases' ? cases() : tab === 'wear' ? wear() : tab === 'home' ? Home.html() : levels()}</div>`); screenEl.scrollTop = top; tick(); if (tab === 'home') Home.bind(el, draw);
     el.onclick = e => {
-      const b = e.target.closest('button'); if (!b) return; const d = b.dataset; Snd.init(); Snd.click();
+      const b = e.target.closest('button'); if (!b) return; const d = b.dataset; Snd.init(); if (tab === 'home' && Home.click(b, draw)) return; Snd.click();
       if (d.tab) { if (d.tab !== tab) open(d.tab); } else if (d.open) spin(d.open); else if (d.in) inside(d.in); else if (d.slot) { slot = d.slot; draw(); } else if (d.i) { if (Inv.has(d.i)) { Inv.wear(d.i); Snd.pass(); draw(); } else toast(`${ITEMS[d.i].n}: ${ITEMS[d.i].lv ? 'нагорода за ' + PRIZE.indexOf(d.i) + '-й рівень' : ITEMS[d.i].ny ? 'шукай у Новорічному мішку' : 'шукай у кейсах'}`); } else if (b.id === 'take') take();
     };
   }
@@ -77,7 +78,7 @@ const Hub = (() => {
   /* меню ☰ */
   function menu() {
     const m = Profile.me(), play = G.on || Net.S.on, t = (id, ic, n, on) => `<button class="mbt" data-m="${id}" ${on === undefined ? '' : `role="switch" aria-checked="${on}"`}>${ICON[ic]}<span>${n}</span>${on === undefined ? '' : '<i class="sw1"></i>'}</button>`;
-    const d = openModal(`<div class="hd"><h2>Меню</h2><button class="ib" data-x aria-label="Закрити">✕</button></div>${m && !play ? `<button class="mecard wide" data-m="prof">${av(m.av, m.color)}<span><b>${esc(m.name)}</b><small>${Awards.label(m.xp | 0)}</small>${bar(m)}</span>${price(Inv.coins())}</button><div class="mgrid">${t('cases', 'box', 'Кейси')}${t('wear', 'shirt', 'Гардероб')}${t('levels', 'star', `Рівні${Inv.ready() ? '<i class="dot"></i>' : ''}`)}${t('hist', 'list', 'Історія матчів')}</div>` : ''}
+    const d = openModal(`<div class="hd"><h2>Меню</h2><button class="ib" data-x aria-label="Закрити">✕</button></div>${m && !play ? `<button class="mecard wide" data-m="prof">${av(m.av, m.color)}<span><b>${esc(m.name)}</b><small>${Awards.label(m.xp | 0)}</small>${bar(m)}</span>${price(Inv.coins())}</button><div class="mgrid">${t('cases', 'box', 'Кейси')}${t('wear', 'shirt', 'Гардероб')}${t('levels', 'star', `Рівні${Inv.ready() ? '<i class="dot"></i>' : ''}`)}${t('home', 'house', 'Хата й бісик')}${t('prof', 'user', 'Профіль')}${t('hist', 'list', 'Історія матчів')}</div>` : ''}
       <div class="mset">${t('mute', Snd.muted ? 'mute' : 'sound', 'Звук', !Snd.muted)}${t('voice', 'voice', 'Голос Чорта', Voice.on)}<div class="mood"><b>Характер Чорта</b><div class="hseg">${[['soft', 'Лагідний'], ['evil', 'Злий']].map(([k, n]) => `<button data-m="${k}" aria-pressed="${Mood.soft === (k === 'soft')}">${n}</button>`).join('')}</div></div>${document.fullscreenEnabled ? t('full', 'full', 'На весь екран', !!document.fullscreenElement) : ''}${t('help', 'help', 'Як грати')}</div>`);
     d.onclick = e => {
       const b = e.target.closest('[data-m]'); if (!b) return; const k = b.dataset.m, home = () => Lobby.open(); Snd.click();
@@ -91,6 +92,6 @@ const Hub = (() => {
   function tick() { const m = Profile.me(), p = $('#bCoin'), on = !!m && !G.on && !Net.S.on; p.hidden = !on; if (on) { const h = price(Inv.coins()); if (p._h !== h) p.innerHTML = p._h = h; } $('#bMenu').classList.toggle('dot1', on && Inv.ready()); }
   $('#bMenu').innerHTML = ICON.menu; $('#bMenu').onclick = () => { Snd.click(); menu(); }; $('#bCoin').onclick = () => { Snd.init(); Snd.click(); open('cases', () => Lobby.open()); }; setInterval(tick, 700);
   /* що дала гра: показуємо на подіумі */
-  const won = g => g ? `<div class="won"><b>+${g.xp} XP</b><span class="cn">${ICON.coin}+${g.coins}</span><div class="wl"><small>${Awards.label(g.total)}</small><div class="lvb"><i style="--k:${Awards.level(g.total).k}"></i></div></div>${g.up && !G.online ? '<button class="btn sm cy" id="gft">Забрати нагороду</button>' : g.up ? '<small>Нагорода чекає в меню «Рівні»</small>' : ''}</div>` : '';
+  const won = g => g ? `<div class="won"><b>+${g.xp} XP</b><span class="cn">${ICON.coin}+${g.coins}</span>${g.pet ? `<small>з них ${g.pet} приніс бісик</small>` : ''}<div class="wl"><small>${Awards.label(g.total)}</small><div class="lvb"><i style="--k:${Awards.level(g.total).k}"></i></div></div>${g.up && !G.online ? '<button class="btn sm cy" id="gft">Забрати нагороду</button>' : g.up ? '<small>Нагорода чекає в меню «Рівні»</small>' : ''}</div>` : '';
   return { open, menu, tick, won, bar };
 })();

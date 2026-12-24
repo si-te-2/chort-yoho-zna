@@ -22,12 +22,12 @@ async function news() {
 }
 
 /* ---------- підмога: одна штука кожного виду на гру ---------- */
-const HELPS = { half: ['Сокира', 'Прибирає дві хибні', '<path d="M14 54L40 22" stroke="#c78d4a" stroke-width="7" stroke-linecap="round"/><path d="M34 12c10-8 22-4 24 8-2 10-10 16-18 14l-10-12z" fill="#cfd8e3"/>'], freeze: ['Морозилка', '+6 секунд', '<path d="M32 6v52M9 19l46 26M55 19L9 45M32 14l-7-6m7 6l7-6M32 50l-7 6m7-6l7 6" stroke="#9ff6ff" stroke-width="5" stroke-linecap="round" fill="none"/>'], dbl: ['Ва-банк', 'Подвоїть очки', '<path d="M32 4l24 28-24 28L8 32z" fill="#ff5c8f"/><text x="32" y="41" text-anchor="middle" font-family="Show,sans-serif" font-size="24" fill="#fff">×2</text>'] };
+const HELPS = { half: ['Сокира', 'Прибирає дві хибні', '<path d="M14 54L40 22" stroke="#c78d4a" stroke-width="7" stroke-linecap="round"/><path d="M34 12c10-8 22-4 24 8-2 10-10 16-18 14l-10-12z" fill="#cfd8e3"/>'], freeze: ['Морозилка', '+6 секунд', '<path d="M32 6v52M9 19l46 26M55 19L9 45M32 14l-7-6m7 6l7-6M32 50l-7 6m7-6l7 6" stroke="#9ff6ff" stroke-width="5" stroke-linecap="round" fill="none"/>'], dbl: ['Ва-банк', 'Подвоїть очки', '<path d="M32 4l24 28-24 28L8 32z" fill="#ff5c8f"/><text x="32" y="41" text-anchor="middle" font-family="Show,sans-serif" font-size="24" fill="#fff">×2</text>'], bribe: ['Хабар', 'Чорт підкаже. Може', '<path d="M10 20h44v30H10z" fill="#2f9e5b"/><path d="M15 25h34v20H15z" fill="none" stroke="#c9f2b0" stroke-width="3"/><circle cx="32" cy="35" r="7" fill="#ffd700"/><path d="M16 14h40v28" fill="none" stroke="#1f7a44" stroke-width="5"/>'] };
 function helpBar(Q, p, ob, btns, api) {
   if (Q.r === 'blitz' || !p.help) return; const have = Object.keys(HELPS).filter(k => p.help[k]); if (!have.length) return;
-  const d = document.createElement('div'); d.className = 'helps'; d.innerHTML = have.map(k => `<button data-h="${k}" title="${HELPS[k][1]}"><svg viewBox="0 0 64 64" aria-hidden="true">${HELPS[k][2]}</svg><span><b>${HELPS[k][0]}</b><small>${HELPS[k][1]}</small></span></button>`).join(''); ob.after(d);
-  d.onclick = live(e => { const b = e.target.closest('button'); if (!b || b.disabled || api.over()) return; const k = b.dataset.h; p.help[k] = 0; p.s.helps = (p.s.helps || 0) + 1; $$('button', d).forEach(x => { x.disabled = true; }); b.classList.add('used'); Fx.sparks(...mid(b), 24);
-    if (k === 'half') { const bad = shuffle(btns.filter(x => !Q.opts[+x.dataset.i].ok)).slice(0, 2); bad.forEach(x => { x.classList.add('gone'); x.disabled = true; }); Snd.thud(); Fx.shake(1); } if (k === 'freeze') { api.add(6); Snd.shield(); } if (k === 'dbl') { api.dbl(); Snd.crown(); $('.hud', ob.parentNode)?.insertAdjacentHTML('beforeend', '<span class="tag p pin">Ва-банк ×2</span>'); } Host.line('help_' + k, {}, 'evil'); });
+  const d = document.createElement('div'); d.className = 'helps'; d.innerHTML = have.map(k => `<button data-h="${k}" title="${HELPS[k][1]}" ${k === 'bribe' && p.score < 100 ? 'data-poor' : ''}><svg viewBox="0 0 64 64" aria-hidden="true">${HELPS[k][2]}</svg><span><b>${HELPS[k][0]}</b><small>${k === 'bribe' ? '−' + fmt(bribeCost(p)) + ' очок' : HELPS[k][1]}</small></span></button>`).join(''); d.style.setProperty('--n', have.length); ob.after(d);
+  d.onclick = live(e => { const b = e.target.closest('button'); if (!b || b.disabled || api.over()) return; const k = b.dataset.h; if (k === 'bribe' && p.score < bribeCost(p)) return toast('На хабар не вистачає очок.'); p.help[k] = 0; p.s.helps = (p.s.helps || 0) + 1; $$('button', d).forEach(x => { x.disabled = true; }); b.classList.add('used'); Fx.sparks(...mid(b), 24);
+    if (k === 'half') { const bad = shuffle(btns.filter(x => !Q.opts[+x.dataset.i].ok)).slice(0, 2); bad.forEach(x => { x.classList.add('gone'); x.disabled = true; }); Snd.thud(); Fx.shake(1); } if (k === 'freeze') { api.add(6); Snd.shield(); } if (k === 'dbl') { api.dbl(); Snd.crown(); $('.hud', ob.parentNode)?.insertAdjacentHTML('beforeend', '<span class="tag p pin">Ва-банк ×2</span>'); } if (k === 'bribe') { api.bribe(); return Host.line('bribe'); } Host.line('help_' + k, {}, 'evil'); });
 }
 
 /* ---------- реакції онлайн ---------- */
@@ -39,7 +39,7 @@ $('#reacts').onclick = e => { const b = e.target.closest('button'); if (!b || pe
 setInterval(() => { $('#bReact').hidden = !Net.S.on; if (!Net.S.on) $('#reacts').classList.remove('on'); }, 500);
 
 /* ---------- Чорта можна тицьнути ---------- */
-$('#poke').onclick = () => { Snd.init(); const n = store.get('pokes', 0) + 1; store.set('pokes', n); Host.boop(); Fx.sparks(...mid($('#poke')), 14); if (n === 13) Awards.give('poke'); if (!Host.talking && !G.asking) Host.line('poke'); };
+$('#poke').onclick = () => { Snd.init(); if (Sulk.on) { Snd.boing(); return toast('Чорт ображений і не реагує. Вибачся!'); } const n = store.get('pokes', 0) + 1; store.set('pokes', n); Host.boop(); Fx.sparks(...mid($('#poke')), 14); if (n === 13) Awards.give('poke'); if (Sulk.poke()) return; if (!Host.talking && !G.asking) Host.line('poke'); };
 
 /* ---------- досягнення та рівні ---------- */
 const Awards = (() => {
