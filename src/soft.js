@@ -108,10 +108,20 @@ const SOFTC = {
   'Прізвище без початку й кінця! Приблизно як бюджет після голосування.': 'Прізвище без початку й кінця! Зате всередині солодке.',
   'Міняти обличчя! Політики вміли це й без застосунку.': 'Міняти обличчя! Бабуся досі питає, хто це на фото.'
 };
+LINES.moodAsk = ['Обирай, який я сьогодні: лагідний чи злий?', 'Кого кличемо на гру? Доброго мене чи злого мене?'];
 LINES.moodEvil = [['evil', 'Нарешті! Злий Чорт знову на роботі!'], ['evil', 'Ха-ха-ха! Лагідність скінчилась, ховайте самооцінку!']];
 const Mood = {
   get soft() { return store.get('soft', false) === true; },
-  set(on) { store.set('soft', !!on); document.body.classList.toggle('soft', !!on); },
+  paint() { document.body.classList.toggle('soft', Mood.soft); },
+  set(on) { store.set('soft', !!on); store.set('moodOk', true); Mood.paint(); },
+  /* перший вхід: спершу питаємо, який Чорт потрібен, а тоді йдемо далі */
+  ask(then) {
+    if (Mood.soft || store.get('moodOk', false)) return then(); resetStage(); Snd.music('lobby');
+    const card = (k, look, c, n, t) => `<button class="mcard ${k}" data-k="${k}">${av(look, c)}<b>${n}</b><span>${t}</span></button>`;
+    const el = show(`<div class="regv mask"><h2>Якого Чорта кличемо?</h2><div class="mcards">${card('soft', 'imp+halo+hearts+rneon', '#7fe3ff', 'Лагідний', 'Підбадьорює й жартує по-доброму. Для дітей і родини.')}${card('evil', 'imp+horns+rfire', '#4a0a2c', 'Злий', 'Гостра сатира, від якої дістається всім. Для дорослої компанії.')}</div><p class="hint">Змінити можна будь-коли в меню вгорі.</p></div>`, 'reg');
+    $$('.mcard', el).forEach(b => { b.onclick = () => { const s = b.dataset.k === 'soft'; Snd.init(); Snd.click(); Mood.set(s); then(); Host.line(s ? 'moodSoft' : 'moodEvil', {}, 'clap'); }; });
+    Host.line('moodAsk', {}, 'clap');
+  },
   lines: k => (Mood.soft && SOFT[k]) || LINES[k],
   com: t => (Mood.soft && SOFTC[t]) || t,
   news: n => Mood.soft ? SOFTNEWS[n % SOFTNEWS.length] : NEWS[n]
