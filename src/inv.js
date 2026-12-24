@@ -65,9 +65,12 @@ const Hub = (() => {
   /* барабан: річ уже видано до анімації, тож нічого не загубиться */
   function spin(c, free) {
     const r = Inv.open(c, free); if (!r) { Snd.wah(); Host.line('poor', {}, 'sad'); return toast(`Треба ${CASES[c].p} монеток. Зіграй ще гру!`); }
+    const go = () => {
     const N = 38, W = 108, strip = Array.from({ length: N + 4 }, (_, i) => i === N ? r.id : Inv.roll(c)), d = openModal(`<h2>${CASES[c].n}</h2><div class="reel"><div class="strip">${strip.map(k => `<div class="it q${ITEMS[k].q}">${thumb(k)}</div>`).join('')}</div><i class="pin1"></i></div><p class="hint">Тапни, щоб не чекати</p>`), s = $('.strip', d); draw(); d.classList.add('sp');
     const end = N * W + W / 2 - $('.reel', d).clientWidth / 2 + R(-30, 30), T = REDUCED ? 1 : 4600; let t0 = 0, last = -1, done = false; const fin = () => { if (done || !d.isConnected) return; done = true; s.style.transform = `translateX(${-end}px)`; setTimeout(() => { if (!d.isConnected) return; d.classList.remove('sp'); prize(d, r, '', free ? '' : c); }, REDUCED ? 0 : 420); };
     $('.reel', d).onclick = fin; (function step(t) { if (done || !d.isConnected) return; t0 = t0 || t; const k = Math.min(1, (t - t0) / T), x = end * (1 - (1 - k) ** 3.4), n = Math.floor((x + $('.reel', d).clientWidth / 2) / W); s.style.transform = `translateX(${-x}px)`; if (n !== last) { last = n; Snd.click(); } if (k < 1) requestAnimationFrame(step); else fin(); })(performance.now());
+    };
+    if (!G3.ok || REDUCED) return go(); const cd = openModal(`<h2>${CASES[c].n}</h2>${G3.slot('chest', 'chest3')}`); cd.classList.add('sp', 'chestd'); Snd.drum(.7); setTimeout(() => { if (cd.isConnected) go(); }, 2500); cd.onclick = () => { if (cd.isConnected) go(); };
   }
   function prize(d, r, title, c) {
     const it = ITEMS[r.id], q = it.q, w = it.t; if (!d.isConnected) return; d.innerHTML = `<div class="prz q${q}"><small>${title || RAR[q]}</small><div class="glow">${thumb(r.id)}</div><h2>${it.n}</h2><p>${r.dup ? `Таке вже є. Повертаю ${r.back} монеток` : SLOT[w]}</p><div class="row c mt">${r.dup || Inv.worn(r.id) ? '' : `<button class="btn cy" id="pw">${w === 'b' || w === 'd' ? 'Поставити' : 'Одягти'}</button>`}${c ? `<button class="btn pk" id="pa">Ще ${price(CASES[c].p)}</button>` : ''}<button class="btn gh" data-x>Готово</button></div></div>`;

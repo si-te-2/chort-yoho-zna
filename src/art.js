@@ -133,6 +133,7 @@ function stitchText(text, horns) {
   return { d, w: x - 1 };
 }
 function logo() {
+  if (G3.ok) return '<div class="g3 logo logo3" data-g3="logo" role="img" aria-label="Чорт його зна"></div>';
   const a = stitchText('ЧОРТ', 1), b = stitchText('ЙОГО ЗНА', -1), k = a.w / b.w * 1.32, W = b.w * k;
   const H = 3.6 + 7 + 1.4 + 7 * k + .6;
   return `<svg class="logo" viewBox="-.6 -3.6 ${W + 1.2} ${H}" role="img" aria-label="Чорт його зна" fill="none" stroke-linecap="round">
