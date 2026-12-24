@@ -2,9 +2,9 @@
    АКАУНТИ: пошта з паролем і Google через Firebase (безкоштовний тариф)
    Встав сюди apiKey і projectId свого проєкту Firebase. Вони публічні:
    дані захищають правила з файлу firestore.rules, а не ці рядки.
-   Поки поля порожні, працює лише вхід через Google без хмари.
+   Якщо поля порожні, працює лише вхід через Google без хмари.
    ============================================================ */
-const FIREBASE = { apiKey: '', projectId: '' };
+const FIREBASE = { apiKey: 'AIzaSyDkOD2_bE5dqtncFXwFxwSwfLdYsduy2QE', projectId: 'psychic-cursor-515619-i2' };
 const Cloud = (() => {
   const on = !!(FIREBASE.apiKey && FIREBASE.projectId), IDT = 'https://identitytoolkit.googleapis.com/v1/accounts:', DOC = `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents/users/`;
   const MSG = { EMAIL_EXISTS: 'На цю пошту вже є акаунт. Перемкнись на «Увійти».', INVALID_LOGIN_CREDENTIALS: 'Пошта або пароль не підходять.', EMAIL_NOT_FOUND: 'Пошта або пароль не підходять.', INVALID_PASSWORD: 'Пошта або пароль не підходять.', INVALID_EMAIL: 'Пошта написана з помилкою.', WEAK_PASSWORD: 'Пароль закороткий.', USER_DISABLED: 'Цей акаунт вимкнено.', TOO_MANY_ATTEMPTS_TRY_LATER: 'Забагато спроб. Зачекай кілька хвилин.', OPERATION_NOT_ALLOWED: 'Цей спосіб входу ще не ввімкнено.', CREDENTIAL_TOO_OLD_LOGIN_AGAIN: 'Спершу вийди й увійди знову, а тоді видаляй.', NET: 'Немає зв’язку із сервером. Перевір інтернет.' };
