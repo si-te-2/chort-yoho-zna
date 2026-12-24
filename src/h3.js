@@ -54,7 +54,7 @@ const H3 = (() => {
     }
     const N = 20, lp = Array.from({ length: N + 1 }, (_, i) => top(i / N)), lb = opn > .04 ? Array.from({ length: N - 1 }, (_, i) => bot(1 - (i + 1) / N)) : [], ring = [...lp, ...lb].map(([x, y]) => [x, y, hz(x, y) + .02]); out(dLip(tube(ring, opn > .04 ? () => .032 : k => .034 * Math.sin(Math.PI * clamp(k, .06, .94)) ** .5, 9, opn > .04)), LIP, GM);
     put(m.beard, HAIR, [0, -.4 - opn * .09, .4], [-.32 + Math.sin(s.t / 400) * .05, 0, Math.sin(s.t / 500) * .06], [1, 1, .85], [0, -.5, .1]);
-    if (s.soft) { put(m.halo, HALO, [0, 2.1 + Math.sin(s.t / 600) * .03, 0], [1.75, 0, 0], 1, [0, .5, 0]); out(m.quad, glowM('#ffd86a', .5), mul(G, m4([0, 2.1, 0], [0, 0, 0], .95))); }
+    if (s.soft) { put(m.halo, HALO, [0, (s.hat ? 2.38 : 2.1) + Math.sin(s.t / 600) * .03, 0], [1.75, 0, 0], 1, [0, .5, 0]); out(m.quad, glowM('#ffd86a', .5), mul(G, m4([0, s.hat ? 2.38 : 2.1, 0], [0, 0, 0], .95))); }
     if (s.hat) { put(m.cone, HAT, [0, 0, 0], [0, 0, 0], 1, [0, .9, 0]); put(m.brim, FUR, [0, 1.16, .02], [1.45, 0, 0], [1, 1, 1], [0, .75, 0]); put(m.pom, FUR, [.96 + Math.sin(s.t / 380) * .015, 1.16, .17], [0, 0, 0], 1, [.3, .8, 0]); } else put(m.hair, HAIR, [0, 0, 0], [0, 0, Math.sin(s.t / 520) * .04], 1, [0, .7, .2]);
   }
   function figure(s, out) {
