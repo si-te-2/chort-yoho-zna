@@ -202,6 +202,7 @@ button.op:hover{transform:scale(1.025);filter:brightness(1.08)}button.op:active{
 .ib,#bCoin{background:none}.ib:hover{transform:none;background:var(--panel)}#where{color:var(--dim)}#host svg{filter:none}
 #bubble{background:var(--panel2);color:var(--ink);border-radius:18px;filter:none}#bubble::after{border-top-color:var(--panel2)}
 /* кнопки */
+.btn{--c:var(--pink);color:#fff}.words .btn{--c:var(--panel2);color:var(--ink)}
 .btn,.btn.big,.btn.sm{box-shadow:none;border-radius:16px;padding-block:10px}.btn:hover{transform:none}.btn:active{transform:scale(.97);box-shadow:none}.btn.go{animation:none}.btn:not(.big){font-family:'Txt',system-ui,sans-serif;font-weight:800}.btn.cy{--c:var(--panel2);color:var(--ink)}.btn.gh{--c:var(--panel2)}.logv .btn.big,.lobby #start::after{border-radius:18px;box-shadow:none}
 .lobby #start::before{display:none}
 /* перший екран */
@@ -234,7 +235,7 @@ button.op:hover{transform:none;filter:none}button.op:active{transform:scale(.98)
 .hseg{border:0;background:var(--panel)}.hseg button{font-family:'Txt',sans-serif}.hseg button[aria-pressed=true],.slots button[aria-pressed=true]{background:var(--ink);color:var(--dark)}.it{background:var(--panel);box-shadow:none}.it b{color:color-mix(in srgb,var(--q) 55%,var(--ink))}.odds span,.odl span{border:0;padding:0 4px 0 0}.hroom{box-shadow:none}.pinfo>div,.lvl li{background:var(--panel)}.mset{border-top-width:1px}.mbt svg{color:var(--dim)}.inapp{box-shadow:none}
 .lvl .rdy,.it[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--lime)}
 @media (max-aspect-ratio:1/1),(max-width:700px){.lobby:not(.roomv) .plist{grid-template-columns:repeat(4,minmax(0,1fr))}body::after{background:linear-gradient(#140a1f00,#140a1f 55%)}#bubble{font-size:clamp(15px,2.4vw,21px);border-bottom-left-radius:6px}}
-@media (max-width:560px){.homev .logo{width:min(74%,270px)}.homev{gap:22px}.lobby{gap:14px}.shared .qcard,.qcard{min-height:84px}.topic{min-height:128px}}
+@media (max-width:560px){.homev .logo{width:min(74%,270px)}.homev{gap:22px}.lobby{gap:14px}.shared .qcard,.qcard{min-height:64px;padding-block:8px}.timer{margin-bottom:6px}.ob{margin-top:8px}.os,.rev .os{gap:8px}.op{min-height:50px;padding-block:7px}.helps{margin-top:10px}.helps button{min-height:46px}.pr{padding:8px 10px}.pgrid{gap:8px}.topic{min-height:128px}}
 @media (max-height:480px) and (min-aspect-ratio:1/1){.lobby #start{position:relative}.homev{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);max-width:760px!important;align-items:center;gap:8px 24px}.homev .plays{grid-row:span 2}.play,.play.net{min-height:52px}}
 </style>
 </head>
