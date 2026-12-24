@@ -13,11 +13,11 @@ const Room = (() => {
     resetStage(); Snd.music('lobby'); const m = me(); $('#bHome').style.visibility = '';
     const el = show(`<div class="rint">${code ? `<h2 class="inv">Тебе кличуть у кімнату ${pretty(code)}</h2>` : logo()}<div class="self">${card(m, 'data-me', 'Це ти. Натисни, щоб змінити')}</div>
       <div class="gate"><form id="jf"><label for="code">Код кімнати</label><div class="row c"><span class="pre">ЧОРТ-</span><input id="code" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="00000" value="${code}"><button class="btn cy" type="submit">Увійти</button></div></form>
-      ${code ? '' : '<div class="or">або</div><button class="btn big pk go" id="mk">Створити кімнату</button>'}</div><button class="btn sm gh" id="bk">Грати на одному екрані</button></div>`, 'entry');
+      ${code ? '' : '<div class="or">або</div><button class="btn big pk go" id="mk">Створити кімнату</button>'}</div>${code ? '<button class="btn sm gh" id="bk">Грати на одному екрані</button>' : ''}</div>`, 'entry');
     Host.line(code ? 'invited' : 'online');
     const lock = on => { busy = on; $$('.btn', el).forEach(b => { b.disabled = on; }); }, fail = e => { lock(false); console.info('Онлайн:', e && e.message); Host.line(onClaude ? 'roomClaude' : 'roomFail'); };
     $('[data-me]', el).onclick = () => { Snd.click(); editPlayer(m, () => { keep(m); if (el.isConnected && !busy) { const c = $('#code', el).value; entry(code); $('#code').value = c; } }); };
-    $('#bk', el).onclick = () => { Snd.click(); hash(''); Net.leave(true); Lobby.open(); };
+    if ($('#bk', el)) $('#bk', el).onclick = () => { Snd.click(); hash(''); Net.leave(true); Lobby.open(); };
     $('#code', el).oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5); };
     $('#jf', el).onsubmit = async e => { e.preventDefault(); if (busy) return; Snd.init(); Snd.click(); const c = $('#code', el).value; if (!/^[1-3]\d{4}$/.test(c)) return toast('Код — це 5 цифр. Перевір, чи все правильно.'); lock(true); toast('Стукаємо в кімнату…'); try { if (await Net.join(c, m)) { busy = false; hash(c); sig = ''; view(); } } catch (x) { Net.leave(true); fail(x); } };
     if ($('#mk', el)) $('#mk', el).onclick = async () => { if (busy) return; Snd.init(); Snd.click(); lock(true); toast('Орендую приміщення в пеклі…'); try { if (await Net.create(m, { rounds: L.rounds, qn: L.qn, sec: L.sec })) { busy = false; hash(S.code); sig = ''; view(); Host.line('room'); } } catch (x) { Net.leave(true); fail(x); } };
