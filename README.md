@@ -69,7 +69,7 @@ python3 tools/finish-voice.py v.tsv вибір.json
 - **Без Firebase** працює вхід через Google (`GOOGLE_CLIENT_ID` у `src/profile.js`) і гра гостем. Дані лежать у браузері пристрою.
 - **З Firebase** з’являються пошта з паролем, відновлення пароля, видалення акаунта й синхронізація між пристроями.
 
-Щоб увімкнути Firebase:
+Firebase вже підключено. Щоб перейти на інший проєкт:
 
 1. Створи проєкт, увімкни в Authentication способи Email/Password і Google. Якщо проєкт не той, де створено Client ID, додай цей Client ID у налаштуваннях Google до списку дозволених.
 2. Створи базу Firestore і встав у вкладку Rules вміст файлу `firestore.rules`.
