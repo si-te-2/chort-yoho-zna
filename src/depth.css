@@ -1,0 +1,24 @@
+/* ============================================================
+   ГЛИБИНА: полотно 3D і об'ємні рухи звичайних елементів
+   ============================================================ */
+#g3{position:fixed;inset:0;width:100%;height:100%;z-index:12;pointer-events:none;display:none}
+.g3{display:block}.logo3{width:100%!important;height:clamp(104px,20vh,230px);cursor:pointer}.entry .logo3{height:104px}.obj3{height:clamp(120px,27vh,300px);width:100%}.big3{height:clamp(220px,44vh,430px)}.num3{width:min(70vw,60vh);height:min(52vh,90vw)}.chest3{height:260px;margin:-6px 0 0}.chestd{background:none!important;box-shadow:none!important;text-align:center;cursor:pointer}
+.podw{position:relative;height:0}.rain3{position:absolute;left:0;right:0;top:0;height:min(62vh,520px)}
+.rint .obj3{margin-bottom:-6px}@media (max-width:560px){.homev{gap:8px}.rint{gap:9px}}@media (max-height:480px) and (min-aspect-ratio:1/1){.obj3{height:30vh}.logo3{height:34vh}.rint ul{display:none}}
+/* питання відкидається, як табло; відповіді перекидаються по черзі */
+.qcard{animation:board3 .7s cubic-bezier(.3,1.3,.5,1) both;transform-origin:50% 0}@keyframes board3{0%{transform:perspective(800px) rotateX(-105deg);opacity:0}}
+.op.pin{animation:flip3 .65s cubic-bezier(.3,1.35,.5,1) both;animation-delay:calc(var(--i,0)*70ms + .12s);transform-origin:50% 100%}@keyframes flip3{0%{transform:perspective(700px) rotateX(110deg) translateZ(80px);opacity:0}}
+.rev .op{transition:transform .6s cubic-bezier(.3,1.2,.5,1),opacity .4s,filter .3s}.rev .op.bad{transform:perspective(700px) rotateX(38deg) translateZ(-60px) scale(.96)}.rev .op.ok{animation:win3 .95s cubic-bezier(.3,1.15,.4,1)}@keyframes win3{0%{transform:perspective(800px) rotateX(0)}45%{transform:perspective(800px) rotateX(200deg) translateZ(90px)}100%{transform:perspective(800px) rotateX(360deg)}}
+/* теми: важкі картки, що перевертаються й легенько хитаються */
+.topics{perspective:none}.topic{animation:card3 .9s cubic-bezier(.25,1.25,.4,1) both,float3 5s ease-in-out infinite;animation-delay:calc(var(--i)*120ms),calc(var(--i)*-1.3s + 1s)}@keyframes card3{0%{transform:perspective(900px) translateY(160px) translateZ(-500px) rotateY(-200deg);opacity:0}}@keyframes float3{0%,100%{rotate:y -7deg}50%{rotate:y 7deg}}
+.topic .tic{transform:translateZ(30px)}.topics.done .topic{animation:none}.topics.done .topic.win{animation:pick3 .9s cubic-bezier(.3,1.2,.4,1)}@keyframes pick3{0%{transform:perspective(900px)}50%{transform:perspective(900px) translateZ(140px) rotateY(180deg)}100%{transform:perspective(900px) rotateY(360deg)}}
+/* пакості роздаються, наче карти з колоди */
+.pgrid .pr{animation:deal3 .6s cubic-bezier(.25,1.25,.4,1) both}@keyframes deal3{0%{transform:perspective(900px) translate(40vw,60vh) rotateZ(50deg) rotateY(160deg) scale(.5);opacity:0}}.pgrid .pr:nth-child(2){animation-delay:.07s}.pgrid .pr:nth-child(3){animation-delay:.14s}.pgrid .pr:nth-child(4){animation-delay:.21s}.pgrid .pr:nth-child(5){animation-delay:.28s}.pgrid .pr:nth-child(6){animation-delay:.35s}
+/* колесо підіймається з підлоги */
+.wbox{animation:wheel3 1.1s cubic-bezier(.25,1.2,.4,1) both;filter:drop-shadow(0 9px 0 #240205)}@keyframes wheel3{0%{transform:perspective(900px) translateY(40vh) rotateX(78deg) scale(.7);opacity:0}}
+/* рейтинг, гравці, медалі, меню */
+.lr .tr{animation:row3 .6s cubic-bezier(.25,1.2,.4,1) both;transform-origin:0 50%}@keyframes row3{0%{transform:perspective(800px) rotateY(80deg);opacity:0}}.lr .av,.meet .av{animation:coin3 .8s cubic-bezier(.25,1.2,.4,1) both}@keyframes coin3{0%{transform:perspective(500px) rotateY(540deg) scale(.2)}}
+.gain{animation:flip3 .5s cubic-bezier(.3,1.3,.5,1) both}.dlg{animation:dlg3 .5s cubic-bezier(.25,1.2,.4,1)!important}@keyframes dlg3{0%{transform:perspective(1000px) translateY(40px) translateZ(-300px) rotateX(-50deg);opacity:0}}
+.play{animation:door3 .7s cubic-bezier(.25,1.25,.4,1) backwards!important}@keyframes door3{0%{transform:perspective(900px) rotateX(-95deg) translateZ(60px);opacity:0}}.plays .play:nth-child(2){animation-delay:.12s!important}.plays .play:nth-child(3){animation-delay:.24s!important}.plays .play.net{animation:door3 .7s cubic-bezier(.25,1.25,.4,1) backwards,gleam 3.6s 1s infinite,puff 2.4s .8s ease-in-out infinite!important}
+.mgrid .mbt{animation:flip3 .5s cubic-bezier(.3,1.3,.5,1) backwards}.mgrid .mbt:nth-child(even){animation-delay:.06s}.mgrid .mbt:nth-child(n+3){animation-delay:.1s}.mgrid .mbt:nth-child(n+5){animation-delay:.16s}
+.news{animation:board3 .8s cubic-bezier(.3,1.2,.4,1) both;transform-origin:50% 0}.rcard.go{animation:win3 .8s cubic-bezier(.3,1.15,.4,1)}.case>svg{animation:float3 4s ease-in-out infinite}.lies .lieo{animation:flip3 .5s cubic-bezier(.3,1.3,.5,1) backwards}
