@@ -49,6 +49,7 @@ sh build.sh
 | `src/audio.js` | Музика й звуки |
 | `src/stage.js` | Фон, прожектори, частинки |
 | `src/g3.js` | 3D-рушій на WebGL2 і всі об’ємні речі |
+| `src/h3.js` | Об’ємний Чорт-ведучий |
 | `src/look.css`, `src/depth.css` | Вигляд «Пекло» та об’ємні рухи |
 | `src/style.css` | Вигляд |
 
