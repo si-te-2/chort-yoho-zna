@@ -60,4 +60,4 @@ const Room = (() => {
   addEventListener('hashchange', () => { const c = location.hash.slice(1); if (/^[1-3]\d{4}$/.test(c) && !(S.on && S.code === c)) { if (S.on) Net.leave(); if (Profile.me()) entry(c); else Profile.open(() => entry(c), true); } });
   return { entry, view, quit, boot };
 })();
-Inv.apply(); Room.boot();
+Mood.set(Mood.soft); Inv.apply(); Room.boot();
