@@ -25,6 +25,8 @@ sh build.sh
 | `src/lines.js` | Усі репліки Чорта, бліц, сектори колеса |
 | `src/satire.js` | Сатира, «Пекельні новини», вісім нових тем |
 | `src/fresh.js` | Ще 27 тем, малюнки й мелодії до запитань |
+| `src/cloud.js` | Акаунти й хмара (Firebase) |
+| `src/history.js` | Історія матчів |
 | `src/extras.js` | Новини, колесо, підмоги, реакції, досягнення |
 | `src/more.js` | Решта тем, додаткові запитання, нові пакості |
 | `src/profile.js` | Реєстрація, нік, вхід через Google |
@@ -60,9 +62,20 @@ echo '{}' > вибір.json
 python3 tools/finish-voice.py v.tsv вибір.json
 ```
 
-## Вхід через Google
+## Акаунти та історія матчів
 
-Кнопка працює через `GOOGLE_CLIENT_ID` у `src/profile.js`. Client ID створюють у Google Cloud (тип Web application), а в Authorized JavaScript origins додають адресу сайту, наприклад `https://si-te-2.github.io`. Гра бере з Google лише ім’я, пошту не зберігає.
+Після гри профіль зберігає матч: місце, очки, теми й кожну відповідь (останні 60 ігор). Код лежить у `src/history.js`.
+
+- **Без Firebase** працює вхід через Google (`GOOGLE_CLIENT_ID` у `src/profile.js`) і гра гостем. Дані лежать у браузері пристрою.
+- **З Firebase** з’являються пошта з паролем, відновлення пароля, видалення акаунта й синхронізація між пристроями.
+
+Щоб увімкнути Firebase:
+
+1. Створи проєкт, увімкни в Authentication способи Email/Password і Google. Якщо проєкт не той, де створено Client ID, додай цей Client ID у налаштуваннях Google до списку дозволених.
+2. Створи базу Firestore і встав у вкладку Rules вміст файлу `firestore.rules`.
+3. Впиши `apiKey` і `projectId` у `src/cloud.js`, збери сторінку через `sh build.sh`.
+
+`apiKey` і `projectId` публічні. Секретних ключів у репозиторії бути не повинно.
 
 ## Шрифти
 

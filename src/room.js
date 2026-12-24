@@ -55,7 +55,7 @@ const Room = (() => {
   function boot() {
     const h = location.hash.slice(1), code = /^[1-3]\d{4}$/.test(h) ? h : ''; let old = null; try { old = JSON.parse(sessionStorage.getItem('chort.net')); } catch (e) { old = null; }
     const start = () => code ? entry(code) : Lobby.open();
-    if (old && (!code || old.code === code) && Net.resume()) { if (S.st !== 'game') view(); else if (!G.on) { resetStage(); show(`<div class="cap">Повертаємось у гру…</div>`); $('#bHome').style.visibility = ''; } } else if (!Profile.me()) Profile.open(start, true); else start();
+    if (old && (!code || old.code === code) && Net.resume()) { if (S.st !== 'game') view(); else if (!G.on) { resetStage(); show(`<div class="cap">Повертаємось у гру…</div>`); $('#bHome').style.visibility = ''; } } else if (!Profile.me()) Profile.open(start, true); else start(); Profile.sync();
   }
   addEventListener('hashchange', () => { const c = location.hash.slice(1); if (/^[1-3]\d{4}$/.test(c) && !(S.on && S.code === c)) { if (S.on) Net.leave(); if (Profile.me()) entry(c); else Profile.open(() => entry(c), true); } });
   return { entry, view, quit, boot };
