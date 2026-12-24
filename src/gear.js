@@ -64,8 +64,8 @@ const GEAR = {
 };
 /* фони: небо, пагорби, хати, підлога, вишивка, прожектори */
 const SCENES = {
-  std: { sky: ['#150b20', '#1f1030', '#341541'], hill: '#190d27', huts: ['#8d6bb5', '#8d6bb5', '#8d6bb5', '#8d6bb5'], well: '#8d6bb5', floor: ['#1d0f2c', '#140a1f'], x: '#ff2a6d' },
-  bhell: { sky: ['#1a0406', '#4a0a12', '#a32616'], hill: '#260508', huts: ['#ff8a1f', '#ff2a2a', '#ffd700', '#ff5a1f'], well: '#ff8a1f', floor: ['#4a1008', '#160304'], x: '#ff8a1f', beam: [[255, 90, 30], [255, 180, 40], [255, 42, 42], [255, 215, 0]] },
+  std: { sky: ['#3f050c', '#7d0e14', '#d93a1a'], hill: '#5c0a10', huts: ['#ff9d4a', '#ff9d4a', '#ff9d4a', '#ff9d4a'], well: '#ff9d4a', floor: ['#a82a14', '#2a0308'], x: '#ffb347', beam: [[255, 150, 60], [255, 90, 40], [255, 200, 90], [255, 60, 40]], fx: 'fire' },
+  bhell: { sky: ['#04081f', '#0a1a4a', '#1c55b0'], hill: '#071033', huts: ['#7fd6ff', '#7fd6ff', '#7fd6ff', '#7fd6ff'], well: '#7fd6ff', floor: ['#0f2f78', '#040a20'], x: '#7fd6ff', beam: [[90, 170, 255], [60, 220, 255], [150, 130, 255], [90, 170, 255]], fx: 'fire', fire: ['#2f7bff', '#7fe3ff'] },
   baurora: { sky: ['#03101c', '#07303a', '#0f5a56'], hill: '#062028', huts: ['#7dffcf', '#05d9e8', '#b6ff2e', '#05d9e8'], well: '#7dffcf', floor: ['#0b3b44', '#03141a'], x: '#7dffcf', beam: [[60, 255, 190], [5, 217, 232], [150, 120, 255], [182, 255, 46]], fx: 'aurora' },
   bny: { sky: ['#06102c', '#12265c', '#3a4a92'], hill: '#c4d6f2', huts: ['#ffd700', '#ff2a6d', '#05d9e8', '#ffd700'], well: '#ff2a6d', floor: ['#7f98cc', '#1c2a57'], x: '#d8203f', beam: [[255, 215, 0], [120, 190, 255], [255, 80, 110], [255, 255, 255]], fx: 'tree' },
   bspace: { sky: ['#020208', '#0c0a26', '#2a1c5e'], hill: '#4a4a63', huts: ['#b78bff', '#05d9e8', '#ff2a6d', '#b6ff2e'], well: '#b78bff', floor: ['#5a5a74', '#17172a'], x: '#b78bff', beam: [[183, 139, 255], [5, 217, 232], [255, 255, 255], [255, 42, 109]], fx: 'planet' },
@@ -77,7 +77,7 @@ const DECO = { dsnow: ['❄️', 60], dgar: ['', 0], dvar: ['🥟', 22], dleaf: 
 const ITEMS = Object.fromEntries(Object.entries(GEAR).map(([k, [t, n, q, , f = {}]]) => [k, { t, n, q, ...f }]));
 Object.assign(ITEMS, {
   frog: { t: 'a', q: 0 }, cactus: { t: 'a', q: 1 }, salo: { t: 'a', q: 1 }, robot: { t: 'a', q: 2 }, snowman: { t: 'a', q: 1, ny: 1 }, moon: { t: 'a', q: 2, ny: 1 }, dragon: { t: 'a', q: 3 }, goldimp: { t: 'a', q: 3, lv: 1 },
-  bhell: { t: 'b', q: 1, n: 'Пекельна кухня' }, baurora: { t: 'b', q: 2, n: 'Північне сяйво' }, bny: { t: 'b', q: 3, n: 'Новорічна ніч', ny: 1 }, bspace: { t: 'b', q: 2, n: 'Дача на Місяці' }, bsea: { t: 'b', q: 1, n: 'Морське дно' }, bgold: { t: 'b', q: 3, n: 'Золотий хутір', lv: 1 },
+  bhell: { t: 'b', q: 1, n: 'Синє полум’я' }, baurora: { t: 'b', q: 2, n: 'Північне сяйво' }, bny: { t: 'b', q: 3, n: 'Новорічна ніч', ny: 1 }, bspace: { t: 'b', q: 2, n: 'Дача на Місяці' }, bsea: { t: 'b', q: 1, n: 'Морське дно' }, bgold: { t: 'b', q: 3, n: 'Золотий хутір', lv: 1 },
   dsnow: { t: 'd', q: 0, n: 'Хурделиця', ny: 1 }, dgar: { t: 'd', q: 1, n: 'Гірлянда', ny: 1 }, dvar: { t: 'd', q: 1, n: 'Дощ із вареників' }, dleaf: { t: 'd', q: 0, n: 'Листопад' }, dheart: { t: 'd', q: 1, n: 'Сердечка' }, dcoin: { t: 'd', q: 2, n: 'Грошовий дощ' }, dgift: { t: 'd', q: 2, n: 'Подарунки з неба', ny: 1 }, dfire: { t: 'd', q: 3, n: 'Салют', ny: 1 }
 });
 Object.keys(ITEMS).forEach(k => { if (ITEMS[k].t === 'a') ITEMS[k].n = AVATARS[k][0]; });
