@@ -6,7 +6,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const fmt = n => Math.round(n).toLocaleString('uk-UA').replace(/\s/g, ' ');
 const plural = (n, a, b, c) => { const d = n % 10, h = n % 100; return d === 1 && h !== 11 ? a : d > 1 && d < 5 && (h < 12 || h > 14) ? b : c; };
 const screenEl = $('#screen'), cur = $('#cur'), curin = $('#curin'), modal = $('#modal');
-const ABC = ['А', 'Б', 'В', 'Г'], OPC = ['#ff5c8f', '#ffd21f', '#17d9e8', '#b78bff'];
+const ABC = ['А', 'Б', 'В', 'Г'], OPC = ['#ff7a9e', '#ffcf4a', '#5fd3dc', '#b79cff'];
 const KEYS = [['KeyQ', 'KeyW', 'KeyA', 'KeyS'], ['KeyR', 'KeyT', 'KeyF', 'KeyG'], ['KeyU', 'KeyI', 'KeyJ', 'KeyK'], ['KeyO', 'KeyP', 'KeyL', 'Semicolon']];
 const cap = c => c === 'Semicolon' ? ';' : c.slice(3);
 const G = { tk: 0, players: [], cfg: null };
@@ -41,7 +41,7 @@ function flyInto(el, parent, dur = 620) { // FLIP: перенести елеме
 function drawTimer(cv, k) {
   const d = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth * d, h = cv.clientHeight * d; if (!w) return; if (cv.width !== Math.round(w)) { cv.width = w; cv.height = h; } const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height);
   const s = h / 7, n = Math.floor(w / s), edge = n * k; c.lineWidth = s * .34; c.lineCap = 'round'; const hot = k < .34;
-  for (let x = 0; x < n; x++) for (let y = 0; y < 7; y++) { if ((Math.abs(x % 8 - 4) + Math.abs(y - 3)) % 4) continue; const dist = edge - x; if (dist < 0) c.globalAlpha = .12; else c.globalAlpha = 1; c.strokeStyle = dist < 0 ? '#c9b3dd' : dist < 2.5 ? '#fff' : hot ? '#ff2a6d' : (Math.abs(x % 8 - 4) + Math.abs(y - 3)) === 4 ? '#05d9e8' : '#ffd700'; const j = dist > 0 && dist < 2.5 ? R(-1, 1) * d : 0; c.beginPath(); c.moveTo(x * s + s * .2, y * s + s * .2 + j); c.lineTo(x * s + s * .8, y * s + s * .8 + j); c.moveTo(x * s + s * .8, y * s + s * .2 + j); c.lineTo(x * s + s * .2, y * s + s * .8 + j); c.stroke(); }
+  for (let x = 0; x < n; x++) for (let y = 0; y < 7; y++) { if ((Math.abs(x % 8 - 4) + Math.abs(y - 3)) % 4) continue; const dist = edge - x; if (dist < 0) c.globalAlpha = .12; else c.globalAlpha = 1; c.strokeStyle = dist < 0 ? '#c9b3dd' : dist < 2.5 ? '#fff' : hot ? '#ff2a6d' : (Math.abs(x % 8 - 4) + Math.abs(y - 3)) === 4 ? '#ff4f7f' : '#ffcf4a'; const j = dist > 0 && dist < 2.5 ? R(-1, 1) * d : 0; c.beginPath(); c.moveTo(x * s + s * .2, y * s + s * .2 + j); c.lineTo(x * s + s * .8, y * s + s * .8 + j); c.moveTo(x * s + s * .8, y * s + s * .2 + j); c.lineTo(x * s + s * .2, y * s + s * .8 + j); c.stroke(); }
   c.globalAlpha = 1;
 }
 function runTimer(box, sec, { onFrame, onSec, tense } = {}) {
@@ -81,19 +81,24 @@ const Lobby = (() => {
   const save = () => store.set('lobby', L);
   const seg = (k, title, vals) => `<div class="seg"><span>${title}</span><div>${vals.map(([v, t]) => `<button data-set="${k}" data-v="${v}" aria-pressed="${L[k] === v}">${t}</button>`).join('')}</div></div>`;
   let fresh = -1;
+  const MODES = { net: ['Грати онлайн', 'Кожен зі свого телефона'], pass: ['На одному телефоні', 'Передаєте його по колу'], keys: ['На клавіатурі', 'До 4 гравців водночас'] };
+  /* перший екран: тільки вибір, як грати */
+  function home() {
+    const el = show(`${logo()}<div class="plays">${Object.entries(MODES).map(([k, [t, d]]) => `<button class="play ${k}" data-mode="${k}">${ICON[k]}<span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>${Profile.badge()}`, 'homev');
+    el.onclick = e => { const b = e.target.closest('button'); if (!b) return; Snd.init(); Snd.click(); if (b.id === 'prof') return Profile.open(() => Lobby.open()); const m = b.dataset.mode; if (m === 'net') return Room.entry(); if (m) { L.mode = m; setup(); } };
+  }
+  /* другий екран: хто грає й за якими правилами */
+  function setup() { $('#bHome').style.visibility = ''; where(MODES[L.mode] ? MODES[L.mode][0] : ''); render(true); if (L.mode === 'keys' && L.players.filter(p => p.human).length > 4) toast('На клавішах максимум 4 живих гравці. Прибери зайвих.'); }
   function render(first) {
     save(); const full = L.players.length >= 8, hum = L.players.filter(p => p.human); let hi = 0;
-    const el = show(`<div class="lhead"><div>${logo()}</div>${Profile.badge()}</div>
-      <div class="modes"><button class="mode" data-mode="pass" aria-pressed="${L.mode === 'pass'}">${ICON.pass}<span><h3>Передай екран</h3><p>Один пристрій по колу. Відповіді таємні.</p></span></button><button class="mode" data-mode="keys" aria-pressed="${L.mode === 'keys'}">${ICON.keys}<span><h3>Швидкі клавіші</h3><p>До 4 гравців водночас, кожен на своєму пульті.</p></span></button><button class="mode net" data-mode="net">${ICON.net}<span><h3>Онлайн</h3><p>Кожен зі свого телефона, кімната за кодом.</p></span></button></div>
+    const el = show(`<h2>Хто грає?</h2>
       <div class="plist">${L.players.map((p, i) => { const k = p.human ? (L.mode === 'keys' && hi < 4 ? 'Клавіші ' + KEYS[hi].map(cap).join(' ') : 'Гравець') : 'Бот'; if (p.human) hi++; return `<div class="pw ${first || fresh === i ? 'pin' : ''}" style="--i:${first ? i : 0}"><button class="pcard" data-edit="${i}" style="--c:${p.color}" aria-label="Змінити: ${esc(p.name)}">${av(p.av, p.color)}<b>${esc(p.name)}</b><small>${k}</small></button><button class="del" data-del="${i}" aria-label="Прибрати: ${esc(p.name)}">${ICON.x}</button></div>`; }).join('')}
-      ${full ? '' : `<button class="add" data-add="human">${ICON.plus}Гравець</button><button class="add" data-add="bot">${ICON.plus}Бот</button>`}</div>
+      </div>${full ? '' : `<div class="adds"><button class="add" data-add="human">${ICON.plus}Гравець</button><button class="add" data-add="bot">${ICON.plus}Бот</button></div>`}
       <div class="lfoot sticky"><div class="opts0">${seg('rounds', 'Раундів', [[3, 3], [4, 4], [5, 5], [8, 'Усі']])}${seg('qn', 'Питань у раунді', [[1, 1], [2, 2], [3, 3]])}${seg('sec', 'Секунд', [[15, 15], [20, 20], [30, 30]])}</div>
       <button class="btn big pk go" id="start">Готові до шоу!</button></div>`, 'lobby'); fresh = -1;
     el.onclick = e => {
       const b = e.target.closest('button'); if (!b) return; Snd.init(); Snd.click(); const d = b.dataset;
-      if (b.id === 'prof') return Profile.open(() => Lobby.open()); if (b.id === 'cas') return Hub.open('cases', () => Lobby.open()); if (d.mode === 'net') return Room.entry();
-      if (d.mode) { L.mode = d.mode; if (d.mode === 'keys' && hum.length > 4) toast('На клавішах максимум 4 живих гравці. Прибери зайвих.'); render(); }
-      else if (d.set) { L[d.set] = +d.v; render(); }
+      if (d.set) { L[d.set] = +d.v; render(); }
       else if (d.del) { L.players.splice(+d.del, 1); Snd.pass(); render(); }
       else if (d.add) { const p = d.add === 'bot' ? bot() : human(); L.players.push(p); fresh = L.players.length - 1; render(); Host.line(d.add === 'bot' ? 'addBot' : 'addHuman', { n: p.name }, d.add === 'bot' ? 'evil' : 'sly'); }
       else if (d.edit) edit(+d.edit);
@@ -101,7 +106,7 @@ const Lobby = (() => {
     };
   }
   const edit = i => editPlayer(L.players[i], () => { save(); if ($('.lobby')) render(); });
-  return { L, bot, setMe(m) { const h = L.players.find(p => p.human); if (h) Object.assign(h, m); else L.players.unshift({ ...m, human: true }); L.players.length = Math.min(8, L.players.length); save(); }, open() { resetStage(); Host.canBore = true; Snd.music('lobby'); render(true); const m = Profile.me(); if (m && !Profile.met) Host.line('back', { n: m.name }); else Host.line(WINTER && Math.random() < .4 ? 'winter' : 'lobby'); Profile.met = true; } };
+  return { L, bot, setMe(m) { const h = L.players.find(p => p.human); if (h) Object.assign(h, m); else L.players.unshift({ ...m, human: true }); L.players.length = Math.min(8, L.players.length); save(); }, open() { resetStage(); Host.canBore = true; Snd.music('lobby'); home(); const m = Profile.me(); if (m && !Profile.met) Host.line('back', { n: m.name }); else Host.line(WINTER && Math.random() < .4 ? 'winter' : 'lobby'); Profile.met = true; } };
 })();
 
 /* ============================================================
@@ -209,7 +214,7 @@ async function playQuestion(q, topic, r, j, n, order) {
   if (many && !keys && !G.online) { await curtain('<h2>Усі відповіли!</h2>'); show(''); await wait(500); }
   G.asking = false; await reveal(Q, many && !keys && !G.online); if (r !== 'final' && r !== 'blitz' && r !== 'boss') await board(); return Q;
 }
-const qHtml = (Q, tags = '') => `<div class="hud"><span class="tag" style="background:${Q.topic.color};color:#1a0c26">${Q.topic.name}</span>${Q.n > 1 ? `<span class="tag">${Q.j + 1} з ${Q.n}</span>` : ''}${multOf(Q.r) > 1 ? `<span class="tag p">Очки ×${multOf(Q.r)}</span>` : ''}${G.gr ? `<span class="tag p">${GRUDGE[G.gr][0]}</span>` : ''}${Q.r === 'boss' ? bossBar() : ''}${tags}</div>`;
+const qHtml = (Q, tags = '') => `<div class="hud"><span class="tag t" style="--c:${Q.topic.color}">${Q.topic.name}</span>${Q.n > 1 ? `<span class="tag">${Q.j + 1} з ${Q.n}</span>` : ''}${multOf(Q.r) > 1 ? `<span class="tag p">Очки ×${multOf(Q.r)}</span>` : ''}${G.gr ? `<span class="tag p">${GRUDGE[G.gr][0]}</span>` : ''}${Q.r === 'boss' ? bossBar() : ''}${tags}</div>`;
 const optHtml = (Q, tag = 'button') => Q.opts.map((o, i) => `<${tag} class="op c${Q.r === 'blitz' ? [2, 0][i] : i} pin" style="--i:${i * 1.6}" data-i="${i}"><i>${ABC[i]}</i><span class="tx">${o.t}</span></${tag}>`).join('');
 const crewHtml = Q => `<div class="crew">${G.players.map(p => `<div data-p="${p.id}" class="${Q.done.has(p.id) ? 'in1' : ''}" title="${esc(p.name)}">${av(p.av, p.color)}</div>`).join('')}</div>`;
 const crewTick = (Q, el, t) => { for (const p of G.players) if (!p.human && Q.ans.has(p.id) && !Q.done.has(p.id) && Q.ans.get(p.id).t <= t) { Q.done.add(p.id); $(`[data-p="${p.id}"]`, el)?.classList.add('in1'); Snd.hover(); } };
@@ -249,12 +254,12 @@ async function askShared(Q, hs) {
 
 /* ---------- ставки ---------- */
 async function betSolo(Q, p) {
-  const el = show(`<div class="bet"><div class="row c">${chip(p)}<span class="tag">${p.score < 1000 ? `Маєш ${fmt(p.score)}, Чорт позичив до 1 000` : `Маєш ${fmt(p.score)}`}</span><span class="tag" style="background:${Q.topic.color};color:#1a0c26">${Q.topic.name}</span></div><h2 style="font-size:clamp(24px,3.6vw,44px)">Скільки ставиш на себе?</h2><output>0</output><input type="range" min="0" max="50" step="5" value="0" aria-label="Відсоток очок"><p id="pc">0%</p><div class="row c">${[0, 10, 25, 50].map(v => `<button class="btn sm gh" data-v="${v}">${v}%</button>`).join('')}</div><button class="btn big go" id="ok">Б’ю по руках</button></div>`); Snd.music('calm'); Host.line('bet'); Host.look($('output', el));
+  const el = show(`<div class="bet"><div class="row c">${chip(p)}<span class="tag">${p.score < 1000 ? `Маєш ${fmt(p.score)}, Чорт позичив до 1 000` : `Маєш ${fmt(p.score)}`}</span><span class="tag t" style="--c:${Q.topic.color}">${Q.topic.name}</span></div><h2 style="font-size:clamp(24px,3.6vw,44px)">Скільки ставиш на себе?</h2><output>0</output><input type="range" min="0" max="50" step="5" value="0" aria-label="Відсоток очок"><p id="pc">0%</p><div class="row c">${[0, 10, 25, 50].map(v => `<button class="btn sm gh" data-v="${v}">${v}%</button>`).join('')}</div><button class="btn big go" id="ok">Б’ю по руках</button></div>`); Snd.music('calm'); Host.line('bet'); Host.look($('output', el));
   const inp = $('input', el), upd = () => { const v = Math.round(stakeBase(p) * inp.value / 100); $('output', el).textContent = fmt(v); $('#pc', el).textContent = `${inp.value}% ${p.score < 1000 ? 'позиченої тисячі' : 'твоїх очок'}`; }; inp.oninput = () => { upd(); Snd.coin(inp.value / 5); Host.mood(inp.value > 35 ? 'evil' : 'sly'); }; $$('[data-v]', el).forEach(b => { b.onclick = () => { inp.value = b.dataset.v; inp.oninput(); }; });
   await new Promise(r => { $('#ok', el).onclick = live(r); }); const pct = +inp.value; Q.bet.set(p.id, Math.round(stakeBase(p) * pct / 100)); Snd.lock(); Fx.sparks(...mid($('output', el)), 30, '#ffd700'); await wait(350); return pct;
 }
 async function betShared(Q, hs) {
-  const P = [0, 15, 30, 50], el = show(`<div class="head"><h2>Таємні ставки</h2><span class="tag" style="background:${Q.topic.color};color:#1a0c26">${Q.topic.name}</span></div><p style="font-size:19px;margin-bottom:14px">Скільки своїх очок ставиш на правильну відповідь? Тисни клавішу на пульті.</p><div class="box"></div><div class="gains">${hs.map(p => `<div class="gain">${av(p.av, p.color)}<b>${fmt(p.score)}</b><small>${esc(p.name)}</small></div>`).join('')}</div>`); Snd.music('calm'); Host.line('bet'); const r = await sharedInput($('.box', el), hs, () => P.map((v, i) => ({ t: v + '%', c: OPC[i] })), 12); hs.forEach(p => Q.bet.set(p.id, Math.round(stakeBase(p) * (r.has(p.id) ? P[r.get(p.id).i] : 0) / 100))); await wait(200);
+  const P = [0, 15, 30, 50], el = show(`<div class="head"><h2>Таємні ставки</h2><span class="tag t" style="--c:${Q.topic.color}">${Q.topic.name}</span></div><p style="font-size:19px;margin-bottom:14px">Скільки своїх очок ставиш на правильну відповідь? Тисни клавішу на пульті.</p><div class="box"></div><div class="gains">${hs.map(p => `<div class="gain">${av(p.av, p.color)}<b>${fmt(p.score)}</b><small>${esc(p.name)}</small></div>`).join('')}</div>`); Snd.music('calm'); Host.line('bet'); const r = await sharedInput($('.box', el), hs, () => P.map((v, i) => ({ t: v + '%', c: OPC[i] })), 12); hs.forEach(p => Q.bet.set(p.id, Math.round(stakeBase(p) * (r.has(p.id) ? P[r.get(p.id).i] : 0) / 100))); await wait(200);
 }
 
 /* ============================================================

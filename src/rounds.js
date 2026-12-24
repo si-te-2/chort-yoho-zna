@@ -16,7 +16,7 @@ const planShow = async n => n === 3 ? ['classic', 'dirty', 'final'] : n === 8 ? 
 const pickSeen = (key, len, n) => { let s = store.get(key, []); if (!Array.isArray(s)) s = []; const all = Array.from({ length: len }, (_, i) => i); let f = all.filter(i => !s.includes(i)); if (f.length < n) { s = []; f = all; } const r = shuffle(f).slice(0, n); store.set(key, [...s, ...r]); return r; };
 const norm = s => String(s).toLowerCase().replace(/[’'`ʼ]/g, '').replace(/[^a-zа-яіїєґ0-9]+/g, ' ').trim();
 const roundStart = () => G.players.forEach(p => { p.base0 = p.score; }), roundEnd = () => { G.players.forEach(p => { p.prev = p.base0; }); return board(); };
-const hudOf = (r, j, n, x = '') => `<div class="hud"><span class="tag" style="background:${RCOL[r]};color:#1a0c26">${ROUND[r].name}</span>${n > 1 ? `<span class="tag">${j + 1} з ${n}</span>` : ''}${x}</div>`, RCOL = { lie: '#ff8fd0', draw: '#8fe3ff', boss: '#ff6a4d' };
+const hudOf = (r, j, n, x = '') => `<div class="hud"><span class="tag t" style="--c:${RCOL[r]}">${ROUND[r].name}</span>${n > 1 ? `<span class="tag">${j + 1} з ${n}</span>` : ''}${x}</div>`, RCOL = { lie: '#ff8fd0', draw: '#8fe3ff', boss: '#ff6a4d' };
 const gainsHtml = res => `<div class="gains">${G.players.map((p, i) => { const r = res.get(p.id); return `<div class="gain pin" style="--i:${i}">${av(p.av, p.color)}<b class="${r.d > 0 ? 'pl' : r.d < 0 ? 'mi' : 'ze'}">${r.d > 0 ? '+' : r.d < 0 ? '−' : ''}${fmt(Math.abs(r.d))}</b><small>${esc(r.tags.join(', ')) || esc(p.name)}</small></div>`; }).join('')}</div>`;
 /* таймер, що сам гасне, коли екран змінився */
 const softTimer = (box, sec, el) => { const tm = runTimer(box, sec, { onFrame: () => { if (!el.isConnected) tm.stop(); } }); return tm; };

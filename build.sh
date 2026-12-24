@@ -14,7 +14,7 @@ set -e; cd "$(dirname "$0")/src"; O=../index.html
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#140a1f">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='\''http://www.w3.org/2000/svg'\'' viewBox='\''0 0 100 100'\''%3E%3Cpath d='\''M28 34C10 26 10 10 18 2c4 14 14 18 22 20zM72 34c18-8 18-24 10-32-4 14-14 18-22 20z'\'' fill='\''%23ffd700'\''/%3E%3Ccircle cx='\''50'\'' cy='\''58'\'' r='\''36'\'' fill='\''%23e0245e'\''/%3E%3Ccircle cx='\''37'\'' cy='\''52'\'' r='\''9'\'' fill='\''%23fff'\''/%3E%3Ccircle cx='\''63'\'' cy='\''52'\'' r='\''9'\'' fill='\''%23fff'\''/%3E%3Ccircle cx='\''38'\'' cy='\''53'\'' r='\''4'\''/%3E%3Ccircle cx='\''62'\'' cy='\''53'\'' r='\''4'\''/%3E%3Cpath d='\''M32 72q18 16 36 0'\'' stroke='\''%231a0c26'\'' stroke-width='\''6'\'' fill='\''none'\'' stroke-linecap='\''round'\''/%3E%3C/svg%3E">
-<style>'; cat fonts.css style.css; echo '</style>
+<style>'; cat fonts.css style.css look.css; echo '</style>
 </head>
 <body>'; cat body.html; echo '<script>
 "use strict";
