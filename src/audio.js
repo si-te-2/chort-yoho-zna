@@ -92,6 +92,7 @@ const Snd = (() => {
   }
   document.addEventListener('visibilitychange', () => { if (ac) { if (document.hidden) { ac.suspend().catch(() => {}); if (hush) hush.pause(); } else { ac.resume().catch(() => {}); unmute(); } } });
 
+  let tuneN = [];
   const safe = f => (...a) => { if (!ac || ac.state !== 'running' || sndQuiet()) return; try { f(...a); } catch (e) { /* звук не критичний */ } };
   const VOX = { sly: [150, 40, 'square'], evil: [118, 60, 'sawtooth'], shock: [260, 90, 'square'], clap: [205, 80, 'square'], bored: [105, 12, 'triangle'], hell: [78, 26, 'sawtooth'], sad: [120, 20, 'triangle'] };
   return {
@@ -101,6 +102,7 @@ const Snd = (() => {
     music(m) { if (m === mode) return; mode = m; bar = 0; step = 0; bpm = { lobby: 108, win: 122, think: 112, hell: 128, calm: 96 }[m] || 108; if (ac) nextT = now() + .06; },
     tempo(b) { bpm = b; }, duck(on) { if (ac) music.gain.setTargetAtTime(on ? .13 : .42, now(), .1); },
     blip: safe((emo, ch) => { const [f, r, type] = VOX[emo] || VOX.sly, t = now(), p = f * (1 + ((ch.charCodeAt(0) * 7) % 11) / 22) + rnd(0, r); tone(p * 2, t, .065, { type, v: .085, to: p * rnd(1.6, 2.3), lp: 2400 }); }),
+    tune([b, str]) { if (!ac || ac.state !== 'running') return 0; tuneN.forEach(o => { try { o.stop(); } catch (e) { /* уже стихло */ } }); tuneN = []; let t = now() + .08; const t0 = t; str.split(' ').forEach(x => { const [m, l] = x.split(':').map(Number), d = l * 60 / b; if (m) tuneN.push(tone(mtof(m), t, d * 1.05 + .12, { v: .34 }), tone(mtof(m + 12), t, d * .7 + .1, { type: 'sine', v: .12 }), tone(mtof(m - 12), t, d + .1, { type: 'sine', v: .13 })); t += d; }); return t - t0; }, tuneStop() { tuneN.forEach(o => { try { o.stop(); } catch (e) { /* уже стихло */ } }); tuneN = []; },
     click: safe(() => { const t = now(); tone(520, t, .07, { v: .2, to: 900 }); noise(t, .02, { v: .12, f: 4000 }); }),
     hover: safe(() => tone(1300, now(), .03, { v: .03 })),
     tick: safe(n => { const t = now(); tone(900 + (5 - n) * 130, t, .09, { type: 'square', v: .13 }); }),
@@ -122,7 +124,7 @@ const Snd = (() => {
     coin: safe((i = 0) => { const t = now(); tone(1250 + i * 45, t, .07, { type: 'square', v: .07 }); tone(1870 + i * 60, t + .055, .28, { type: 'square', v: .07 }); }),
     crown: safe(() => { const t = now(); [71, 74, 78, 83].forEach((m, i) => tone(mtof(m), t + i * .09, .4, { type: 'square', v: .08 })); }),
     pass: safe(() => tone(rnd(500, 700), now(), .09, { v: .13, to: 1100 })),
-    fanfare: safe(() => { const t = now(); [[60, 0, .16], [60, .18, .1], [60, .3, .1], [65, .42, .3], [69, .74, .3], [72, 1.06, .95]].forEach(([m, x, d]) => [0, 4, 7].forEach(k => tone(mtof(m + k), t + x, d, { type: 'sawtooth', v: .1, lp: 2800, a: .02 }))); noise(t + 1.06, 1.3, { v: .15, f: 6000, type: 'highpass' }); tone(65, t + 1.06, .6, { type: 'sine', v: .6, to: 38 }); }),
+    fanfare: safe(() => { const t = now(); [[60, 0, .16], [60, .18, .1], [60, .3, .1], [65, .42, .3], [69, .74, .3], [72, 1.06, .95]].forEach(([m, x, d]) => [0, 4, 7].forEach(k => tone(mtof(m), t + x, d, { type: 'sawtooth', v: .1, lp: 2800, a: .02 }))); noise(t + 1.06, 1.3, { v: .15, f: 6000, type: 'highpass' }); tone(65, t + 1.06, .6, { type: 'sine', v: .6, to: 38 }); }),
     boom: safe(() => { const t = now(); noise(t, .75, { v: .3, f: 900, to: 110, q: .5 }); tone(95, t, .45, { type: 'sine', v: .5, to: 32 }); for (let i = 0; i < 6; i++) noise(t + .18 + Math.random() * .4, .035, { v: .12, f: 5000 }); }),
     rocket: safe(() => tone(420, now(), .55, { type: 'sine', v: .07, to: 1900 })),
     laugh: safe((deep = 0) => { const t = now(); for (let i = 0; i < 7; i++) tone((330 - i * 17) * (deep ? .55 : 1), t + i * .135, .11, { type: 'sawtooth', v: .17, to: (220 - i * 10) * (deep ? .55 : 1), lp: 1700, q: 4 }); }),
