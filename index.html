@@ -180,6 +180,7 @@ button.op:hover{transform:scale(1.025);filter:brightness(1.08)}button.op:active{
 @media(max-width:560px){.lobby .logo{width:min(100%,220px)}.me2{width:100%}.me2 .mecard{flex:1}.me2 .btn{flex:none;padding-inline:14px}.lvl li{gap:8px;padding-inline:10px}.items{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* лагідний Чорт */
 #halo{display:none}.soft #halo{display:inline}#host svg{overflow:visible}.mood{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px;align-items:center;padding:4px 14px}
+.mcards{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:560px;margin-top:6px}.mcard{display:grid;justify-items:center;align-content:start;gap:8px;padding:34px 12px 18px;border-radius:26px;color:var(--ink);text-align:center;transition:transform .15s}.mcard.soft{background:linear-gradient(#0d5c78,#123049)}.mcard.evil{background:linear-gradient(#8f1233,#3b0a1c)}.mcard:active{transform:scale(.96)}.mcard .av{width:min(28vw,112px);margin-bottom:14px}.mcard b{font:900 23px/1.1 var(--show)}.mcard span:last-child{font-size:15.5px;line-height:1.3;color:#f3e9ff}.mask .hint{margin-top:4px}
 </style>
 </head>
 <body>
@@ -1567,10 +1568,20 @@ const SOFTC = {
   'Прізвище без початку й кінця! Приблизно як бюджет після голосування.': 'Прізвище без початку й кінця! Зате всередині солодке.',
   'Міняти обличчя! Політики вміли це й без застосунку.': 'Міняти обличчя! Бабуся досі питає, хто це на фото.'
 };
+LINES.moodAsk = ['Обирай, який я сьогодні: лагідний чи злий?', 'Кого кличемо на гру? Доброго мене чи злого мене?'];
 LINES.moodEvil = [['evil', 'Нарешті! Злий Чорт знову на роботі!'], ['evil', 'Ха-ха-ха! Лагідність скінчилась, ховайте самооцінку!']];
 const Mood = {
   get soft() { return store.get('soft', false) === true; },
-  set(on) { store.set('soft', !!on); document.body.classList.toggle('soft', !!on); },
+  paint() { document.body.classList.toggle('soft', Mood.soft); },
+  set(on) { store.set('soft', !!on); store.set('moodOk', true); Mood.paint(); },
+  /* перший вхід: спершу питаємо, який Чорт потрібен, а тоді йдемо далі */
+  ask(then) {
+    if (Mood.soft || store.get('moodOk', false)) return then(); resetStage(); Snd.music('lobby');
+    const card = (k, look, c, n, t) => `<button class="mcard ${k}" data-k="${k}">${av(look, c)}<b>${n}</b><span>${t}</span></button>`;
+    const el = show(`<div class="regv mask"><h2>Якого Чорта кличемо?</h2><div class="mcards">${card('soft', 'imp+halo+hearts+rneon', '#7fe3ff', 'Лагідний', 'Підбадьорює й жартує по-доброму. Для дітей і родини.')}${card('evil', 'imp+horns+rfire', '#4a0a2c', 'Злий', 'Гостра сатира, від якої дістається всім. Для дорослої компанії.')}</div><p class="hint">Змінити можна будь-коли в меню вгорі.</p></div>`, 'reg');
+    $$('.mcard', el).forEach(b => { b.onclick = () => { const s = b.dataset.k === 'soft'; Snd.init(); Snd.click(); Mood.set(s); then(); Host.line(s ? 'moodSoft' : 'moodEvil', {}, 'clap'); }; });
+    Host.line('moodAsk', {}, 'clap');
+  },
   lines: k => (Mood.soft && SOFT[k]) || LINES[k],
   com: t => (Mood.soft && SOFTC[t]) || t,
   news: n => Mood.soft ? SOFTNEWS[n % SOFTNEWS.length] : NEWS[n]
@@ -2860,13 +2871,13 @@ const Room = (() => {
   });
   function boot() {
     const h = location.hash.slice(1) || new URLSearchParams(location.search).get('r') || '', code = /^[1-3]\d{4}$/.test(h) ? h : ''; let old = null; try { old = JSON.parse(sessionStorage.getItem('chort.net')); } catch (e) { old = null; }
-    const start = () => code ? entry(code) : Lobby.open();
+    const start = () => Mood.ask(() => code ? entry(code) : Lobby.open());
     if (old && (!code || old.code === code) && Net.resume()) { if (S.st !== 'game') view(); else if (!G.on) { resetStage(); show(`<div class="cap">Повертаємось у гру…</div>`); $('#bHome').style.visibility = ''; } } else if (!Profile.me()) Profile.open(start, true); else start(); Profile.sync();
   }
-  addEventListener('hashchange', () => { const c = location.hash.slice(1); if (/^[1-3]\d{4}$/.test(c) && !(S.on && S.code === c)) { if (S.on) Net.leave(); if (Profile.me()) entry(c); else Profile.open(() => entry(c), true); } });
+  addEventListener('hashchange', () => { const c = location.hash.slice(1); if (/^[1-3]\d{4}$/.test(c) && !(S.on && S.code === c)) { if (S.on) Net.leave(); const go = () => Mood.ask(() => entry(c)); if (Profile.me()) go(); else Profile.open(go, true); } });
   return { entry, view, quit, boot };
 })();
-Mood.set(Mood.soft); Inv.apply(); Room.boot();
+Mood.paint(); Inv.apply(); Room.boot();
 }
 </script>
 </body>
