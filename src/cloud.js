@@ -17,15 +17,17 @@ const Cloud = (() => {
   const auth = (m, body) => call(`${IDT}${m}?key=${FIREBASE.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Firebase-Locale': 'uk' }, body: JSON.stringify(body) });
   const keep = (d, how) => { idt = d.idToken; exp = Date.now() + (+d.expiresIn - 120) * 1000; return { id: d.localId, how, email: d.email || '', rt: d.refreshToken, cloud: true, name: d.firstName || d.displayName || '', fresh: how === 'mail' ? d.kind === 'new' : !!d.isNewUser }; };
   async function token() {
-    if (idt && Date.now() < exp) return idt; const a = acc(); if (!a || !a.rt) throw new Error('OUT');
+    if (idt && Date.now() < exp) return idt; const a = acc(); if (!a || !a.rt || a.stale) throw new Error('OUT');
     if (!busy) busy = call(`https://securetoken.googleapis.com/v1/token?key=${FIREBASE.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(a.rt) }).then(d => { idt = d.id_token; exp = Date.now() + (+d.expires_in - 120) * 1000; const n = acc(); if (n && n.id === a.id) store.set('auth', { ...n, rt: d.refresh_token }); return idt; }).finally(() => { busy = null; });
     return busy;
   }
+  /* слабкий інтернет: пробуємо ще, перш ніж здатися */
+  const again = async f => { for (let k = 0; ; k++) try { return await f(); } catch (e) { if (e.message !== 'NET' || k > 2) throw e; await new Promise(r => setTimeout(r, 700 * (k + 1))); } };
   const doc = async (path, method = 'GET', fields) => call(DOC + path, { method, headers: { Authorization: 'Bearer ' + await token(), ...(fields ? { 'Content-Type': 'application/json' } : {}) }, ...(fields ? { body: JSON.stringify({ fields }) } : {}) });
   const pack = (o, at) => ({ d: { stringValue: JSON.stringify(o) }, at: { integerValue: String(at || Date.now()) } }), unpack = x => { try { return JSON.parse(x.fields.d.stringValue); } catch (e) { return null; } };
   async function pull(id) {
-    let user = null; try { user = unpack(await doc(id)); } catch (e) { if (e.status !== 404) throw e; }
-    const g = await doc(`${id}/games?pageSize=${Hist.MAX}&orderBy=at%20desc`); return { user, hist: (g.documents || []).map(unpack).filter(Boolean) };
+    let user = null; try { user = unpack(await again(() => doc(id))); } catch (e) { if (e.status !== 404) throw e; }
+    const g = await again(() => doc(`${id}/games?pageSize=${Hist.MAX}&orderBy=at%20desc`)); return { user, hist: (g.documents || []).map(unpack).filter(Boolean) };
   }
   /* черга: що ще не доїхало до хмари; пробуємо після кожної гри, при старті й коли з’явився інтернет */
   let run = null; const mark = (o = {}) => { const a = acc(); if (!on || !a || !a.cloud) return; const q = store.get('sync', { p: 0, g: [] }); store.set('sync', { p: 1, g: [...new Set([...q.g, ...(o.g || [])])] }); flush().catch(() => {}); };
@@ -37,8 +39,8 @@ const Cloud = (() => {
   return {
     on, text, mark, flush, pull,
     async signUp(email, password) { const a = keep({ ...await auth('signUp', { email, password, returnSecureToken: true }), kind: 'new' }, 'mail'); auth('sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: idt }).catch(() => {}); return a; },
-    signIn: async (email, password) => keep({ ...await auth('signInWithPassword', { email, password, returnSecureToken: true }), kind: '' }, 'mail'),
-    google: async cred => { const d = await auth('signInWithIdp', { postBody: 'id_token=' + encodeURIComponent(cred) + '&providerId=google.com', requestUri: location.origin, returnSecureToken: true }); if (!d.idToken) throw new Error('EMAIL_EXISTS'); return keep(d, 'google'); },
+    signIn: async (email, password) => keep({ ...await again(() => auth('signInWithPassword', { email, password, returnSecureToken: true })), kind: '' }, 'mail'),
+    google: async cred => { const d = await again(() => auth('signInWithIdp', { postBody: 'id_token=' + encodeURIComponent(cred) + '&providerId=google.com', requestUri: location.origin, returnSecureToken: true })); if (!d.idToken) throw new Error('EMAIL_EXISTS'); return keep(d, 'google'); },
     async addPassword(email, password) { const a = acc(), d = await auth('update', { idToken: await token(), email, password, returnSecureToken: true }); idt = d.idToken || ''; exp = d.idToken ? Date.now() + (+d.expiresIn - 120) * 1000 : 0; if (d.refreshToken) store.set('auth', { ...a, rt: d.refreshToken }); },
     reset: email => auth('sendOobCode', { requestType: 'PASSWORD_RESET', email }), out() { idt = ''; exp = 0; },
     async wipe() { const a = acc(), t = await token(); for (;;) { const g = await doc(`${a.id}/games?pageSize=100`); if (!g.documents || !g.documents.length) break; for (const x of g.documents) await doc(`${a.id}/games/${x.name.split('/').pop()}`, 'DELETE'); } await doc(a.id, 'DELETE'); await auth('delete', { idToken: t }); }
