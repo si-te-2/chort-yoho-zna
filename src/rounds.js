@@ -110,7 +110,7 @@ async function guessDraw(st, opts, p, sec, j, n) {
 const BFX = ['cat', 'pies', 'mirror', 'quake', 'tiny', 'run', 'dark', 'ads', 'glitch'];
 const bossBar = () => `<div class="bhp" style="--k:${clamp(G.boss1.hp / G.boss1.max, 0, 1)}"><b>Чорт</b><i></i><span>${Math.max(0, G.boss1.hp)} з ${G.boss1.max}</span></div>`;
 async function bossRound() {
-  const n = 4, list = await decide(() => { const fx = shuffle(BFX), t = shuffle(TOPICS.filter(t => !G.used.includes(t.id))).slice(0, n); return t.map((t, k) => ({ t: t.id, f: fx[k], ...pickQs(t, 1)[0] })); }); G.boss1 = { max: G.players.length * n * 60, hp: G.players.length * n * 60 }; roundStart(); let last = null;
+  const n = 4, list = await decide(() => { const fx = shuffle(BFX), t = shuffle(byLv(TOPICS).filter(t => !G.used.includes(t.id))).slice(0, n); return t.map((t, k) => ({ t: t.id, f: fx[k], ...pickQs(t, 1)[0] })); }); G.boss1 = { max: G.players.length * n * 60, hp: G.players.length * n * 60 }; roundStart(); let last = null;
   for (let j = 0; j < n; j++) {
     const x = list[j], topic = TOPICS.find(t => t.id === x.t); markSeen(topic, [x.i]); const q = topic.q[x.i] || topic.fin; Voice.preload([q.q, q.c]); G.bossFx = x.f;
     const c = show(`${bossBar()}<div class="rint"><span class="no pin">Чорт насилає</span><h2 class="pin" style="--i:2;--sh:#7a0010">${PRANKS[x.f].name}</h2><div class="bpic pin" style="--i:4">${pic(x.f)}</div></div>`); Snd.music('hell'); Host.mood('hell'); Snd.laugh(1); Fx.shake(1, c); await wait(1900);
