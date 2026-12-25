@@ -271,6 +271,9 @@ TICON.sum = '<path d="M48 14V8H14l20 24-20 24h34v-6"/>';
   Object.assign(LINES, { dif0: [['sly', 'Мікс! Комусь цукерка, комусь цеглина.']], dif1: [['clap', 'Легкий рівень! Тут думати майже не боляче.']], dif2: [['sly', 'Середній! Школу згадаєте, виправдання теж.']], dif3: [['evil', 'Складний! Гугл сховайте, совість дістаньте.']], dif4: [['hell', 'Суперскладний! Тут навіть я підглядаю у відповіді.']] });
 }
 const lvOf = () => G.cfg && G.cfg.lv || 0, byLv = list => lvOf() ? list.filter(x => x.lv === lvOf()) : list;
+/* складні й суперскладні запитання дають у півтора раза більше очок, у міксі теж */
+const lvMul = Q => (Q.topic.lv || Q.q.lv || 0) > 2 ? 1.5 : 1, numUk = n => String(n).replace('.', ',');
+const lvHint = v => v > 2 ? 'Очки ×1,5' : v ? '' : 'Складні теми дають очки ×1,5';
 /* рядок вибору рівня під раундами: один вигляд у лобі та в онлайн-кімнаті */
-const lvRow = cur => `<div class="dfs"><span>Рівень</span><div>${LEVELS.map(([n, c], v) => `<button class="${c}" data-set="lv" data-v="${v}" aria-pressed="${(cur || 0) === v}">${n}</button>`).join('')}</div></div>`;
+const lvRow = cur => `<div class="dfs"><span>Рівень</span><small>${lvHint(cur || 0)}</small><div>${LEVELS.map(([n, c], v) => `<button class="${c}" data-set="lv" data-v="${v}" aria-pressed="${(cur || 0) === v}">${n}</button>`).join('')}</div></div>`;
 const lvTag = v => `<span class="dfl ${LEVELS[v || 0][1]}">${v === 4 ? 'Суперскладний' : LEVELS[v || 0][0]}</span>`;
