@@ -1,7 +1,11 @@
 /* ============================================================
    АУДІО: процедурна музика та ефекти на Web Audio API
    ============================================================ */
-const store = { get(k, d) { try { const v = localStorage.getItem('chort.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('chort.' + k, JSON.stringify(v)); } catch (e) { /* приватний режим */ } } };
+const store = { get(k, d) { try { const v = localStorage.getItem('chort.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) {
+  const put = () => localStorage.setItem('chort.' + k, JSON.stringify(v));
+  try { put(); return true; } catch (e) { /* немає місця або приватний режим */ }
+  try { if (k !== 'hist') { const h = JSON.parse(localStorage.getItem('chort.hist') || '[]'); if (h.length > 10) { localStorage.setItem('chort.hist', JSON.stringify(h.slice(0, 10))); put(); return true; } } } catch (e) { /* пам’яті справді немає */ } return false; // старі матчі поступаються місцем входу
+} };
 
 let sndQuiet = () => false; // тиша, поки телефон наздоганяє онлайн-гру
 const Snd = (() => {
