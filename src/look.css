@@ -86,3 +86,11 @@ button.op:active{transform:translateY(5px);box-shadow:0 0 0 3px #3a0409,0 1px 0 
 .rev .qcard{animation:none}
 /* об'ємна назва в головному меню */
 #g3{position:fixed;inset:0;width:100%;height:100%;z-index:12;pointer-events:none;display:none}.logo3{width:100%;height:clamp(104px,20vh,230px);cursor:pointer}@media (max-width:560px){.homev{gap:9px}.op{min-height:50px}}@media (max-height:480px) and (min-aspect-ratio:1/1){.logo3{height:34vh}}
+/* рівень складності: зелений, жовтий, червоний, темно-червоний і мікс */
+.dfs{width:100%;padding:4px 8px 8px 0;font-weight:600;color:var(--ink);font-size:15px}.dfs div{display:grid;grid-template-columns:repeat(5,auto);gap:7px;margin-top:6px}
+.mix{--d:linear-gradient(100deg,#48b53c 8%,#ffc93c 38%,#ee3d2c 68%,#64060f 96%);--t:#fff}.l1{--d:linear-gradient(#6fd455,#3da832);--t:#0d2b08}.l2{--d:linear-gradient(#ffe07a,#ffbe24);--t:#3a2400}.l3{--d:linear-gradient(#ff6450,#e02a1c);--t:#fff}.l4{--d:linear-gradient(#7a0a16,#3d0208);--t:#ffc9c0}
+.dfs button{height:42px;padding:0 4px;border-radius:13px;background:var(--d);color:var(--t);font:800 14px 'Txt',sans-serif;box-shadow:0 0 0 2px #2a0308,0 4px 0 2px #2a0308;opacity:.8;transition:opacity .2s,transform .2s}.dfs .mix{text-shadow:0 1px 3px #0009}.dfs .l4{box-shadow:0 0 0 2px #c2303a,0 4px 0 2px #2a0308}.dfs button[aria-pressed=true]{opacity:1;transform:translateY(-2px);box-shadow:0 0 0 3px #fff6ea,0 5px 0 3px #2a0308}
+.dfl{display:inline-block;padding:4px 12px;border-radius:99px;background:var(--d);color:var(--t);font:800 14px/1.3 'Txt',sans-serif;box-shadow:0 0 0 2px #2a0308}.dfl.l4{box-shadow:0 0 0 2px #c2303a}.dfl.mix{text-shadow:0 1px 3px #0009}
+.dfd{position:absolute;left:12px;right:12px;bottom:8px;height:5px;border-radius:9px;background:var(--d)}.dfd.l4{box-shadow:0 0 0 1px #c2303a}
+@media (max-width:560px){.lfoot .opts0{padding:4px 8px 6px 14px}.dfs{padding-top:0}.dfs div{gap:6px;margin-top:3px}.dfs button{height:38px;font-size:13.5px}}
+@media (max-width:560px) and (max-height:760px){.lobby:not(.roomv)>h2{display:none}.lobby{gap:11px}.adds .add{min-height:40px}.lobby .seg button{height:36px}.lobby #start{min-height:52px}}

@@ -74,7 +74,7 @@ function editPlayer(p, done) {
    ============================================================ */
 const Lobby = (() => {
   const free = (list, used) => { const f = list.filter(x => !used.includes(x)); return pick(f.length ? f : list); };
-  const L = Object.assign({ mode: 'pass', rounds: 5, qn: 2, sec: 15, players: null }, store.get('lobby', {})); L.players = Array.isArray(L.players) && L.players.every(p => p && okAv(p.av) && COLORS.includes(p.color)) ? L.players.slice(0, 8) : null;
+  const L = Object.assign({ mode: 'pass', rounds: 5, qn: 2, sec: 15, lv: 0, players: null }, store.get('lobby', {})); L.players = Array.isArray(L.players) && L.players.every(p => p && okAv(p.av) && COLORS.includes(p.color)) ? L.players.slice(0, 8) : null;
   const bot = (list = L.players) => { const names = list.map(p => p.name), c = BOT_NAMES.filter(b => !names.includes(b[0])), [name, a, skill] = pick(c.length ? c : BOT_NAMES); const wear = Math.random() < .45 ? '+' + pick(Object.keys(GEAR).filter(k => !GEAR[k][4]?.lv && (GEAR[k][4]?.ny ? WINTER : true) && GEAR[k][2] < 2)) : ''; return { name, av: okAv(a + wear), color: free(COLORS, list.map(p => p.color)), human: false, skill }; };
   const human = () => { let n = 1; while (L.players.some(p => p.name === 'Гравець ' + n)) n++; return { name: 'Гравець ' + n, av: free(AV_KEYS, L.players.map(p => p.av)), color: free(COLORS, L.players.map(p => p.color)), human: true }; };
   if (!L.players) { L.players = []; L.players.push({ name: 'Гравець 1', av: 'cossack', color: '#ffd700', human: true }); for (let i = 0; i < 3; i++) L.players.push(bot()); }
@@ -94,11 +94,11 @@ const Lobby = (() => {
     const el = show(`<h2>Хто грає?</h2>
       <div class="plist">${L.players.map((p, i) => { const k = p.human ? (L.mode === 'keys' && hi < 4 ? 'Клавіші ' + KEYS[hi].map(cap).join(' ') : 'Гравець') : 'Бот'; if (p.human) hi++; return `<div class="pw ${first || fresh === i ? 'pin' : ''}" style="--i:${first ? i : 0}"><button class="pcard" data-edit="${i}" style="--c:${p.color}" aria-label="Змінити: ${esc(p.name)}">${av(p.av, p.color)}<b>${esc(p.name)}</b><small>${k}</small></button><button class="del" data-del="${i}" aria-label="Прибрати: ${esc(p.name)}">${ICON.x}</button></div>`; }).join('')}
       </div>${full ? '' : `<div class="adds"><button class="add" data-add="human">${ICON.plus}Гравець</button><button class="add" data-add="bot">${ICON.plus}Бот</button></div>`}
-      <div class="lfoot sticky"><div class="opts0">${seg('rounds', 'Раундів', [[3, 3], [4, 4], [5, 5], [8, 'Усі']])}${seg('qn', 'Питань у раунді', [[1, 1], [2, 2], [3, 3]])}${seg('sec', 'Секунд', [[15, 15], [20, 20], [30, 30]])}</div>
+      <div class="lfoot sticky"><div class="opts0">${seg('rounds', 'Раундів', [[3, 3], [4, 4], [5, 5], [8, 'Усі']])}${lvRow(L.lv)}${seg('qn', 'Питань у раунді', [[1, 1], [2, 2], [3, 3]])}${seg('sec', 'Секунд', [[15, 15], [20, 20], [30, 30]])}</div>
       <button class="btn big pk go" id="start">Готові до шоу!</button></div>`, 'lobby'); fresh = -1;
     el.onclick = e => {
       const b = e.target.closest('button'); if (!b) return; Snd.init(); Snd.click(); const d = b.dataset;
-      if (d.set) { L[d.set] = +d.v; render(); }
+      if (d.set) { L[d.set] = +d.v; render(); if (d.set === 'lv') Host.line('dif' + d.v); }
       else if (d.del) { L.players.splice(+d.del, 1); Snd.pass(); render(); }
       else if (d.add) { const p = d.add === 'bot' ? bot() : human(); L.players.push(p); fresh = L.players.length - 1; render(); Host.line(d.add === 'bot' ? 'addBot' : 'addHuman', { n: p.name }, d.add === 'bot' ? 'evil' : 'sly'); }
       else if (d.edit) edit(+d.edit);
@@ -122,7 +122,7 @@ const ROUND = {
 const stakeBase = p => Math.max(p.score, 1000); // бідним Чорт позичає до тисячі
 const humans = () => G.players.filter(p => p.human), rank = () => [...G.players].sort((a, b) => b.score - a.score);
 async function startShow(L) {
-  G.tk++; G.on = true; closeModal(); $('#bHome').style.visibility = ''; Host.canBore = false; Host.look(null); G.cfg = { mode: L.mode, qn: L.qn, sec: L.sec }; G.used = []; G.log = []; G.online = L.mode === 'net'; Host.reseed(); Voice.preload(Object.keys(LINES).filter(k => !/^(T_|W_|P_|RO_|r_|mood|room|case|wear|level|home|back|lobby|winter|online|invited|reg|sound|bored|add)/.test(k)).flatMap(k => Host.peek(k, 2)));
+  G.tk++; G.on = true; closeModal(); $('#bHome').style.visibility = ''; Host.canBore = false; Host.look(null); G.cfg = { mode: L.mode, qn: L.qn, sec: L.sec, lv: L.lv | 0 }; G.used = []; G.log = []; G.online = L.mode === 'net'; Host.reseed(); Voice.preload(Object.keys(LINES).filter(k => !/^(T_|W_|P_|RO_|r_|mood|room|case|wear|level|home|back|lobby|winter|online|invited|reg|sound|bored|add|dif)/.test(k)).flatMap(k => Host.peek(k, 2)));
   G.players = L.players.map((p, id) => ({ ...p, id, score: 0, streak: 0, charges: 0, place: 1, worst: 1, s: { ok: 0, bad: 0, none: 0, time: 0, n: 0, sent: 0, recv: 0, refl: 0, stole: 0, lost: 0, betW: 0, betL: 0, best: 0 } }));
   G.me = G.online ? G.players.find(p => p.pid === Net.S.pid) : null; G.boss = G.online ? (G.players.find(p => p.pid === Net.S.hostPid) || G.players[0]).name : '';
   G.sulk = 0; G.gr = ''; G.bossWon = null; G.players.forEach(p => { p.help = { half: 1, freeze: 1, dbl: 1, bribe: 1 }; }); G.lastTwist = -1;
@@ -137,8 +137,9 @@ async function startShow(L) {
   }
   await finale();
 }
+const BSK = [1, 1.12, 1, .82, .68]; // на складних рівнях боти теж розумніші не стають
 const BTOPIC = { id: 'blitz', name: 'Правда чи брехня', color: '#c8ff3d' };
-const pickBlitz = n => { let s = store.get('seenB', []); if (!Array.isArray(s)) s = []; let f = BLITZ.map((_, i) => i).filter(i => !s.includes(i)); if (f.length < n) { store.set('seenB', []); f = BLITZ.map((_, i) => i); } return shuffle(f).slice(0, n); };
+const pickBlitz = n => { let s = store.get('seenB', []); if (!Array.isArray(s)) s = []; const all = byLv(BLITZ).map(b => BLITZ.indexOf(b)); let f = all.filter(i => !s.includes(i)); if (f.length < n) { store.set('seenB', s.filter(i => !all.includes(i))); f = all; } return shuffle(f).slice(0, n); };
 const seenList = () => { const s = store.get('seen', []); return Array.isArray(s) ? s : []; };
 const markSeen = (t, idx) => store.set('seen', [...new Set([...seenList(), ...idx.map(i => t.id + (i < 0 ? 'F' : i))])]);
 function pickQs(t, n) { // спершу ті, яких ще не бачили на цьому пристрої; o — порядок варіантів
@@ -177,8 +178,8 @@ function sharedInput(host, ps, cells, sec, { fx = () => [], tense, onSec, onIn, 
    ГОЛОСУВАННЯ ЗА ТЕМУ
    ============================================================ */
 async function vote() {
-  const fin = G.round === 'final', ids = await decide(() => { const seen = seenList(), pool = shuffle(TOPICS.filter(t => !G.used.includes(t.id))); if (fin) pool.sort((a, b) => seen.includes(a.id + 'F') - seen.includes(b.id + 'F')); return shuffle(pool.slice(0, 4)).map(t => t.id); }), four = ids.map(id => TOPICS.find(t => t.id === id)), votes = [0, 0, 0, 0]; let win = -1; if (!fin) Snd.music('calm');
-  const keys = G.cfg.mode === 'keys', hs = humans(), el = show(`<div class="head"><h2>${fin ? 'Тема суперпитання' : 'Обираємо тему'}</h2><div id="who"></div></div><div class="topics">${four.map((t, i) => `<button class="topic" style="--c:${t.color};--i:${i}" ${keys ? 'tabindex="-1"' : ''}>${tic(t.icon)}<span><h3>${t.name}</h3><p>${t.sub}</p></span><span class="votes"></span></button>`).join('')}</div>`), grid = $('.topics', el), cards = $$('.topic', el), who = $('#who', el);
+  const fin = G.round === 'final', ids = await decide(() => { const seen = seenList(), pool = shuffle(byLv(TOPICS).filter(t => !G.used.includes(t.id))); if (fin) pool.sort((a, b) => seen.includes(a.id + 'F') - seen.includes(b.id + 'F')); return shuffle(pool.slice(0, 4)).map(t => t.id); }), four = ids.map(id => TOPICS.find(t => t.id === id)), votes = [0, 0, 0, 0]; let win = -1; if (!fin) Snd.music('calm');
+  const keys = G.cfg.mode === 'keys', hs = humans(), el = show(`<div class="head"><h2>${fin ? 'Тема суперпитання' : 'Обираємо тему'}</h2>${lvOf() ? lvTag(lvOf()) : ''}<div id="who"></div></div><div class="topics">${four.map((t, i) => `<button class="topic" style="--c:${t.color};--i:${i}" ${keys ? 'tabindex="-1"' : ''}>${lvOf() ? '' : `<i class="dfd ${LEVELS[t.lv][1]}" title="${LEVELS[t.lv][0]}"></i>`}${tic(t.icon)}<span><h3>${t.name}</h3><p>${t.sub}</p></span><span class="votes"></span></button>`).join('')}</div>`), grid = $('.topics', el), cards = $$('.topic', el), who = $('#who', el);
   four.forEach((_, i) => setTimeout(live(() => Snd.whoosh()), i * 130)); Host.line('vote', {}, fin ? 'hell' : 'sly'); Host.prep('tie'); Host.look(grid); await wait(900);
   const cast = (p, i) => { votes[i]++; const s = document.createElement('span'); s.innerHTML = av(p.av, p.color); const a = s.firstChild; cards[i].lastElementChild.append(a); a.animate([{ transform: 'scale(3) rotate(-50deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 330, easing: 'cubic-bezier(.3,1.6,.5,1)' }); Snd.pass(); };
   const bots = G.online ? 0 : (async () => { for (const p of G.players.filter(p => !p.human)) { await wait(R(350, 1000)); cast(p, Math.random() * 4 | 0); } })();
@@ -204,7 +205,7 @@ async function playQuestion(q, topic, r, j, n, order) {
   if (gr === 'flip' || r === 'boss') G.players.forEach(p => { const k = r === 'boss' ? G.bossFx : 'flip', l = Q.fx.get(p.id) || []; if (!l.includes(k)) l.push(k); Q.fx.set(p.id, l); });
   Host.prep('hurry', 'drum'); G.asking = true;
   const auto = await decide(() => bots.map(p => { // ходи ботів вирішуємо одразу
-    const e = Q.fx.get(p.id) || [], t = Math.round((R(Math.min(2.5, Q.sec * .2), Q.sec * .72) + e.length * 1.6) * 100) / 100, good = Q.opts.findIndex(o => o.ok), i = Math.random() < p.skill - e.length * .12 - (r === 'final' ? .08 : 0) + (r === 'blitz' ? .12 : 0) ? good : pick(Q.opts.map((_, k) => k).filter(k => k !== good));
+    const e = Q.fx.get(p.id) || [], t = Math.round((R(Math.min(2.5, Q.sec * .2), Q.sec * .72) + e.length * 1.6) * 100) / 100, good = Q.opts.findIndex(o => o.ok), i = Math.random() < p.skill * BSK[lvOf()] - e.length * .12 - (r === 'final' ? .08 : 0) + (r === 'blitz' ? .12 : 0) ? good : pick(Q.opts.map((_, k) => k).filter(k => k !== good));
     return { id: p.id, bet: r === 'auction' ? Math.round(stakeBase(p) * pick([.1, .2, .3, .4, .5])) : 0, a: Math.random() < .03 || t > Q.sec ? null : { i, t } };
   })); auto.forEach(x => { if (x.bet) Q.bet.set(x.id, x.bet); if (x.a) Q.ans.set(x.id, x.a); });
   Q.done = new Set();
