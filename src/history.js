@@ -6,7 +6,7 @@ const Hist = (() => {
   const put = l => { const m = new Map(); l.forEach(x => { if (x && x.id) m.set(x.id, x); }); store.set('hist', [...m.values()].sort((a, b) => b.at - a.at).slice(0, MAX)); };
   const MODE = { pass: 'Один телефон', keys: 'Швидкі клавіші', net: 'Онлайн' }, right = m => m.qs.filter(q => q.y).length, pct = (a, b) => b ? Math.round(a / b * 100) : 0;
   const when = t => new Date(t).toLocaleString('uk-UA', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-  const place = m => m.pl === 1 ? 'Перемога' : `${m.pl}-е місце з ${m.ps.length}`;
+  const place = m => m.tm ? `${m.pl === 1 ? 'Перемога' : 'Поразка'} ${m.tm} на ${m.tm}` : m.pl === 1 ? 'Перемога' : `${m.pl}-е місце з ${m.ps.length}`;
   const topics = m => { const t = new Map(); m.qs.forEach(q => { const x = t.get(q.n) || { n: q.n, c: q.c, ok: 0, all: 0 }; x.all++; x.ok += q.y ? 1 : 0; t.set(q.n, x); }); return [...t.values()]; };
   const col = c => /^#[0-9a-f]{3,8}$/i.test(c) ? c : '#c8ff3d', face = p => av(okAv(p.av) || 'imp', col(p.color));
   /* записуємо питання одразу після підрахунку очок */
@@ -16,7 +16,7 @@ const Hist = (() => {
   }
   function save(rk, me) {
     const id = (G.online ? 'n' + String(Net.S.gid).replace(/\W/g, '') : 'l') + Date.now().toString(36), n = rk.map(p => p.id);
-    const m = { id, at: Date.now(), m: G.cfg.mode, pl: rk.indexOf(me) + 1, sc: me.score, ps: rk.map(p => ({ n: p.name, av: p.av, color: p.color, sc: p.score, ...(p === me ? { me: 1 } : {}) })), qs: (G.log || []).map(({ w, ...q }) => ({ ...q, ...w.get(me.id), p: n.map((x, i) => w.get(x).y ? i : -1).filter(i => i > -1) })) };
+    const m = { id, at: Date.now(), m: G.cfg.mode, pl: G.tm ? me.place : rk.indexOf(me) + 1, ...(G.tm ? { tm: G.tm } : {}), sc: me.score, ps: rk.map(p => ({ n: p.name, av: p.av, color: p.color, sc: p.score, ...(p === me ? { me: 1 } : {}) })), qs: (G.log || []).map(({ w, ...q }) => ({ ...q, ...w.get(me.id), p: n.map((x, i) => w.get(x).y ? i : -1).filter(i => i > -1) })) };
     put([m, ...all()]); Cloud.mark({ g: [id] }); last = id; G.log.saved = 1;
   }
   let last = '';

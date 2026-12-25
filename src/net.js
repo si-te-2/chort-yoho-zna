@@ -38,11 +38,15 @@ function Mqtt(url, topic, onMsg, onDrop) {
 }
 
 const Net = (() => {
-  const TOPIC = 'chort-yoho-zna/v11/', FRESH = 9000, GONE = 45000, uid = () => Math.random().toString(36).slice(2, 10);
+  const TOPIC = 'chort-yoho-zna/v12/', FRESH = 9000, GONE = 45000, uid = () => Math.random().toString(36).slice(2, 10);
   const S = { on: false }; let mq = null, timers = [], tries = 0, waiters = new Map(), pend = null, lock = null, ses = 0;
   const ui = {}; // onRoom, onStart, onLobby, onKick, onInput, onState — ставить game.js
-  const str = (v, n) => String(v ?? '').slice(0, n), okPlayer = p => p && typeof p === 'object' ? { pid: str(p.pid, 20), name: str(p.name, 20).trim() || 'Безіменний', av: okAv(p.av) || 'imp', color: COLORS.includes(p.color) ? p.color : COLORS[0], human: !!p.human, h: okHouse(str(p.h, 12)), skill: clamp(+p.skill || .5, 0, 1) } : null;
-  const okCfg = c => ({ rounds: [3, 4, 5, 8].includes(+c?.rounds) ? +c.rounds : 5, qn: clamp(c?.qn | 0, 1, 3), sec: [15, 20, 30].includes(+c?.sec) ? +c.sec : 15, lv: clamp(c?.lv | 0, 0, 4) });
+  const str = (v, n) => String(v ?? '').slice(0, n), okPlayer = p => p && typeof p === 'object' ? { pid: str(p.pid, 20), name: str(p.name, 20).trim() || 'Безіменний', av: okAv(p.av) || 'imp', color: COLORS.includes(p.color) ? p.color : COLORS[0], human: !!p.human, h: okHouse(str(p.h, 12)), skill: clamp(+p.skill || .5, 0, 1), t: p.t === 0 || p.t === 1 ? p.t : null } : null;
+  const okCfg = c => ({ rounds: [3, 4, 5, 8].includes(+c?.rounds) ? +c.rounds : 5, qn: clamp(c?.qn | 0, 1, 3), sec: [15, 20, 30].includes(+c?.sec) ? +c.sec : 15, lv: clamp(c?.lv | 0, 0, 4), tm: [2, 3].includes(+c?.tm) ? +c.tm : 0 });
+  const cap = () => S.cfg.tm ? S.cfg.tm * 2 : 8;
+  function balance() { const n = S.cfg.tm; if (!S.host || !n) return; while (S.ps.length > n * 2) { const i = S.ps.map(p => p.human).lastIndexOf(false); if (i < 0) break; S.ps.splice(i, 1); } const c = [0, 0]; S.ps.forEach(p => { if (p.t == null || c[p.t] >= n) p.t = c[0] <= c[1] && c[0] < n ? 0 : 1; c[p.t]++; }); }
+  /* перейти в іншу команду: на вільне місце, замість бота або (власник) помінявши когось місцями */
+  function side(p, any) { if (!p || !S.cfg.tm) return false; const T = S.ps.filter(x => x.t === 1 - p.t); if (T.length >= S.cfg.tm) { const o = T.find(x => !x.human) || (any && T[T.length - 1]); if (!o) return false; o.t = p.t; } p.t = 1 - p.t; changed(); return true; }
   const save = () => { if (!S.on) return; try { sessionStorage.setItem('chort.net', JSON.stringify({ code: S.code, host: S.host, hostPid: S.hostPid, pid: S.pid, gid: S.gid, st: S.st, log: S.log, ps: S.ps, cfg: S.cfg, me: S.me, at: Date.now() })); } catch (e) { /* ок */ } };
   const send = o => mq && mq.send({ ...o, f: S.pid });
   const state = t => ui.onState && ui.onState(t);
@@ -65,7 +69,7 @@ const Net = (() => {
     }, 1500)); awake(); save();
   }
   async function awake() { try { lock = await navigator.wakeLock.request('screen'); } catch (e) { lock = null; } } // щоб екран не гас посеред гри
-  const changed = () => { save(); beat(); ui.onRoom && ui.onRoom(); };
+  const changed = () => { if (S.st === 'lobby') balance(); save(); beat(); ui.onRoom && ui.onRoom(); };
 
   function got(m) {
     if (m.f === S.pid || typeof m.f !== 'string' || !S.on) return; S.seen[m.f] = Date.now();
@@ -75,10 +79,11 @@ const Net = (() => {
       if (m.t === 'hello') {
         const p = okPlayer({ ...m.me, pid: m.f, human: true }); if (!p) return; const old = S.ps.find(x => x.pid === m.f); if (old) return beat();
         const lost = S.ps.find(x => x.human && x.name === p.name && !present(x.pid)); if (lost) return send({ t: 'use', to: m.f, pid: lost.pid }); // повернувся з новою вкладкою
-        if (S.st !== 'lobby') return send({ t: 'busy', to: m.f }); if (S.ps.length >= 8) { const b = S.ps.findLastIndex ? S.ps.findLastIndex(x => !x.human) : -1; if (b < 0) return send({ t: 'full', to: m.f }); S.ps.splice(b, 1); }
+        if (S.st !== 'lobby') return send({ t: 'busy', to: m.f }); if (S.ps.length >= cap()) { const b = S.ps.findLastIndex ? S.ps.findLastIndex(x => !x.human) : -1; if (b < 0) return send({ t: 'full', to: m.f, n: cap() }); S.ps.splice(b, 1); }
         if (S.ps.some(x => x.color === p.color)) p.color = COLORS.find(c => !S.ps.some(x => x.color === c)) || p.color; let n = p.name, i = 2; while (S.ps.some(x => x.name === p.name)) p.name = `${n.slice(0, 17)} ${i++}`; S.ps.push(p); Snd.lock(); changed(); ui.onJoin && ui.onJoin(p);
       } else if (m.t === 'bye' && S.st === 'lobby') { S.ps = S.ps.filter(p => p.pid !== m.f); changed(); } else if (m.t === 'bye') S.seen[m.f] = 0;
-      else if (m.t === 'me' && S.st === 'lobby') { const p = okPlayer({ ...m.me, pid: m.f, human: true }), i = S.ps.findIndex(x => x.pid === m.f); if (i > 0 && p) { S.ps[i] = p; changed(); } }
+      else if (m.t === 'me' && S.st === 'lobby') { const p = okPlayer({ ...m.me, pid: m.f, human: true }), i = S.ps.findIndex(x => x.pid === m.f); if (i > 0 && p) { p.t = S.ps[i].t; S.ps[i] = p; changed(); } }
+      else if (m.t === 'side' && S.st === 'lobby') side(S.ps.find(p => p.pid === m.f));
       else if (m.t === 'need' && m.gid === S.gid) { for (let i = Math.max(0, m.from | 0); i < S.log.length; i += 12) send({ t: 'log', gid: S.gid, from: i, items: S.log.slice(i, i + 12) }); }
       else if (m.t === 'in' && m.gid === S.gid && S.ps.some(p => p.pid === m.f)) input(m.f, m.k | 0, m.v);
       else if (m.t === 'knock') beat();
@@ -94,7 +99,7 @@ const Net = (() => {
       else if (mine) { if (S.gid !== m.gid || S.st !== 'game') { S.gid = m.gid; S.st = 'game'; S.log = []; S.started = false; reset(); } if ((m.n | 0) > have()) need(); }
       else ui.onRoom && ui.onRoom();
     } else if (m.t === 'log' && m.gid === S.gid && Array.isArray(m.items)) { m.items.forEach((x, i) => { const k = (m.from | 0) + i; if (k < 500 && x && !S.log[k]) S.log[k] = { v: x.v }; }); flush(); save(); }
-    else if (m.t === 'use') { S.pid = str(m.pid, 20); S.joined = false; save(); beat(); } else if (m.t === 'busy') { S.note = 'Гра вже йде. Щойно закінчиться, тебе впустять.'; ui.onRoom && ui.onRoom(); } else if (m.t === 'full') { S.note = 'Кімната повна: вже 8 гравців.'; ui.onRoom && ui.onRoom(); }
+    else if (m.t === 'use') { S.pid = str(m.pid, 20); S.joined = false; save(); beat(); } else if (m.t === 'busy') { S.note = 'Гра вже йде. Щойно закінчиться, тебе впустять.'; ui.onRoom && ui.onRoom(); } else if (m.t === 'full') { S.note = `Кімната повна: вже ${clamp(m.n | 0, 2, 8)} гравців.`; ui.onRoom && ui.onRoom(); }
     else if (m.t === 'kick' || m.t === 'close') { leave(true); ui.onKick(m.t === 'kick' ? 'Власник кімнати попросив тебе вийти.' : 'Власник закрив кімнату.'); }
   }
   /* ---------- журнал рішень ---------- */
@@ -123,13 +128,14 @@ const Net = (() => {
     get behind() { return S.on ? Math.max(0, have() - S.i) : 0; },
     async create(me, cfg) { // пробуємо брокери по черзі, доки один не відповість
       for (let b = 0; b < BROKERS.length; b++) {
-        for (let k = 0; k < 3; k++) { fresh({ host: true, code: String(b + 1) + String(Math.random() * 1e4 | 0).padStart(4, '0'), gid: uid(), cfg: okCfg(cfg) }); S.hostPid = S.pid; const my = ses; let busy = false; const test = got; mq = Mqtt(BROKERS[b], TOPIC + S.code, m => { if (my !== ses) return; if (S.on) test(m); else if (m.t === 'hb') busy = true; }, () => { if (my === ses && S.on) { state('Зв’язок обірвався. Відновлюю…'); setTimeout(() => my === ses && again(), Math.min(6000, 400 * 2 ** tries++)); } }); try { await mq.ready; } catch (e) { break; } if (my !== ses) return false; mq.send({ t: 'knock', f: S.pid }); await new Promise(r => setTimeout(r, 700)); if (my !== ses) return false; if (busy) { mq.close(); continue; } S.ps = [{ ...okPlayer({ ...me, human: true }), pid: S.pid }]; S.me = me; begin(); beat(); return true; }
+        for (let k = 0; k < 3; k++) { fresh({ host: true, code: String(b + 1) + String(Math.random() * 1e4 | 0).padStart(4, '0'), gid: uid(), cfg: okCfg(cfg) }); S.hostPid = S.pid; const my = ses; let busy = false; const test = got; mq = Mqtt(BROKERS[b], TOPIC + S.code, m => { if (my !== ses) return; if (S.on) test(m); else if (m.t === 'hb') busy = true; }, () => { if (my === ses && S.on) { state('Зв’язок обірвався. Відновлюю…'); setTimeout(() => my === ses && again(), Math.min(6000, 400 * 2 ** tries++)); } }); try { await mq.ready; } catch (e) { break; } if (my !== ses) return false; mq.send({ t: 'knock', f: S.pid }); await new Promise(r => setTimeout(r, 700)); if (my !== ses) return false; if (busy) { mq.close(); continue; } S.ps = [{ ...okPlayer({ ...me, human: true }), pid: S.pid }]; S.me = me; balance(); begin(); beat(); return true; }
       } throw new Error('no broker');
     },
     async join(code, me) { fresh({ code, me }); const my = ses; await connect(); if (my !== ses) return false; begin(); beat(); return true; },
     resume() { let d = null; try { d = JSON.parse(sessionStorage.getItem('chort.net')); } catch (e) { d = null; } if (!d || !/^[1-3]\d{4}$/.test(d.code) || Date.now() - d.at > 36e5) return false; const { at, ...o } = d; fresh(o); S.log = (o.log || []).map(x => x || undefined); S.joined = !S.host && S.ps.some(p => p.pid === S.pid); S.ps.forEach(p => { S.seen[p.pid] = Date.now(); }); begin(); again(); if (S.st === 'game') flush(); return true; },
     start(players, cfg) { S.st = 'game'; S.gid = uid(); S.log = []; reset(); S.started = true; push(0, { ps: players, cfg }); beat(); ui.onStart(S.log[0].v); },
-    toLobby() { S.st = 'lobby'; S.gid = uid(); S.log = []; reset(); S.ps = S.ps.filter(p => !p.human || p.pid === S.pid || Date.now() - (S.seen[p.pid] || 0) < GONE); save(); beat(); ui.onLobby(); },
+    toLobby() { S.st = 'lobby'; S.gid = uid(); S.log = []; reset(); S.ps = S.ps.filter(p => !p.human || p.pid === S.pid || Date.now() - (S.seen[p.pid] || 0) < GONE); balance(); save(); beat(); ui.onLobby(); },
+    side(p, any) { return S.host ? side(p, any) : (send({ t: 'side' }), true); }, get cap() { return cap(); },
     kick(pid) { S.ps = S.ps.filter(p => p.pid !== pid); if (S.seen[pid]) send({ t: 'kick', to: pid }); changed(); }, setMe(me) { S.me = me; if (S.host) { Object.assign(S.ps[0], me); changed(); } else send({ t: 'me', me }); }
   };
 })();
