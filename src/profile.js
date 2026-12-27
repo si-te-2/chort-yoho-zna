@@ -19,16 +19,18 @@ const Profile = (() => {
   const ok = m => m && m.reg && okAv(m.av) && COLORS.includes(m.color) && typeof m.name === 'string' && m.name.trim();
   const raw = () => { const m = store.get('me', null); return ok(m) ? { ...m, av: okAv(m.av), name: m.name.slice(0, 20) } : null; }, acc = () => { const a = store.get('auth', null); return a && a.id && (a.how === 'guest' || !!a.cloud === Cloud.on) ? a : null; }, me = () => acc() ? raw() : null;
   const save = o => { const m = { games: 0, wins: 0, ...store.get('me', {}), ...o, reg: true }; store.set('me', m); Lobby.setMe({ name: m.name, av: m.av, color: m.color }); Cloud.mark(); };
-  const data = () => ({ me: raw(), awards: store.get('awards', []), inv: Inv.get() });
+  const data = () => ({ me: raw(), awards: store.get('awards', []), inv: Inv.get(), live: store.get('live', null) });
+  /* адреса незакінченої гри: живе в акаунті, тож повернутись можна й з іншого телефона */
+  const live = o => { const l = store.get('live', null); if (o ? l && l.gid === o.gid && !l.end : !l || l.end) return; store.set('live', o ? { ...o, at: Date.now() } : { gid: l.gid, at: Date.now(), end: 1 }); if (me()) Cloud.mark(); };
   const stat = m => Awards.label(m.xp | 0), full = m => m.games ? `${m.games} ${plural(m.games, 'гра', 'гри', 'ігор')}, ${m.wins} ${plural(m.wins, 'перемога', 'перемоги', 'перемог')}` : 'Ще жодної гри';
   /* що пам’ятає цей браузер: допомагає зрозуміти, чому гра просить увійти */
   const keeps = store.set('probe', 1) && store.get('probe', 0) === 1, visits = (store.get('visits', 0) | 0) + 1; store.set('visits', visits);
   const memo = () => !keeps ? 'Цей браузер нічого не запам’ятовує. Вимкни приватний режим або відкрий гру в Safari чи Chrome.' : `${visits < 2 ? 'У цьому браузері гра відкрита вперше. ' : ''}Код: ${visits}-${Web.inapp ? 'T' : navigator.standalone ? 'H' : 'B'}-${store.get('owner', null) ? 1 : 0}`;
-  const guest = () => (acc() || {}).how === 'guest', clear = () => { ['me', 'awards', 'hist', 'inv', 'auth', 'sync', 'owner'].forEach(k => store.set(k, null)); Cloud.out(); gstop(true); Inv.apply(); Profile.met = false; };
+  const guest = () => (acc() || {}).how === 'guest', clear = () => { ['me', 'awards', 'hist', 'inv', 'auth', 'sync', 'owner', 'live', 'last'].forEach(k => store.set(k, null)); Cloud.out(); gstop(true); Inv.apply(); Profile.met = false; };
   /* зливаємо прогрес: plus — окремий прогрес гостя додається, інакше беремо більше число */
   function merge(r, plus) {
     const a = store.get('me', null) || {}, b = r && r.me || {}, n = k => plus ? (a[k] | 0) + (b[k] | 0) : Math.max(a[k] | 0, b[k] | 0), look = ok(b) ? b : ok(a) ? a : null;
-    if (look) store.set('me', { ...a, name: look.name, av: look.av, color: look.color, reg: true, xp: n('xp'), games: n('games'), wins: n('wins') }); store.set('awards', [...new Set([...(store.get('awards', []) || []), ...(r && Array.isArray(r.awards) ? r.awards : [])])]); if (r && Array.isArray(r.hist)) Hist.put([...Hist.all(), ...r.hist]); if (r) Inv.merge(r.inv, plus); Inv.apply();
+    if (look) store.set('me', { ...a, name: look.name, av: look.av, color: look.color, reg: true, xp: n('xp'), games: n('games'), wins: n('wins') }); store.set('awards', [...new Set([...(store.get('awards', []) || []), ...(r && Array.isArray(r.awards) ? r.awards : [])])]); if (r && Array.isArray(r.hist)) Hist.put([...Hist.all(), ...r.hist]); if (r) Inv.merge(r.inv, plus); Inv.apply(); const l = r && r.live, m = store.get('live', null); if (l && typeof l === 'object' && +l.at > (m ? +m.at || 0 : 0)) store.set('live', l); if (typeof Room !== 'undefined') Room.offer();
   }
   /* Google повертає підписаний рядок: з Firebase його перевіряє сервер, без хмари беремо звідти лише ім’я та номер акаунта.
      Скрипт Google вантажимо наперед; якщо кнопка не з’явилась, показуємо це словами й даємо спробувати ще */
@@ -90,5 +92,5 @@ const Profile = (() => {
     const m = me(); if (!m) return; const hs = humans(), p = G.online ? G.me : hs.find(x => x.name === m.name) || (hs.length === 1 ? hs[0] : null); if (!p) return; if (G.online) { if (store.get('lastgame', '') === Net.S.gid) return; store.set('lastgame', Net.S.gid); } const won = G.tm ? p.place === 1 : rk[0] === p, at = G.tm ? (won ? 0 : 2) : rk.indexOf(p), a = Awards.level(m.xp | 0), xp = (m.xp | 0) + 15 + Math.min(120, Math.round(p.score / 150)) + ([40, 25, 15][at] || 5), coins = 20 + ([50, 30, 15][at] || 5) + Math.min(40, p.s.ok * 4) + (G.online ? 10 : 0) + Home.bonus(), n = { games: (m.games | 0) + 1, wins: (m.wins | 0) + (won ? 1 : 0), xp }; save(n); Inv.earn(coins); Hist.save(rk, p); const b = Awards.level(xp); setTimeout(() => { const f = Awards.check({ ...n, won, p, s: p.s, n: rk.length }); if (b.n > a.n) Awards.note('Рівень ' + b.n, b.title); setTimeout(live(() => { if (b.n > a.n) Host.line('level'); else if (f) Host.line('achieve'); }), 9000); }, 6000); return { xp: xp - (m.xp | 0), coins, pet: Home.bonus(), total: xp, up: Awards.level(xp).n > Inv.get().lv };
   }
   const badge = () => { const m = me(); return m ? `<div class="me2"><button class="mecard" id="prof" aria-label="Твій профіль">${av(m.av, m.color)}<span><b>${esc(m.name)}</b><small>${stat(m)}</small>${Hub.bar(m)}</span></button></div>` : '<span></span>'; };
-  return { me, save, open, played, badge, data, sync, met: false };
+  return { me, live, save, open, played, badge, data, sync, met: false };
 })();

@@ -26,7 +26,7 @@ const HELPS = { half: ['Сокира', 'Прибирає дві хибні', '<p
 function helpBar(Q, p, ob, btns, api) {
   if (Q.r === 'blitz' || !p.help) return; const have = Object.keys(HELPS).filter(k => p.help[k]); if (!have.length) return;
   const d = document.createElement('div'); d.className = 'helps'; d.innerHTML = have.map(k => `<button data-h="${k}" title="${HELPS[k][1]}" ${k === 'bribe' && p.score < 100 ? 'data-poor' : ''}><svg viewBox="0 0 64 64" aria-hidden="true">${HELPS[k][2]}</svg><span><b>${HELPS[k][0]}</b><small>${k === 'bribe' ? '−' + fmt(bribeCost(p)) + ' очок' : HELPS[k][1]}</small></span></button>`).join(''); d.style.setProperty('--n', have.length); ob.after(d);
-  d.onclick = live(e => { const b = e.target.closest('button'); if (!b || b.disabled || api.over()) return; const k = b.dataset.h; if (k === 'bribe' && p.score < bribeCost(p)) return toast('На хабар не вистачає очок.'); p.help[k] = 0; p.s.helps = (p.s.helps || 0) + 1; $$('button', d).forEach(x => { x.disabled = true; }); b.classList.add('used'); Fx.sparks(...mid(b), 24);
+  d.onclick = live(e => { const b = e.target.closest('button'); if (!b || b.disabled || api.over()) return; const k = b.dataset.h; if (k === 'bribe' && p.score < bribeCost(p)) return toast('На хабар не вистачає очок.'); p.help[k] = 0; if (G.online) Net.helps(p.help); p.s.helps = (p.s.helps || 0) + 1; $$('button', d).forEach(x => { x.disabled = true; }); b.classList.add('used'); Fx.sparks(...mid(b), 24);
     if (k === 'half') { const bad = shuffle(btns.filter(x => !Q.opts[+x.dataset.i].ok)).slice(0, 2); bad.forEach(x => { x.classList.add('gone'); x.disabled = true; }); Snd.thud(); Fx.shake(1); } if (k === 'freeze') { api.add(6); Snd.shield(); } if (k === 'dbl') { api.dbl(); Snd.crown(); $('.hud', ob.parentNode)?.insertAdjacentHTML('beforeend', '<span class="tag p pin">Ва-банк ×2</span>'); } if (k === 'bribe') { api.bribe(); return Host.line('bribe'); } Host.line('help_' + k, {}, 'evil'); });
 }
 
@@ -37,6 +37,15 @@ $('#bReact').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentCo
 $('#bReact').onclick = () => { Snd.click(); $('#reacts').classList.toggle('on'); };
 $('#reacts').onclick = e => { const b = e.target.closest('button'); if (!b || performance.now() - reactAt < 350) return; reactAt = performance.now(); Net.react(+b.dataset.r); floatReact(Net.S.pid, +b.dataset.r); };
 setInterval(() => { $('#bReact').hidden = !Net.S.on; if (!Net.S.on) $('#reacts').classList.remove('on'); }, 500);
+
+/* ---------- онлайн: хто зник і хто повернувся; завіса, доки наздоганяємо гру ---------- */
+{
+  const away = new Map(), box = $('#catch'); let shown = 0;
+  setInterval(() => {
+    const on = G.on && G.online && Net.S.on, b = on ? Net.behind : 0; if (on && b > (shown ? 2 : 5)) { if (!shown) { shown = Date.now(); box.innerHTML = '<div><h2>Наздоганяємо гру</h2><p>Зараз будеш разом з усіма</p><i><b></b></i></div>'; box.classList.add('on'); } $('b', box).style.width = Math.round(Net.far * 100) + '%'; } else if (shown) { shown = 0; box.classList.remove('on'); Fx.clear(); if (on) toast('Ти знову в грі!'); }
+    if (!on || shown || Net.S.quiet) return away.clear(); for (const p of humans()) { if (p === G.me) continue; const here = Net.present(p.pid); if (!here && !away.get(p.pid)) { away.set(p.pid, 1); toast(`${p.name}: зв’язок зник. Граємо далі, місце чекає`); } else if (here && away.get(p.pid)) { away.delete(p.pid); toast(`${p.name} знову в грі!`); } }
+  }, 250);
+}
 
 /* ---------- Чорта можна тицьнути ---------- */
 $('#poke').onclick = () => { Snd.init(); if (Sulk.on) { Snd.boing(); return toast('Чорт ображений і не реагує. Вибачся!'); } const n = store.get('pokes', 0) + 1; store.set('pokes', n); Host.boop(); Fx.sparks(...mid($('#poke')), 14); if (n === 13) Awards.give('poke'); if (Sulk.poke()) return; if (!Host.talking && !G.asking) Host.line('poke'); };

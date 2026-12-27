@@ -312,6 +312,11 @@ button.op:active{transform:translateY(5px);box-shadow:0 0 0 3px #3a0409,0 1px 0 
 .news+.ctr{display:flex;justify-content:center}
 .swing{animation:swing 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0}@keyframes swing{0%,100%{transform:rotate(12deg)}50%{transform:rotate(-12deg)}}
 .it{position:relative}.nw{position:absolute;top:8px;left:8px;padding:2px 8px;border-radius:99px;background:#ffd23a;color:#3a0409;font:800 12px/1.4 'Txt',sans-serif}
+/* незакінчена гра в меню та завіса «Наздоганяємо» */
+#live{width:100%}#live:empty{display:none}.liveg{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:10px 8px 10px 14px;border-radius:20px;background:#2a0308;box-shadow:inset 0 0 0 2px #ffd23a;text-align:left;animation:drop1 .5s cubic-bezier(.3,1.5,.5,1) backwards}.liveg p{margin:0;line-height:1.25}.liveg b{display:block;color:#ffe9b8;font-size:17px}.liveg small{display:block;color:#ffc9a6;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.liveg .btn{background:linear-gradient(#ffe27a,#ffb01f);color:#3a0409;text-shadow:none;margin:0 0 6px;min-height:44px;padding:0 14px;font-size:16px}.lx{width:36px;height:44px;display:grid;place-items:center;background:none;color:#ffc9a6}.lx svg{width:18px;height:18px}
+.dotl{width:11px;height:11px;border-radius:50%;background:#7dff5a;animation:dotl 1.4s infinite}@keyframes dotl{50%{opacity:.35}}
+#catch{position:fixed;inset:0;z-index:900;display:none;place-items:center;background:#2a0308;text-align:center;padding:24px}#catch.on{display:grid}#catch h2{font-size:30px;margin:0 0 6px}#catch p{color:#ffc9a6;margin:0 0 18px}#catch i{display:block;width:240px;height:12px;margin:auto;border-radius:9px;background:#5a0f18;overflow:hidden}#catch b{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#ff8a1f,#ffd23a);transition:width .25s}
+@media (max-width:400px){.liveg{gap:8px;padding-left:12px}.liveg .btn{padding:0 11px;font-size:15px}.dotl{display:none}.liveg{grid-template-columns:minmax(0,1fr) auto auto}}
 </style>
 </head>
 <body>
@@ -326,6 +331,7 @@ button.op:active{transform:translateY(5px);box-shadow:0 0 0 3px #3a0409,0 1px 0 
 <div id="modal" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status"></div>
 <div id="net" role="status"></div>
+<div id="catch" role="status"></div>
 <div id="ach" role="status"></div>
 <div id="reacts"></div>
 <noscript>Для гри потрібен JavaScript.</noscript>
@@ -902,6 +908,79 @@ const CASE_ART = (() => {
     pot: E(50, 96, 40, 6, u('sd')) + E(50, 26, 44, 34, u('gg'), 'class="pulse"') + `<g class="flick">${P('M22 40C16 24 31 20 27 2c15 8 13 20 19 26 1-13 13-16 9-30 17 12 25 26 21 42z', '#4f9a12')}${P('M30 40c-3-11 7-14 5-24 10 6 9 14 13 18 1-8 9-10 7-20 11 8 14 17 12 26z', '#b6f53a')}${P('M41 40c-1-7 5-8 5-15 8 4 13 9 11 15z', '#f4ffc8')}</g>` + L('M27 88l-7 10M73 88l7 10', '#17141f', 8) + P('M10 42h80q8 30-12 44-28 12-56 0Q2 72 10 42z', u('i')) + P('M10 42h80q8 30-12 44-28 12-56 0Q2 72 10 42z', u('lo'), 'opacity=".5"') + E(50, 42, 43, 10.500, u('i')) + E(50, 41, 43, 10, 'none', 'stroke="#a79fbc" stroke-width="1.800"') + E(50, 42.500, 36, 7, '#2f6b16') + E(50, 43.500, 35, 6, '#9be83c') + E(44, 42.500, 20, 3, '#e6ffb0', 'opacity=".75"') + [[33, 41, 4], [62, 43, 5], [50, 40, 3], [72, 41, 2.500]].map(([x, y, r]) => ball(x, y, r, '#c9ff6a')).join('') + L('M18 58q3 18 15 26', '#a79fbc', 3.500, 'opacity=".5"') + P('M50 56l5 9 10 1.500-7 7 1.700 10-9.700-5-9.700 5 1.700-10-7-7L45 65z', u('g')) + E(8, 56, 5, 7, 'none', 'stroke="#57516a" stroke-width="3.500"') + E(92, 56, 5, 7, 'none', 'stroke="#57516a" stroke-width="3.500"')
   };
 })();
+/* ============================================================
+   МАЛЮНКИ АВАТАРОК: ті самі герої, але з об’ємом, хутром і металом.
+   Градієнти (#H…) живуть у homeart.js, місця для шапок і окулярів —
+   HEAD у gear.js, тому голови й очі тут стоять на тих самих точках.
+   ============================================================ */
+{
+  const P = (d, f, x = '') => `<path d="${d}" fill="${f}" ${x}/>`, L = (d, s, w = 2, x = '') => `<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`, E = (x, y, a, b, f, z = '') => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${z}/>`, B = (x, y, w, h, r, f, z = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${z}/>`;
+  const u = k => `url(#H${k})`, rep = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join(''), f1 = v => Math.round(v * 10) / 10, wig = (o, s, r = '') => `<g class="wig ${r}" style="transform-origin:${o}">${s}</g>`, D = '#24101c';
+  const body = (d, f, k = .5) => P(d, f) + P(d, u('lo'), `opacity="${k}"`), ball = (x, y, r, f) => E(x, y, r, r, f) + E(f1(x - r * .3), f1(y - r * .38), f1(r * .34), f1(r * .24), '#fff', 'opacity=".75"');
+  /* око: білок із тінню від повіки, райдужка, зіниця, два відблиски */
+  const ey = (x, y, r, ir = '#6a3a1a', w = '#fff', lx = .8, ly = .6) => `<g class="blink">${E(x, y, r, r * 1.060, w)}${P(`M${x - r} ${y}a${r} ${r * 1.060} 0 01${r * 2} 0q-${r} -${f1(r * .55)}-${r * 2} 0z`, '#2a1030', 'opacity=".22"')}${E(x + lx, y + ly, f1(r * .66), f1(r * .7), ir)}${E(x + lx, y + ly, f1(r * .4), f1(r * .44), '#120616')}${E(f1(x + lx + r * .24), f1(y + ly - r * .28), f1(r * .22), f1(r * .22), '#fff')}${E(f1(x + lx - r * .24), f1(y + ly + r * .32), f1(r * .11), f1(r * .11), '#fff', 'opacity=".8"')}</g>`;
+  const brow = (d, c = D, w = 4) => L(d, c, w), cheek = (x, y, r = 5) => E(x, y, r, r * .7, '#ff5c86', 'opacity=".45"');
+  const grin = (x, y, w, h, t = 1) => P(`M${x - w} ${y}Q${x} ${y + h * .35} ${x + w} ${y}Q${x + w * .65} ${y + h} ${x} ${y + h}Q${x - w * .65} ${y + h} ${x - w} ${y}z`, '#4a0a1e') + E(x, y + h * .76, w * .42, h * .2, '#ff7a94') + (t ? P(`M${x - w * .82} ${y + h * .07}Q${x} ${y + h * .37} ${x + w * .82} ${y + h * .07}l-${f1(w * .1)} ${f1(h * .16)}Q${x} ${y + h * .56} ${x - w * .72} ${y + h * .23}z`, '#fff') : '');
+  const fur = (pts, c, w = 1.300, o = .55) => L(pts.map(([x, y, a, b]) => `M${x} ${y}l${a} ${b}`).join(''), c, w, `opacity="${o}"`), spark = (x, y, r) => `<path class="pulse" transform="translate(${x} ${y}) scale(${r / 10})" d="M0-10L2.200-2.200 10 0 2.200 2.200 0 10-2.200 2.200-10 0-2.200-2.200z" fill="#fff"/>`;
+
+  const impOf = (skin, dark, horn, snout, edge) => c => wig('50px 40px', [-1, 1].map(s => `<g transform="translate(50 0) scale(${s} 1)">${P('M23 33C35 27 38 15 32 3 28 14 20 18 13 23z', u(horn))}${P('M32 3C38 15 35 27 23 33l-2-2C31 25 34 15 32 3z', '#3a1c00', 'opacity=".4"')}${L('M19 25l7 5M25 20l7 4M30 14l5 2', edge, 1.300, 'opacity=".7"')}${L('M17 23q10-5 13-13', '#fff', 1.300, 'opacity=".55"')}</g>`).join(''))
+    + [-1, 1].map(s => `<g transform="translate(50 0) scale(${s} 1)">${P('M29 47L47 40Q45 54 30 62z', u(skin))}${P('M32 50l11-6q-2 8-11 13z', dark, 'opacity=".6"')}</g>`).join('') + body('M20 54c0-20 12-32 30-32s30 12 30 32-12 33-30 33-30-13-30-33z', u(skin), .6)
+    + E(36, 33, 9, 5, '#fff', 'opacity=".28" transform="rotate(-28 36 33)"') + P('M41 24c0-9 6-14 11-12-2 2-2 4-1 6 2-3 6-5 9-4-3 2-4 5-3 10-5-3-11-3-16 0z', D) + L('M45 22q0-5 4-8M53 21q1-3 4-5', '#7a4a8a', 1.200, 'opacity=".8"')
+    + ey(38, 49, 8.500, '#ff9a1f', '#fff8e0', 1, .5) + ey(62, 49, 8.500, '#ff9a1f', '#fff8e0', -1, .5) + brow('M27 37q8 1 16 6') + brow('M73 37q-8 1-16 6') + cheek(27, 63) + cheek(73, 63)
+    + E(50, 62.500, 9.500, 6.500, dark, 'opacity=".5"') + E(50, 61.500, 9.500, 6.500, u(snout)) + E(46.500, 61.500, 1.900, 2.500, '#4a0a20') + E(53.500, 61.500, 1.900, 2.500, '#4a0a20') + E(47, 57.800, 4, 1.300, '#fff', 'opacity=".55"') + grin(50, 71, 14, 10, 0) + P('M40 72.500l2.500 6 3-5zM60 72.500l-2.500 6-3-5z', '#fff');
+
+  const A = {
+    cossack: c => P('M15 100c2-19 17-26 35-26s33 7 35 26z', u('sn')) + P('M42 74h16v26H42z', '#c4142e') + rep(3, i => P(`M50 ${77 + i * 7.500}l4 3.500-4 3.500-4-3.500z`, i % 2 ? '#1a0c26' : '#fff')) + L('M42 74v26M58 74v26', '#7a0a1c', 1) + L('M28 82q-3 8-3 18M72 82q3 8 3 18', '#a9bdd4', 1.300)
+      + E(24.500, 48, 4.500, 7, u('As')) + E(24, 48, 2.300, 4, '#c07a55') + L('M22 55a3.500 3.500 0 105 1', u('g'), 1.800) + body('M24 44c0-20 12-30 26-30s26 10 26 30-10 37-26 37-26-17-26-37z', u('As'), .35)
+      + P('M50 14c14 0 26 10 26 30S66 81 50 81z', u('Am')) + P('M50 14c14 0 26 10 26 30S66 81 50 81z', u('lo'), 'opacity=".6"') + L('M50 15v65', '#3c4854', 1.600) + L('M51 31h24M62 17v14M75 56l-9 3-4 9 2 9M51 60h7l4 8', '#4c5b69', 1.300) + L('M51 32.200h23M63.200 18v13', '#f4f9fd', .8, 'opacity=".8"') + [[55, 20], [70, 26], [71, 50], [70, 63], [54, 76], [56, 64]].map(([x, y]) => E(x, y, 1.400, 1.400, '#46535f') + E(x - .4, y - .4, .5, .5, '#fff')).join('')
+      + wig('46px 16px', P('M42 18c-6-13 8-19 18-12 13 1 21 14 17 32-1 3-4 2-4-1 0-13-7-18-16-18-6 0-11 1-15-1z', D) + L('M46 13q6-5 13 0 11 1 14 14M49 16q12-2 20 7', '#7a5a92', 1.200, 'opacity=".8"'))
+      + ey(39, 45, 6, '#3f7a4a', '#fff', 1) + `<g class="pulse">${E(62, 45, 13, 13, '#ff2a2a', 'opacity=".25"')}</g>` + E(62, 45, 8.500, 8.500, u('i')) + E(62, 45, 6, 6, '#1a0408') + `<g class="pulse">${E(62, 45, 4.500, 4.500, u('rb'))}</g>` + E(60.500, 43, 1.500, 1.100, '#fff') + brow('M30 37q7-3 15 1', D, 4.200) + P('M46 50q-3 6 1 7h3v-7z', '#c9825a', 'opacity=".6"') + cheek(32, 57, 4.500)
+      + P('M50 60c-6-6-15-4-19 4-2 4-4 8-8 9 9 4 20-1 27-9 7 8 18 13 27 9-4-1-6-5-8-9-4-8-13-10-19-4z', D) + L('M45 62q-8 0-12 7M42 66q-4 5-9 6M55 62q8 0 12 7M58 66q4 5 9 6', '#7a5a92', 1.100, 'opacity=".75"') + P('M46 71q4 2.500 8 0-1 4-4 4t-4-4z', '#8a2a3a'),
+    varenyk: (c, h) => `<g class="bob">${E(50, 80, 40, 4, '#000', 'opacity=".25"')}${rep(11, i => { const a = Math.PI * (1 - i / 10), x = f1(50 + Math.cos(a) * 42), y = f1(66 - Math.sin(a) * 36); return E(x, y, 5.600, 5.200, u('Ad')) + L(`M${x} ${y}L${f1(50 + Math.cos(a) * 35)} ${f1(66 - Math.sin(a) * 29)}`, '#c0904c', 1.100, 'opacity=".7"'); })}${body('M9 66c4-25 21-36 41-36s37 11 41 36c1 9-6 15-14 15H23c-8 0-15-6-14-15z', u('Ad'), .35)}${L('M18 72c18 6 46 6 64 0', '#c0904c', 1.600, 'opacity=".6"')}${E(34, 38, 12, 4.500, '#fff', 'opacity=".6" transform="rotate(-22 34 38)"')}${L('M24 77q6 2 12 2M66 79q6 0 10-2', '#fff', 1.600, 'opacity=".6"')}${cheek(28, 63, 6)}${cheek(72, 63, 6)}${ey(39, 54, 7, '#4a6fd0', '#fff', .8)}${ey(61, 54, 7, '#4a6fd0', '#fff', -.8)}${grin(50, 64, 8, 9)}${P('M58 74q9-1 10 4-6 4-10-4z', u('c'))}${h ? '' : wig('50px 28px', P('M31 30l-5-21 13 9L50 2l11 16 13-9-5 21Q50 36 31 30z', u('g')) + P('M33 27l-3-12 9 7L50 8l11 14 9-7-3 12Q50 32 33 27z', u('gh'), 'opacity=".8"') + [[26, 9], [74, 9], [50, 3]].map(([x, y]) => ball(x, y, 2.800, u('gb'))).join('') + ball(50, 24, 3.600, u('rb')) + ball(39, 25, 2.500, u('sp')) + ball(61, 25, 2.500, u('sp')) + spark(68, 13, 4))}</g>`,
+    cat: c => [-1, 1].map(s => `<g transform="translate(50 0) scale(${s} 1)">${P('M11 25L33 6q3 20-3 38z', u('Ao'))}${P('M18 25l12-13q1 11-3 22z', '#ff9fb0')}${L('M27 18l-5 9M29 22l-4 9', '#fff', 1.200, 'opacity=".7"')}</g>`).join('') + body('M17 50c0-18 14-29 33-29s33 11 33 29-14 33-33 33-33-15-33-33z', u('Ao'), .5) + P('M50 22v13M42 23l2 10M58 23l-2 10', 'none', 'stroke="#a84a0c" stroke-width="4" stroke-linecap="round"') + L('M20 45l9 2M19 52l9 1M80 45l-9 2M81 52l-9 1', '#a84a0c', 3, 'opacity=".8"') + fur([[28, 30, -4, -3], [33, 27, -3, -4], [67, 27, 3, -4], [72, 30, 4, -3], [21, 60, -5, 1], [23, 66, -5, 3], [79, 60, 5, 1], [77, 66, 5, 3]], '#ffcf94', 1.600, .8)
+      + ey(36, 48, 9, '#8fc21f', '#fbffd8', 1) + ey(64, 48, 9, '#8fc21f', '#fbffd8', -1) + E(41, 61, 9.500, 7, '#fff0dc') + E(59, 61, 9.500, 7, '#fff0dc') + P('M45.500 55h9q0 5-4.500 6-4.500-1-4.500-6z', '#f0577a') + E(48.500, 56.500, 1.600, .8, '#fff', 'opacity=".8"') + [[36, 60], [38, 63], [64, 60], [62, 63]].map(([x, y]) => E(x, y, .9, .9, '#b8743a')).join('') + L('M31 60l-19-4M31 63l-18 3M69 60l19-4M69 63l18 3', '#fff', 1.300)
+      + wig('50px 70px', P('M24 68h52l5 17q-31 5-62 0z', u('Ak')) + P('M24 68h52l1.500 5q-27 3-55 0zM21.500 77q28 4 57 0l1 4q-29 4-59 0z', '#fff4ea') + P('M23 64.500h54v5q-27 3-54 0z', u('w')) + L('M27 83q20 3 40 1', '#fff', 1.400, 'opacity=".6"') + rep(6, i => E(28 + i * 8.500, 66.500, .8, .8, '#4e2810'))) + P('M42 64l2.200 7 3-6.500zM53 64.500l3 6.500 2.200-7z', '#fff'),
+    dog: (c, h) => P('M20 100c0-15 13-21 30-21s30 6 30 21z', u('Av')) + P('M37 81l13 9 13-9 3 8-12 11h-8L34 89z', '#3d4d24') + E(50, 95, 2, 2, u('gb')) + body('M23 48c0-19 12-28 27-28s27 9 27 28v10c0 15-11 27-27 27S23 73 23 58z', u('Ab'), .45) + P('M42 34h16l8 30c1 12-6 19-16 19s-17-7-16-19z', '#f3e2c8') + fur([[27, 64, -4, 3], [29, 70, -4, 4], [73, 64, 4, 3], [71, 70, 4, 4], [44, 40, 1, 5], [50, 38, 0, 5], [56, 40, -1, 5]], '#c79a70', 1.400, .8)
+      + wig('26px 40px', P('M28 34C12 32 6 50 10 68c9 4 17-5 18-18z', u('hr')) + L('M23 40q-9 6-9 22M26 46q-5 6-7 14', '#a87850', 1.200, 'opacity=".7"')) + wig('74px 40px', P('M72 34c16-2 22 16 18 34-9 4-17-5-18-18z', u('hr')) + L('M77 40q9 6 9 22M74 46q5 6 7 14', '#a87850', 1.200, 'opacity=".7"'), 'r')
+      + ey(38, 50, 7.200, '#7a4a1a', '#fff', .8) + ey(62, 50, 7.200, '#7a4a1a', '#fff', -.8) + brow('M31 41q6-3 11-1', '#4a2a16', 3) + brow('M69 41q-6-3-11-1', '#4a2a16', 3) + P('M44 73q6 3 12 0v6q0 7-6 7t-6-7z', '#ff6d8a') + L('M50 75v7', '#c93a5a', 1.300) + E(43, 69, 9.500, 6.500, '#fff6e6') + E(57, 69, 9.500, 6.500, '#fff6e6') + E(50, 62, 7.500, 5.500, '#170c14') + E(47.500, 60, 2.800, 1.400, '#fff', 'opacity=".75"') + L('M50 67v4', D, 1.600) + [[38, 68], [40, 71], [62, 68], [60, 71]].map(([x, y]) => E(x, y, .8, .8, '#a8825a')).join('')
+      + (h ? '' : body('M19 38c0-21 14-31 31-31s31 10 31 31q-31-9-62 0z', u('Av'), .45) + P('M15 38q35-13 70 0 0 5-3 5-32-10-64 0-3 0-3-5z', '#4b5c2c') + L('M18 38q32-11 64 0', '#b9cc84', 1.300, 'opacity=".8"') + L('M32 17q8-6 16-6', '#e6f2c0', 2.400, 'opacity=".6"') + P('M50 13l3.200 6.500 7 1-5 5 1.200 7-6.400-3.400-6.400 3.400 1.200-7-5-5 7-1z', u('gb'))),
+    imp: impOf('Ai', '#7a0a32', 'g', 'pk', '#8a5510'), goldimp: c => impOf('Ag', '#a86400', 'sn', 'gb', '#8a9ab0')(c) + spark(85, 26, 8) + spark(15, 80, 6) + spark(76, 82, 4),
+    borsch: (c, h) => (h ? '' : `<g class="steam">${L('M36 22c-5-6 5-8 0-16M50 20c-5-6 5-8 0-16M64 22c-5-6 5-8 0-16', '#fff', 4, 'opacity=".55"')}</g>`) + wig('50px 50px', P('M14 52L1 94q12-2 24-9zM86 52l13 42q-12-2-24-9z', u('t')) + L('M12 62L6 88M88 62l6 26', '#a8f0ec', 1.400, 'opacity=".6"')) + E(50, 92, 26, 4, '#000', 'opacity=".25"') + body('M11 38h78c2 31-13 53-39 53S9 69 11 38z', u('Al'), .4) + P('M41 89h18l2 5H39z', '#10297a') + rep(9, i => P(`M${18 + i * 8} ${f1(53 + 5 * (1 - ((i - 4) / 4) ** 2))}l3 3-3 3-3-3z`, u('gb'))) + L('M20 50q-1 16 9 28', '#fff', 3, 'opacity=".35"')
+      + E(50, 39.500, 41, 12, '#8a9ac0') + E(50, 38, 41, 11.500, u('sn')) + E(50, 38.500, 35, 8.500, '#6b0a22') + E(50, 39.500, 34, 7.500, u('rb')) + P('M38 39c3-7 18-7 21-1 0 5-19 7-21 1z', '#fff') + P('M42 39c4-3 10-3 13 0', 'none', 'stroke="#d8dfee" stroke-width="1.400"') + L('M66 37l8-2M27 39l7 2M70 41l4 1', '#8fe35a', 2.600) + E(30, 36.500, 3.200, 1.400, '#ff9a3d') + E(64, 42.500, 3.200, 1.300, '#ff9a3d')
+      + P('M21 55q29 7 58 0l-6 13c-8 3-17 0-23-5-6 5-15 8-23 5z', D) + L('M24 57q26 6 52 0', '#6a4a8a', 1.200) + ey(38, 61, 5.600, '#1f8fe8', '#fff', .7) + ey(62, 61, 5.600, '#1f8fe8', '#fff', -.7) + grin(50, 74, 9, 9),
+    owl: (c, h) => P('M19 42L14 12q9 8 20 10h32q11-2 20-10l-5 30z', u('Aw')) + body('M18 42q2-22 32-22t32 22c5 28-5 50-32 50S13 70 18 42z', u('Aw'), .45) + P('M17 50q-5 18 8 34 3-18-3-34zM83 50q5 18-8 34-3-18 3-34z', u('hr')) + P('M33 63c0-10 34-10 34 0 0 15-6 26-17 26S33 78 33 63z', '#f0d8b0') + rep(3, j => rep(4 - j, i => L(`M${39 + j * 3.500 + i * 7} ${69 + j * 6}q2 3 4 0`, '#a8763f', 1.600))) + fur([[24, 30, 2, 5], [30, 27, 1, 5], [70, 27, -1, 5], [76, 30, -2, 5]], '#d8b088', 1.500, .8)
+      + [35, 65].map(x => E(x, 45, 16.500, 16.500, '#e8cfa4')).join('') + [35, 65].map((x, i) => ey(x, 45, 13, '#ff9a1f', '#fff', i ? -1.500 : 1.500, .5) + E(x, 45, 14.500, 14.500, 'none', 'stroke="#6a0a28" stroke-width="5"') + E(x, 44.600, 14.500, 14.500, 'none', 'stroke="#ff3d74" stroke-width="3.600"') + L(`M${x - 10} 36q4-6 10-6.500`, '#ffd0de', 1.400)).join('') + L('M48 44h4', '#ff3d74', 4) + P('M44.500 54q5.500-3 11 0-1 9-5.500 12-4.500-3-5.500-12z', u('ov')) + L('M47 55q2 5 3 8', '#ffe0b0', 1.200, 'opacity=".8"') + P('M38 90q2-4 4 0 2-4 4 0zM54 90q2-4 4 0 2-4 4 0z', u('ov'))
+      + (h ? '' : P('M32 17v9q18 7 36 0v-9z', '#170c2c') + P('M50 3l35 13-35 13-35-13z', u('dk')) + L('M17 16L50 4l33 12', '#a08ad8', 1.200, 'opacity=".8"') + E(50, 16, 2.400, 1.500, u('gb')) + wig('78px 18px', L('M50 16l28 2v14', u('g'), 2) + P('M75 31h6l1.500 9h-9z', u('gh')) + L('M75 32h6', '#7a4a00', 1.200))),
+    ghost: (c, h) => `${E(50, 94, 24, 3.500, '#000', 'opacity=".22"')}<g class="bob">${h ? '' : `<g class="pulse">${L('M27 18c14-13 32-13 46 0M37 27c8-7 18-7 26 0', '#0b7f98', 7)}${L('M27 18c14-13 32-13 46 0M37 27c8-7 18-7 26 0', '#5cf0ff', 4)}</g>`}${body('M20 90V57c0-17 13-28 30-28s30 11 30 28v33q-5 1-9-7-4 8-10 8-6 0-11-8-5 8-11 8-6 0-10-8-4 8-9 7z', u('Ah'), .28)}${E(37, 39, 10, 5, '#fff', 'opacity=".9" transform="rotate(-30 37 39)"')}${L('M28 66v14M72 64v16M50 74v6', '#8fb8dc', 1.600, 'opacity=".6"')}${P('M20 62q-9 1-9 10 6 2 10-3zM80 62q9 1 9 10-6 2-10-3z', u('Ah'))}<g class="blink">${E(40, 55, 6, 8, '#1a1034')}${E(60, 55, 6, 8, '#1a1034')}${E(42, 51.500, 2.200, 2.600, '#fff')}${E(62, 51.500, 2.200, 2.600, '#fff')}${E(38, 59, 1.200, 1.300, '#8fdcff')}${E(58, 59, 1.200, 1.300, '#8fdcff')}</g>${E(50, 69, 5, 6, '#4a1a4e')}${E(50, 72, 3, 2.400, '#ff8fb0')}${cheek(30, 64)}${cheek(70, 64)}</g>`,
+    granny: c => P('M12 100c0-19 15-25 38-25s38 6 38 25z', u('tr')) + rep(5, i => E(22 + i * 14, 94 - (i % 2) * 5, 2, 2, '#ffd873')) + body('M13 49C13 22 30 9 50 9s37 13 37 40c0 14-6 26-14 35H27C19 75 13 63 13 49z', u('r'), .5) + [[24, 33], [38, 18.500], [62, 18.500], [76, 33], [19, 52], [81, 52], [25, 70], [75, 70]].map(([x, y]) => rep(5, i => E(f1(x + Math.cos(i * 1.257) * 3), f1(y + Math.sin(i * 1.257) * 3), 2, 2, '#ffe27a')) + E(x, y, 1.700, 1.700, '#fff')).join('') + L('M30 20q8-7 18-7', '#ffb0bc', 2.400, 'opacity=".6"')
+      + body('M27 50c0-15 10-24 23-24s23 9 23 24-9 30-23 30-23-15-23-30z', u('As'), .3) + P('M28 43c4-17 40-17 44 0-6-6-13-8-22-8s-16 2-22 8z', u('sn')) + L('M33 38q8-6 16-6M67 38q-8-6-14-6', '#a9bdd4', 1.200) + cheek(34, 66, 5.500) + cheek(66, 66, 5.500) + P('M48 60q-3 6 2 6t2-6z', '#c9825a', 'opacity=".55"')
+      + P('M25 44q25-4 50 0v7q-1 12-13 12-9 0-12-9-3 9-12 9-12 0-13-12z', '#07040d') + P('M27 46q11-2 21 0 0 14-10 15-10 0-11-11zM73 46q-11-2-21 0 0 14 10 15 10 0 11-11z', '#0d2a18') + `<g class="pulse">${L('M31 50h9M31 54h5M56 50h11M58 54h7', '#4dff7a', 2.300)}</g>` + P('M30 46h8l-6 9q-3-3-2-9zM55 46h7l-5 8q-2-3-2-8z', '#fff', 'opacity=".25"') + grin(50, 69, 7, 6) + L('M37 73q-2-2-1-4M63 73q2-2 1-4', '#b9704c', 1) + P('M50 80q-8-3-15 2l4 13 11-9 11 9 4-13q-7-5-15-2z', u('r')) + E(50, 83, 4, 3.500, u('rh')),
+    goose: (c, h) => body('M8 92c0-20 17-28 38-26 20 2 36 9 44 26z', u('Ah'), .35) + P('M60 74q18 0 26 14-16 4-32 0z', '#fff') + L('M60 80q10 0 18 6M58 85q9 0 16 4', '#8fb0d0', 1.300) + body('M33 82V44c0-15 9-23 21-23s19 9 19 19-6 17-14 20v24z', u('Ah'), .35) + L('M39 46v26', '#fff', 3, 'opacity=".9"') + fur([[36, 70, -3, 5], [42, 74, -1, 5], [56, 66, 3, 5], [57, 73, 3, 4]], '#9ab8d4', 1.300, .7)
+      + wig('66px 42px', P('M65 34q15-2 31 7-14 3-31 1z', u('ov')) + P('M65 42q15 2 27 0-10 9-26 8z', '#c05f00') + L('M68 36q12-1 22 4', '#ffe0b0', 1.300, 'opacity=".8"') + E(74, 38, 1.700, .9, '#7a3000')) + ey(57, 36, 6.200, '#1f8fe8', '#fff', 1) + brow('M48 27q7 0 15 4', D, 3.600) + cheek(56, 47, 4)
+      + (h ? '' : P('M31 24q2-17 22-17 19 0 21 13l-1 5q-20-6-42-1z', u('dk')) + P('M30 22q22-6 44-1l0 5q-22-5-44 1z', u('g')) + P('M70 21q12 1 17 6-8 4-18 0z', '#17102a') + L('M72 23q8 1 12 3', '#8f80bd', 1) + E(52, 15, 4.500, 4.500, u('gb')) + P('M50 13h4v3q-2 3-4 0z', '#7a4a00') + L('M36 14q6-5 12-5', '#b8a8e8', 1.300, 'opacity=".7"'))
+      + P('M7 90h86v10H7z', u('g')) + rep(6, i => B(11 + i * 14, 92.500, 8, 5, 1, '#17102a')),
+    sunflower: (c, h) => `<g class="spin">${rep(14, i => `<path d="M50 50C38 32 42 13 50 3c8 10 12 29 0 47z" fill="#c26a00" transform="rotate(${f1(i * 25.714 + 12.900)} 50 50)"/>`)}${rep(14, i => `<g transform="rotate(${f1(i * 25.714)} 50 50)">${P('M50 50C39 32 43 15 50 5c7 10 11 27 0 45z', u('Ag'))}${L('M50 10v16M47 15q-1 6 0 11M53 15q1 6 0 11', '#c27a10', .9, 'opacity=".7"')}</g>`)}</g>` + E(50, 51, 27, 27, '#2a1206') + E(50, 50, 26, 26, u('An')) + rep(26, i => E(f1(50 + Math.cos(i * .2417) * 22.500), f1(50 + Math.sin(i * .2417) * 22.500), 1.900, 1.900, i % 2 ? '#c98a4a' : '#7d4a22')) + rep(20, i => E(f1(50 + Math.cos(i * .314 + .1) * 18.500), f1(50 + Math.sin(i * .314 + .1) * 18.500), 1.300, 1.300, '#8a5a2c'))
+      + ey(41, 47, 7.500, '#3f7a2a', '#fff', 1.500) + ey(60, 47, 7.500, '#3f7a2a', '#fff', 1.500) + brow('M33 37q7-1 13 3', D, 3.600) + brow('M67 35q-7 0-13 5', D, 3.600) + L('M42 63q4-5 8-3t8-1', '#ffe0b8', 3) + (h ? '' : P('M20 31L50-1l30 32q-30-13-60 0z', u('s')) + P('M50-1l8 26-8-1-8 1zM32 18l8 8-20 5zM68 18l-8 8 20 5z', '#fff', 'opacity=".45"') + L('M50 0v23M33 17l7 9M67 17l-7 9M42 8l3 15M58 8l-3 15', '#5c6975', 1) + spark(62, 12, 4)),
+    beetle: c => L('M32 24C28 12 20 12 16 6M68 24c4-12 12-12 16-18', '#2a1206', 4.500) + L('M31 21q-4-8-11-11M69 21q4-8 11-11', '#a06a3a', 1.200) + ball(16, 6, 5, u('ov')) + ball(84, 6, 5, u('ov')) + L('M15 62q-9 0-10 8M17 76q-8 2-8 9M85 62q9 0 10 4', '#2a1206', 4) + body('M50 26c22 0 37 14 37 35S72 95 50 95 13 81 13 61s15-35 37-35z', u('Ag'), .5) + P('M50 42v52M35 44c-4 15-4 33 2 47M65 44c4 15 4 33-2 47M21 50c-3 9-3 19 1 29M79 50c3 9 3 19-1 29', 'none', `stroke="${D}" stroke-width="5" stroke-linecap="round"`) + E(30, 58, 4, 10, '#fff', 'opacity=".4" transform="rotate(12 30 58)"')
+      + body('M18 45c0-18 13-28 32-28s32 10 32 28q-32 11-64 0z', u('ov'), .4) + L('M28 27q7-6 16-7', '#ffe0b0', 2.600, 'opacity=".7"') + ey(38, 34, 8, '#2f9a5c', '#fff', 1) + ey(62, 34, 8, '#2f9a5c', '#fff', -1) + grin(50, 42.500, 8, 5) + cheek(26, 41, 4) + cheek(74, 41, 4)
+      + `<g class="buzz">${P('M53 65q0-3 3-3h26q3 0 3 3v8q0 3-3 3H71l-2 15q0 2-3 2h-7q-2 0-2-2l3-15h-4q-3 0-3-3z', u('t'))}${P('M55 64h27v3H55z', '#c8fbf5', 'opacity=".5"')}${B(85, 66, 5, 6, 1, u('i'))}${B(89, 67.500, 11, 3, 1, u('sh'))}${L('M91 67.500l2 3M94 67.500l2 3M97 67.500l2 3', '#46535f', .8)}${P('M66 77h4l-1 6h-4z', u('r'))}${rep(3, i => L(`M${60 + i * 4} 70v3`, '#06353f', 1.500))}${E(78, 71, 1.600, 1.600, u('gb'))}</g>`,
+    frog: c => P('M14 100q-2-20 36-20t36 20z', u('tr')) + E(29, 30, 15, 15, u('Af')) + E(71, 30, 15, 15, u('Af')) + body('M13 60c0-21 15-31 37-31s37 10 37 31-15 29-37 29-37-8-37-29z', u('Af'), .4) + E(33, 41, 11, 3.500, '#fff', 'opacity=".35" transform="rotate(-14 33 41)"') + [[22, 48], [27, 44], [78, 47], [73, 43], [80, 53]].map(([x, y]) => E(x, y, 2, 1.500, '#1f6a24', 'opacity=".55"')).join('') + ey(29, 31, 10, '#d8a010', '#fffbe0', 1.500) + ey(71, 31, 10, '#d8a010', '#fffbe0', -1.500) + E(46, 52, 1.300, 1.700, '#1f5a24') + E(54, 52, 1.300, 1.700, '#1f5a24')
+      + `<g class="pulse">${P('M27 72q23 22 46 0-9 16-23 16T27 72z', '#e6fab8')}</g>` + P('M23 62q27 17 54 0-4 13-27 13T23 62z', '#4a0a1e') + E(50, 71.500, 11, 3, '#ff7a94') + L('M22 61q28 18 56 0', '#1f5a24', 2.600) + cheek(22, 57) + cheek(78, 57) + L('M28 87q22 10 44 0', u('g'), 3, 'stroke-dasharray="4 2.500"') + E(50, 94, 8, 8, '#7a4a00') + E(50, 93.500, 7.500, 7.500, u('gb')) + `<text x="50" y="97.200" text-anchor="middle" font-size="10" font-weight="900" fill="#7a4a00" font-family="Montserrat,sans-serif">₴</text>`,
+    salo: c => [-1, 1].map(s => `<g transform="translate(50 0) scale(${s} 1)">${P('M30 60Q48 62 50 48 52 36 43 35q-6 0-6 7 4 1 3 6-1 4-10 3z', u('Ak'))}${E(42, 48, 6, 7, u('Ak'))}${L('M39 44q4-2 6 2', '#fff', 1.500, 'opacity=".6"')}${ball(42, 35, 4.500, u('Ak'))}</g>`).join('') + `<g class="bob">${body('M19 27q0-10 11-10h41q11 0 11 10v51q0 10-11 10H30q-11 0-11-10z', u('sn'), .3)}${P('M19 58q16-7 32-3t31 2v21q0 10-11 10H30q-11 0-11-10z', u('Ak'))}${P('M19 69q16-6 31-1t32 0v5q-16 4-32-1t-31 2zM19 81q14-4 28 0t34 0q-2 7-10 7H30q-9 0-11-7z', '#fff4ea', 'opacity=".9"')}${P('M19 27q0-10 11-10h41q11 0 11 10v5H19z', u('w'))}${rep(12, i => E(24 + i * 4.800, 22 + (i % 3) * 3, .9, .7, i % 2 ? '#4e2810' : '#f0c890'))}${L('M24 36v18', '#fff', 3)}${ey(38, 45, 7.500, '#4a6fd0', '#fff', 1)}${ey(63, 45, 7.500, '#4a6fd0', '#fff', -1)}${brow('M29 34q8 0 14 4')}${brow('M72 34q-8 0-14 4')}${cheek(29, 56)}${cheek(72, 56)}${grin(50.500, 57, 10, 9)}${P('M78 24q-6 8-4 16 7-4 8-10z', u('lf'), 'opacity=".95"')}</g>`,
+    robot: c => L('M50 20V9', u('sh'), 4) + `<g class="pulse">${E(50, 7, 9, 9, '#ff2a6d', 'opacity=".3"')}</g>` + ball(50, 7, 5, u('rb')) + P('M24 74h52l7 26H17z', u('Am')) + P('M24 74h52l1.500 5h-55z', '#46535f', 'opacity=".6"') + [-1, 1].map(s => `<g transform="translate(50 0) scale(${s} 1)">${B(31, 36, 9, 17, 3, u('s'))}${L('M34 40h4M34 44.500h4M34 49h4', '#46535f', 1.200)}</g>`).join('') + B(17, 19, 66, 53, 15, u('Am')) + B(17, 19, 66, 53, 15, u('lo'), 'opacity=".45"') + L('M28 22.500h40', '#fff', 2.400, 'opacity=".85"') + [[23, 26], [77, 26], [23, 65], [77, 65]].map(([x, y]) => E(x, y, 1.700, 1.700, '#46535f') + E(x - .5, y - .5, .6, .6, '#fff')).join('')
+      + B(24, 27, 52, 29, 10, '#46535f') + B(25.500, 28.500, 49, 26, 9, '#0a0616') + B(25.500, 28.500, 49, 26, 9, u('v1'), 'opacity=".35"') + `<g class="blink">${B(32, 34, 11, 14, 4, '#0b7f98')}${B(57, 34, 11, 14, 4, '#0b7f98')}${B(33.500, 35.500, 8, 11, 3, '#6ff5ff')}${B(58.500, 35.500, 8, 11, 3, '#6ff5ff')}${B(35, 37, 3, 3, 1, '#fff')}${B(60, 37, 3, 3, 1, '#fff')}</g>` + L('M44 49q6 4 12 0', '#6ff5ff', 2) + P('M29 30h16l-8 23q-9-1-9-9V37q0-5 1-7z', '#fff', 'opacity=".1"') + B(35, 59.500, 30, 6, 2, '#2c3640') + rep(6, i => B(37 + i * 4.600, 61, 2.600, 3, .6, i % 2 ? '#ffd23a' : '#6ff5ff')) + B(35, 78, 30, 4, 2, '#17102a') + P('M38 80h24v20H38z', '#fffdf6') + L('M42 86h16M42 90h12M42 94h15', '#8a98a8', 1.500) + `<text x="57" y="98.600" text-anchor="middle" font-size="5" font-weight="900" fill="#c4142e" font-family="Montserrat,sans-serif">₴</text>`,
+    cactus: c => E(50, 98, 24, 3, '#000', 'opacity=".25"') + P('M26 83h48l-6 17H32z', u('pot')) + L('M33 58h-9q-10 0-10-15M67 51h9q10 0 10-15', '#1c5a2c', 13) + L('M33 58h-9q-10 0-10-15M67 51h9q10 0 10-15', '#4fae4f', 10) + L('M31 56h-7q-8 0-8-13M69 49h7q8 0 8-13', '#a8e68a', 2, 'opacity=".7"') + body('M31 80V36c0-15 8-23 19-23s19 8 19 23v44z', u('lfh'), .35) + L('M40 18q-3 8-3 62M50 14v66M60 18q3 8 3 62', '#17512a', 1.400, 'opacity=".55"') + [[35, 30], [44, 22], [56, 22], [65, 30], [36, 58], [44, 68], [56, 68], [64, 58], [50, 72], [14, 50], [22, 58], [86, 43], [78, 51]].map(([x, y]) => L(`M${x - 1.800} ${y - 1.800}l3.600 3.600M${x + 1.800} ${y - 1.800}l-3.600 3.600`, '#f2ffd0', 1)).join('')
+      + P('M22 75h56v10H22z', u('pot')) + L('M24 77h52', '#ffd0a8', 1.500, 'opacity=".7"') + rep(8, i => P(`M${25.500 + i * 6.200} 82l2.700-3 2.700 3`, 'none', 'stroke="#fff0d0" stroke-width="1.300"')) + ey(41.500, 42, 7, '#7a4a1a', '#fff', .8) + ey(59.500, 42, 7, '#7a4a1a', '#fff', -.8) + E(41.500, 42, 8.500, 8.500, 'none', 'stroke="#7a4a00" stroke-width="3"') + E(59.500, 42, 8.500, 8.500, 'none', 'stroke="#7a4a00" stroke-width="3"') + E(41.500, 41.700, 8.500, 8.500, 'none', `stroke="${u('g')}" stroke-width="2"`) + E(59.500, 41.700, 8.500, 8.500, 'none', `stroke="${u('g')}" stroke-width="2"`) + L('M49.500 41q1-1 2 0', u('g'), 2) + brow('M36 31q5-2 9 0', '#17512a', 2.600) + brow('M65 31q-5-2-9 0', '#17512a', 2.600) + grin(50.500, 56, 6, 6)
+      + wig('50px 16px', rep(6, i => `<g transform="rotate(${i * 60} 50 11)">${E(50, 5, 3.600, 5.500, u('pk'))}</g>`) + E(50, 11, 3.200, 3.200, u('gb'))),
+    snowman: c => E(50, 98, 30, 3, '#000', 'opacity=".2"') + body('M21 90q0-18 29-18t29 18q-8 10-29 10T21 90z', u('Ah'), .3) + E(50, 48, 31, 31, u('Ah')) + E(50, 48, 31, 31, u('lo'), 'opacity=".28"') + E(38, 28, 11, 5, '#fff', 'opacity=".95" transform="rotate(-28 38 28)"') + [[27, 60], [70, 66], [73, 40], [58, 24], [32, 70]].map(([x, y]) => E(x, y, 1.300, 1.300, '#fff')).join('') + ey(39, 45, 7, '#1f6fc0', '#fff', .8) + ey(61, 45, 7, '#1f6fc0', '#fff', -.8) + E(39, 45, 7, 7.400, 'none', 'stroke="#9fbcd8" stroke-width=".8"') + E(61, 45, 7, 7.400, 'none', 'stroke="#9fbcd8" stroke-width=".8"') + brow('M28 34q8 0 14 4') + brow('M72 34q-8 0-14 4') + cheek(30, 58) + cheek(70, 58)
+      + P('M48 51q14-1 28 6-15 6-28 4-4-5 0-10z', u('or')) + L('M55 52.500l-1 5M61 53.500l-1 4M67 55l-1 3', '#8a2a06', 1, 'opacity=".7"') + [[35, 63], [41, 67], [48, 69], [55, 68]].map(([x, y]) => ball(x, y, 2.400, '#17102a')).join('') + P('M24 73q26 13 52 0l3 9q-29 15-58 0z', u('r')) + L('M25 76q25 12 50 0', '#ff9aa8', 1.300, 'opacity=".6"') + rep(6, i => L(`M${29 + i * 8.500} ${f1(77 + 5 * (1 - ((i - 2.500) / 2.500) ** 2))}l-1 6`, '#ffe0a0', 2)) + wig('66px 82px', P('M62 81l11 17-11 2-7-17z', u('r')) + L('M62 99l1 1M66 98.500l1 1.500M70 98l1 2', '#ffe0a0', 1.600)),
+    moon: c => E(38, 50, 40, 46, u('gl'), 'opacity=".6"') + body('M66 7C35 3 11 26 13 54c2 27 27 43 53 37-19-6-29-20-29-41S47 16 66 7z', u('An2'), .3) + L('M55 9Q24 14 20 46', '#fffbe0', 2.600, 'opacity=".7"') + [[25, 68, 4.500], [33, 26, 3.500], [40, 82, 3.200], [18, 58, 2.300], [47, 14, 2.200]].map(([x, y, r]) => E(x, y, r, r * .85, '#b98a22', 'opacity=".65"') + E(x + .6, y + .7, r * .8, r * .62, '#f0cc62')).join('') + ey(29, 48, 7, '#5a3ab0', '#fff', 1) + brow('M19 37q8-1 15 3', '#5a3a08', 3.600) + P('M36 52q6 2 5 6t-6 2z', '#e8bd4a') + P('M26 64q6 4 13 1-2 8-8 7-4-1-5-8z', '#4a0a1e') + E(32, 70, 3, 1.500, '#ff7a94') + cheek(22, 60, 4)
+      + wig('66px 10px', L('M65 8l15 20', '#5c6975', 1.600) + L('M65 8l15 20', '#eef3f7', .7) + `<g class="pulse">${E(80, 41, 17, 17, u('gl'))}</g>` + P('M80 27l3.700 9.200 9.800.8-7.500 6.400 2.400 9.600-8.400-5.200-8.400 5.200 2.400-9.600-7.500-6.400 9.800-.8z', u('gb')) + ey(77, 41, 2.400, '#17102a') + ey(83.500, 41, 2.400, '#17102a') + L('M78 46q2 1.500 4 0', '#7a4a00', 1.200)),
+    dragon: c => P('M27 100c-4-17 7-27 23-27s27 10 23 27z', u('Az')) + P('M41 80h18l3 20H38z', '#d9f7c8') + L('M40 86h20M39 92h22M38 98h24', '#8fc88a', 1.400) + [-1, 1].map(s => `<g transform="translate(50 0) scale(${s} 1)">${P('M25 35L38 5Q28 9 15 20z', u('g'))}${L('M20 21l9 6M26 15l7 5M32 10l3 4', '#8a5510', 1.200, 'opacity=".7"')}${P('M29 44q13-6 18-1-4 11-16 13z', u('tr'))}${L('M32 49l11-4M32 52l9-1', '#8fe3a8', 1)}</g>`).join('') + P('M39 20l3-12 6 7 3-10 5 10 6-6 1 12z', u('ov')) + body('M19 46c0-19 13-29 31-29s31 10 31 29c0 10-4 14-6 21-3 12-12 19-25 19s-22-7-25-19c-2-7-6-11-6-21z', u('Az'), .45) + E(37, 26, 10, 4, '#fff', 'opacity=".35" transform="rotate(-20 37 26)"') + [[30, 54], [26, 48], [33, 60], [70, 54], [74, 48], [50, 27], [46, 31], [54, 31]].map(([x, y]) => L(`M${x - 2.500} ${y}q2.500 3 5 0`, '#126338', 1.300, 'opacity=".7"')).join('')
+      + ey(37, 43, 8.500, '#ff8a1f', '#fffbe0', 1) + ey(63, 43, 8.500, '#ff8a1f', '#fffbe0', -1) + brow('M26 31q9 0 16 5') + brow('M74 31q-9 0-16 5') + body('M29 64c0-8 8-11 21-11s21 3 21 11c0 10-8 17-21 17s-21-7-21-17z', '#b6f0c4', .3) + E(42.500, 60, 2.600, 3, '#17512a') + E(57.500, 60, 2.600, 3, '#17512a') + L('M36 70q14 5 28 0', D, 2.600) + P('M39 71l2 4.500 3-3.500zM61 71l-2 4.500-3-3.500z', '#fff') + cheek(29, 57, 4) + L('M57 71q12 3 25 1', '#2c7a2c', 6) + L('M57 71q12 3 25 1', '#8fdc5a', 3.600) + L('M62 71l1 2M68 72l0 2M74 72l0 2', '#2c7a2c', 1) + `<g class="pulse">${P('M80 74c-1-7 5-8 5-16 5 3 5 7 5 9 2-1 2-3 2-5 6 8 2 17-6 17-4 0-6-2-6-5z', u('fl'))}</g>`
+  };
+  Object.keys(A).forEach(k => { AVATARS[k][1] = A[k]; });
+}
 /* ============================================================
    НОВІ ТЕМИ ТА ЗАПИТАННЯ
    Короткий запис: [питання, [правильна, хибна, хибна, хибна], коментар]
@@ -3600,6 +3679,13 @@ prep(...keys) { keys.forEach(k => Voice.preload(api.peek(k, 1), true)); },
    вирішує все випадкове й дописує рішення в журнал. Решта телефонів
    грають той самий сценарій за цим журналом, тому очки всюди однакові.
    Хто випав, отримує журнал ще раз і наздоганяє гру.
+
+   Щоб усі йшли в ногу, телефони звіряють годинники з власником
+   (tp/tq), а кожен запис журналу має час «a», коли його відкрити.
+   sync() — точка збору: хто дійшов першим, чекає на решту.
+   ============================================================ */
+/* Незакінчена гра лежить у localStorage (chort.last), а її адреса — ще й
+   в акаунті (chort.live): з меню можна повернутись, навіть закривши сторінку.
    ============================================================ */
 const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 
@@ -3631,7 +3717,7 @@ function Mqtt(url, topic, onMsg, onDrop) {
 }
 
 const Net = (() => {
-  const TOPIC = 'chort-yoho-zna/v14/', FRESH = 9000, GONE = 45000, uid = () => Math.random().toString(36).slice(2, 10);
+  const TOPIC = 'chort-yoho-zna/v15/', FRESH = 9000, GONE = 45000, uid = () => Math.random().toString(36).slice(2, 10);
   const S = { on: false }; let mq = null, timers = [], tries = 0, waiters = new Map(), pend = null, lock = null, ses = 0;
   const ui = {}; // onRoom, onStart, onLobby, onKick, onInput, onState — ставить game.js
   const str = (v, n) => String(v ?? '').slice(0, n), okPlayer = p => p && typeof p === 'object' ? { pid: str(p.pid, 20), name: str(p.name, 20).trim() || 'Безіменний', av: okAv(p.av) || 'imp', color: COLORS.includes(p.color) ? p.color : COLORS[0], human: !!p.human, h: okHouse(str(p.h, 12)), skill: clamp(+p.skill || .5, 0, 1), t: p.t === 0 || p.t === 1 ? p.t : null } : null;
@@ -3640,21 +3726,26 @@ const Net = (() => {
   function balance() { const n = S.cfg.tm; if (!S.host || !n) return; while (S.ps.length > n * 2) { const i = S.ps.map(p => p.human).lastIndexOf(false); if (i < 0) break; S.ps.splice(i, 1); } const c = [0, 0]; S.ps.forEach(p => { if (p.t == null || c[p.t] >= n) p.t = c[0] <= c[1] && c[0] < n ? 0 : 1; c[p.t]++; }); }
   /* перейти в іншу команду: на вільне місце, замість бота або (власник) помінявши когось місцями */
   function side(p, any) { if (!p || !S.cfg.tm) return false; const T = S.ps.filter(x => x.t === 1 - p.t); if (T.length >= S.cfg.tm) { const o = T.find(x => !x.human) || (any && T[T.length - 1]); if (!o) return false; o.t = p.t; } p.t = 1 - p.t; changed(); return true; }
-  const save = () => { if (!S.on) return; try { sessionStorage.setItem('chort.net', JSON.stringify({ code: S.code, host: S.host, hostPid: S.hostPid, pid: S.pid, gid: S.gid, st: S.st, log: S.log, ps: S.ps, cfg: S.cfg, me: S.me, at: Date.now() })); } catch (e) { /* ок */ } };
-  const send = o => mq && mq.send({ ...o, f: S.pid });
+  const save = () => { if (!S.on || S.recover) return; const d = { code: S.code, host: S.host, hostPid: S.hostPid, pid: S.pid, gid: S.gid, st: S.st, log: S.log, ps: S.ps, cfg: S.cfg, me: S.me, help: S.help, at: Date.now() }; try { sessionStorage.setItem('chort.net', JSON.stringify(d)); } catch (e) { /* ок */ } if (S.st === 'game' && S.started && !S.fin) store.set('last', d); };
+  const send = o => mq && mq.send({ ...o, f: S.pid, u: S.u });
+  /* ---------- спільний годинник: беремо замір із найшвидшою відповіддю ---------- */
+  let clk = [], clkOf = 0; const best = () => clk.reduce((a, x) => !a || x.r < a.r ? x : a, null), timed = () => S.host || clk.length > 0, now = () => Date.now() + (S.host || !clk.length ? 0 : best().o);
+  const tick = () => { if (S.on && !S.host) send({ t: 'tp', a: Date.now() }); };
+  /* запас, щоб запис устиг долетіти до найповільнішого телефону */
+  const lead = () => { const l = S.ps.filter(p => p.human && p.pid !== S.pid && present(p.pid)).map(p => S.lat[p.pid] || 300); return l.length ? clamp(Math.max(...l) / 2 + 120, 180, 900) : 0; };
   const state = t => ui.onState && ui.onState(t);
-  const beat = () => { if (!S.on) return; if (S.host) send({ t: 'hb', gid: S.gid, n: S.log.length, st: S.st, ps: S.ps, cfg: S.cfg }); else if (S.joined) send({ t: 'pb', gid: S.gid }); else send({ t: 'hello', me: S.me }); };
+  const beat = () => { if (!S.on) return; if (S.recover) return need(); tick(); if (S.host) send({ t: 'hb', gid: S.gid, n: S.log.length, st: S.st, ps: S.ps, cfg: S.cfg }); else if (S.joined) send({ t: 'pb', gid: S.gid, r: clk.length ? best().r : 0 }); else send({ t: 'hello', me: S.me }); };
   const present = pid => pid === S.pid || Date.now() - (S.seen[pid] || 0) < FRESH;
 
   async function connect() { // S.code[0] — номер брокера
     const my = ses; mq = Mqtt(BROKERS[S.code[0] - 1], TOPIC + S.code, m => my === ses && got(m), () => { if (my !== ses || !S.on) return; state('Зв’язок обірвався. Відновлюю…'); setTimeout(() => my === ses && again(), Math.min(6000, 400 * 2 ** tries++)); });
     await mq.ready;
   }
-  function again() { if (!S.on || (mq && !mq.dead)) return; const my = ses; connect().then(() => { if (my !== ses) return; tries = 0; state(''); beat(); if (pend) send(pend); if (!S.host && S.st === 'game') need(); }).catch(() => {}); }
+  function again() { if (!S.on || (mq && !mq.dead)) return; const my = ses; connect().then(() => { if (my !== ses) return; tries = 0; state(''); beat(); [300, 700, 1200].forEach(t => setTimeout(tick, t)); if (pend) send(pend); if (!S.host && S.st === 'game') need(); }).catch(() => {}); }
   const need = () => send({ t: 'need', gid: S.gid, from: have() });
   const have = () => { let i = 0; while (S.log[i]) i++; return i; };
   function begin() {
-    S.on = true; tries = 0; timers.push(setInterval(beat, 2500), setInterval(() => {
+    S.on = true; tries = 0; [300, 700, 1200].forEach(t => setTimeout(tick, t)); timers.push(setInterval(beat, 2500), setInterval(() => {
       if (pend) send(pend); // хід повторюємо, доки власник його не врахує
       if (S.host) { if (S.st === 'lobby') { const n = S.ps.length; S.ps = S.ps.filter(p => !p.human || p.pid === S.pid || Date.now() - (S.seen[p.pid] || 0) < GONE); if (n !== S.ps.length) changed(); } }
       else { const q = Date.now() - S.heard; S.quiet = q > 11000; if (q > 22000 && Date.now() - (S.redo || 0) > 20000 && mq && mq.up) { S.redo = Date.now(); mq.drop(); } // з'єднання ніби є, а тиша: перепідключаємось
@@ -3665,10 +3756,15 @@ const Net = (() => {
   const changed = () => { if (S.st === 'lobby') balance(); save(); beat(); ui.onRoom && ui.onRoom(); };
 
   function got(m) {
-    if (m.f === S.pid || typeof m.f !== 'string' || !S.on) return; S.seen[m.f] = Date.now();
+    if (typeof m.f !== 'string' || !S.on) return;
+    if (m.f === S.pid) { if (!m.u || m.u === S.u) return; if (m.u > S.u) { leave(true, true); ui.onYield && ui.onYield(); } else if (m.t !== 'own') send({ t: 'own' }); return; } // та сама людина відкрила гру ще десь: грає новіша вкладка
+    S.seen[m.f] = Date.now(); if (m.t === 'bye') S.seen[m.f] = 0;
     if (m.t === 're') { ui.onReact && ui.onReact(m.f, m.e | 0); return; }
     if (m.t === 'dr') { ui.onDraw && ui.onDraw(m.f, m); return; } if (m.t === 'pk') { if (S.host && ui.onSulk) ui.onSulk(m.v | 0); return; }
+    if (m.t === 'need' && !S.host && m.f === S.hostPid && m.gid === S.gid) return give(m.from); // власник повернувся з іншого телефона, без журналу
     if (S.host) {
+      if (S.recover) { if (m.t === 'log' && m.gid === S.gid) { S.moved = Date.now(); fill(m); } return; }
+      if (m.t === 'tp') return send({ t: 'tq', to: m.f, a: m.a, b: Date.now() }); if (m.t === 'pb' && +m.r > 0) S.lat[m.f] = Math.min(+m.r, 4000);
       if (m.t === 'hello') {
         const p = okPlayer({ ...m.me, pid: m.f, human: true }); if (!p) return; const old = S.ps.find(x => x.pid === m.f); if (old) return beat();
         const lost = S.ps.find(x => x.human && x.name === p.name && !present(x.pid)); if (lost) return send({ t: 'use', to: m.f, pid: lost.pid }); // повернувся з новою вкладкою
@@ -3677,57 +3773,76 @@ const Net = (() => {
       } else if (m.t === 'bye' && S.st === 'lobby') { S.ps = S.ps.filter(p => p.pid !== m.f); changed(); } else if (m.t === 'bye') S.seen[m.f] = 0;
       else if (m.t === 'me' && S.st === 'lobby') { const p = okPlayer({ ...m.me, pid: m.f, human: true }), i = S.ps.findIndex(x => x.pid === m.f); if (i > 0 && p) { p.t = S.ps[i].t; S.ps[i] = p; changed(); } }
       else if (m.t === 'side' && S.st === 'lobby') side(S.ps.find(p => p.pid === m.f));
-      else if (m.t === 'need' && m.gid === S.gid) { for (let i = Math.max(0, m.from | 0); i < S.log.length; i += 12) send({ t: 'log', gid: S.gid, from: i, items: S.log.slice(i, i + 12) }); }
+      else if (m.t === 'need' && m.gid === S.gid) give(m.from);
       else if (m.t === 'in' && m.gid === S.gid && S.ps.some(p => p.pid === m.f)) input(m.f, m.k | 0, m.v);
       else if (m.t === 'knock') beat();
       return;
     }
-    if (m.t === 'in' && m.gid === S.gid) { (S.box[m.k | 0] ||= {})[m.f] ??= {}; ui.onInput && ui.onInput(m.f, m.k | 0); return; }
-    if (S.hostPid && m.f !== S.hostPid) return; if (!['hb', 'log', 'use', 'busy', 'full', 'kick', 'close'].includes(m.t)) return; if (m.to && m.to !== S.pid) return;
+    if (m.t === 'in' && m.gid === S.gid) { S.far = Math.max(S.far, m.k | 0); (S.box[m.k | 0] ||= {})[m.f] ??= {}; ui.onInput && ui.onInput(m.f, m.k | 0); return; }
+    if (S.hostPid && m.f !== S.hostPid) return; if (!['hb', 'log', 'use', 'busy', 'full', 'kick', 'close', 'tq', 'at'].includes(m.t)) return; if (m.to && m.to !== S.pid) return;
     if (!S.hostPid) S.hostPid = m.f; S.heard = Date.now(); if (S.quiet) { S.quiet = false; state(''); }
+    if (m.t === 'tq') { const t = Date.now(), r = t - +m.a; if (!(r >= 0 && r < 8000) || !+m.b) return; if (clkOf !== m.u) { clk = []; clkOf = m.u; } clk.push({ r, o: +m.b + r / 2 - t }); if (clk.length > 10) clk.shift(); return; }
+    if (m.t === 'at') { if (m.gid === S.gid) S.far = Math.max(S.far, m.k | 0); return; }
     if (m.t === 'hb') {
       const ps = (Array.isArray(m.ps) ? m.ps : []).slice(0, 8).map(okPlayer).filter(Boolean), mine = ps.find(p => p.pid === S.pid); S.ps = ps; S.cfg = okCfg(m.cfg);
       if (mine) { if (!S.joined) { S.joined = true; state(''); Snd.lock(); } S.me = { name: mine.name, av: mine.av, color: mine.color, h: mine.h }; } else { S.joined = false; if (m.st === 'lobby') beat(); }
-      if (m.st === 'lobby') { const was = S.st; S.st = 'lobby'; S.gid = m.gid; S.log = []; if (was === 'game') { reset(); ui.onLobby(); } else ui.onRoom && ui.onRoom(); save(); }
-      else if (mine) { if (S.gid !== m.gid || S.st !== 'game') { S.gid = m.gid; S.st = 'game'; S.log = []; S.started = false; reset(); } if ((m.n | 0) > have()) need(); }
+      if (m.st === 'lobby') { const was = S.st; S.st = 'lobby'; S.gid = m.gid; S.log = []; S.fin = false; if (was === 'game') { reset(); ui.onLobby(); } else ui.onRoom && ui.onRoom(); save(); }
+      else if (mine) { if (S.gid !== m.gid || S.st !== 'game') { S.gid = m.gid; S.st = 'game'; S.log = []; S.started = S.fin = false; S.help = null; reset(); } if ((m.n | 0) > have()) need(); }
       else ui.onRoom && ui.onRoom();
-    } else if (m.t === 'log' && m.gid === S.gid && Array.isArray(m.items)) { m.items.forEach((x, i) => { const k = (m.from | 0) + i; if (k < 500 && x && !S.log[k]) S.log[k] = { v: x.v }; }); flush(); save(); }
+    } else if (m.t === 'log' && m.gid === S.gid && Array.isArray(m.items)) { fill(m); flush(); save(); }
     else if (m.t === 'use') { S.pid = str(m.pid, 20); S.joined = false; save(); beat(); } else if (m.t === 'busy') { S.note = 'Гра вже йде. Щойно закінчиться, тебе впустять.'; ui.onRoom && ui.onRoom(); } else if (m.t === 'full') { S.note = `Кімната повна: вже ${clamp(m.n | 0, 2, 8)} гравців.`; ui.onRoom && ui.onRoom(); }
     else if (m.t === 'kick' || m.t === 'close') { leave(true); ui.onKick(m.t === 'kick' ? 'Власник кімнати попросив тебе вийти.' : 'Власник закрив кімнату.'); }
   }
   /* ---------- журнал рішень ---------- */
-  const reset = () => { S.i = 1; S.box = {}; pend = null; waiters = new Map(); };
+  const give = from => { for (let i = Math.max(0, from | 0); i < S.log.length; i += 12) send({ t: 'log', gid: S.gid, from: i, items: S.log.slice(i, i + 12) }); };
+  const fill = m => (Array.isArray(m.items) ? m.items : []).forEach((x, i) => { const k = (m.from | 0) + i; if (k >= 0 && k < 900 && x && !S.log[k]) S.log[k] = { v: x.v, a: +x.a || 0 }; });
+  const reset = () => { S.i = 1; S.box = {}; S.far = S.debt = S.last = 0; S.slow = {}; S.cur = -1; pend = null; waiters = new Map(); };
   function flush() { if (!S.started && S.log[0] && S.st === 'game') { S.started = true; reset(); return ui.onStart(S.log[0].v); } for (const [i, w] of [...waiters]) if (S.log[i]) { waiters.delete(i); w(S.log[i].v); } }
-  function push(i, v) { S.log[i] = { v }; send({ t: 'log', gid: S.gid, from: i, items: [{ v }] }); save(); return v; }
-  function input(pid, k, v) { const b = S.box[k] ||= {}, o = b[pid]; if (o && JSON.stringify(o.v) === JSON.stringify(v)) return; b[pid] = { v }; S.moved = Date.now(); ui.onInput && ui.onInput(pid, k); }
+  function push(i, v, ms = 0) { const x = S.log[i] = { v, a: ms ? now() + ms : 0 }; send({ t: 'log', gid: S.gid, from: i, items: [x] }); save(); return v; }
+  /* відкрити запис рівно тоді, коли його відкривають усі; спізнився — запам’ятати, скільки наздоганяти */
+  async function hold(x, tk) { S.last = x.a || 0; S.debt = 0; if (x.a && timed()) { const d = x.a - now(); if (d > 0 && d < 3000) await new Promise(r => setTimeout(r, d)); else if (d < -200) S.debt = Math.min(-d, 8000); } return tk === G.tk ? x.v : new Promise(() => {}); }
+  function input(pid, k, v) { if (pid !== S.pid) S.far = Math.max(S.far, k); const b = S.box[k] ||= {}, o = b[pid]; if (o && JSON.stringify(o.v) === JSON.stringify(v)) return; b[pid] = { v }; S.moved = Date.now(); ui.onInput && ui.onInput(pid, k); }
   const result = i => S.log[i] ? Promise.resolve(S.log[i].v) : new Promise(r => waiters.set(i, r));
   async function decide(fn) { const i = S.i++; if (S.log[i]) return S.log[i].v; if (!S.host) return result(i); const tk = G.tk, v = await fn(); return tk === G.tk ? push(i, v) : new Promise(() => {}); }
   /* Зібрати ходи всіх живих гравців. local — мій хід, finish — рішення власника */
   /* змінити свій хід, доки власник не підбив підсумок */
   function put(i, v) { if (S.log[i]) return; if (S.host) input(S.pid, i, v); else { pend = { t: 'in', gid: S.gid, k: i, v }; send(pend); (S.box[i] ||= {})[S.pid] = {}; ui.onInput && ui.onInput(S.pid, i); } }
-  async function gather(local, ms, finish, quorum = 0, settle = 0) { // quorum — скільки голосів досить, settle — пауза, щоб передумати
-    const i = S.i++, tk = G.tk; S.cur = i; local.then(v => { if (tk !== G.tk || S.log[i]) return; v = v ?? null; if (S.host) input(S.pid, i, v); else { pend = { t: 'in', gid: S.gid, k: i, v }; send(pend); (S.box[i] ||= {})[S.pid] = {}; ui.onInput && ui.onInput(S.pid, i); } });
-    if (S.log[i]) return S.log[i].v; if (!S.host) { const v = await result(i); if (pend && pend.k <= i) pend = null; return v; }
-    const t0 = Date.now(), ids = S.ps.filter(p => p.human).map(p => p.pid); await new Promise(r => { const iv = setInterval(() => { if (tk !== G.tk) return clearInterval(iv); const b = S.box[i] || {}; const n = ids.filter(p => b[p]).length; if ((ids.every(p => b[p] || !present(p)) && Date.now() - (S.moved || 0) >= settle) || (quorum && n >= quorum) || Date.now() - t0 > ms) { clearInterval(iv); r(); } }, 200); });
-    const got = {}; for (const [p, x] of Object.entries(S.box[i] || {})) if (x.v != null) got[p] = x.v; return push(i, finish(got));
+  async function gather(local, ms, finish, quorum = 0, settle = 0, soft = false) { // quorum — скільки голосів досить, settle — пауза, щоб передумати
+    const i = S.i++, tk = G.tk, open = () => { if (S.cur === i) S.cur = -1; return hold(S.log[i], tk); }; if (!soft) S.cur = i; local.then(v => { if (tk !== G.tk || S.log[i]) return; v = v ?? null; if (S.host) input(S.pid, i, v); else { pend = { t: 'in', gid: S.gid, k: i, v }; send(pend); (S.box[i] ||= {})[S.pid] = {}; ui.onInput && ui.onInput(S.pid, i); } });
+    if (S.log[i]) return open(); if (!S.host) { await result(i); if (pend && pend.k <= i) pend = null; return open(); }
+    const t0 = Date.now(), ids = S.ps.filter(p => p.human).map(p => p.pid); await new Promise(r => { const iv = setInterval(() => { if (tk !== G.tk) return clearInterval(iv); const b = S.box[i] || {}; const n = ids.filter(p => b[p]).length; if ((ids.every(p => b[p] || !present(p) || (soft && S.slow[p] && Date.now() - t0 > 900)) && Date.now() - (S.moved || 0) >= settle) || (quorum && n >= quorum) || Date.now() - t0 > ms) { clearInterval(iv); r(); } }, 70); });
+    if (soft) ids.forEach(p => { S.slow[p] = !(S.box[i] || {})[p] && present(p); });
+    const got = {}; for (const [p, x] of Object.entries(S.box[i] || {})) if (x.v != null) got[p] = x.v; push(i, finish(got), lead()); return open();
   }
-  function leave(silent) { if (S.on && !silent) send({ t: S.host ? 'close' : 'bye' }); ses++; const m = mq; mq = null; if (m) setTimeout(() => m.close(), 250); timers.forEach(clearInterval); timers = []; reset(); S.on = false; S.note = ''; try { sessionStorage.removeItem('chort.net'); } catch (e) { /* ок */ } if (lock) { lock.release().catch(() => {}); lock = null; } state(''); }
-  const fresh = o => { ses++; Object.assign(S, { host: false, hostPid: null, pid: uid(), gid: null, st: 'lobby', log: [], ps: [], cfg: okCfg({}), me: null, seen: {}, joined: false, started: false, heard: Date.now(), quiet: false, note: '', i: 0, box: {} }, o); };
+  /* точка збору: усі, хто на зв’язку, рушають далі одночасно */
+  function sync(ms = 6000) { if (S.host) send({ t: 'at', gid: S.gid, k: S.i }); return gather(Promise.resolve(1), ms, () => 1, 0, 0, true); }
+  /* keep — вийшов посеред гри, але ще може повернутись */
+  function leave(silent, keep) { if (S.on && !keep) store.set('last', null); if (S.on && !silent) send({ t: S.host ? 'close' : 'bye' }); ses++; const m = mq; mq = null; if (m) setTimeout(() => m.close(), 250); timers.forEach(clearInterval); timers = []; reset(); S.on = S.recover = false; S.note = ''; try { sessionStorage.removeItem('chort.net'); } catch (e) { /* ок */ } if (lock) { lock.release().catch(() => {}); lock = null; } state(''); }
+  const fresh = o => { ses++; clk = []; clkOf = 0; Object.assign(S, { u: Date.now(), lat: {}, slow: {}, far: 0, debt: 0, last: 0, cur: -1, fin: false, recover: false, help: null, host: false, hostPid: null, pid: uid(), gid: null, st: 'lobby', log: [], ps: [], cfg: okCfg({}), me: null, seen: {}, joined: false, started: false, heard: Date.now(), quiet: false, note: '', i: 0, box: {} }, o); };
 
   document.addEventListener('visibilitychange', () => { if (document.hidden || !S.on) return; awake(); S.heard = Date.now(); if (mq && mq.up && mq.idle < 20000) { beat(); if (!S.host && S.st === 'game') need(); } else { const m = mq; ses++; mq = null; if (m) m.close(); again(); } });
   addEventListener('online', () => S.on && again());
   return {
     S, ui, decide, gather, put, react: e => send({ t: 're', e }), draw: o => send({ t: 'dr', ...o }), sulk: v => send({ t: 'pk', v }), leave, present, changed, okCfg, okPlayer,
-    get behind() { return S.on ? Math.max(0, have() - S.i) : 0; },
+    sync, now, get t0() { return S.last && timed() ? S.last : now(); },
+    get behind() { return S.on ? Math.max(0, have() - S.i) : 0; }, get far() { return S.on ? clamp(S.i / Math.max(1, have()), 0, 1) : 1; },
+    get awaited() { return S.on && S.far >= S.i; }, /* решта вже дійшла до наступної точки й чекає на мене */
+    hurry(ms) { const c = Math.min(S.debt || 0, ms * .65); if (c > 0) S.debt -= c; return ms - Math.max(0, c); },
+    helps(h) { S.help = { ...h }; save(); }, done() { S.fin = true; store.set('last', null); },
+    /* чи жива кімната: null — тиша, інакше { st, same } */
+    probe(r) { return new Promise(ok => { let m, over = false; const end = v => { if (over) return; over = true; if (m) setTimeout(() => m.close(), 50); ok(v); }, id = 'q' + uid(); m = Mqtt(BROKERS[r.code[0] - 1], TOPIC + r.code, x => { if (x.t === 'hb') end({ st: x.st, same: x.gid === r.gid }); else if (x.t === 'pb' && x.gid === r.gid && x.f !== r.pid) setTimeout(end, 1500, { st: 'game', same: true }); }, () => end(null)); m.ready.then(() => m.send({ t: 'knock', f: id })).catch(() => end(null)); setTimeout(end, 8000, null); }); },
     async create(me, cfg) { // пробуємо брокери по черзі, доки один не відповість
       for (let b = 0; b < BROKERS.length; b++) {
         for (let k = 0; k < 3; k++) { fresh({ host: true, code: String(b + 1) + String(Math.random() * 1e4 | 0).padStart(4, '0'), gid: uid(), cfg: okCfg(cfg) }); S.hostPid = S.pid; const my = ses; let busy = false; const test = got; mq = Mqtt(BROKERS[b], TOPIC + S.code, m => { if (my !== ses) return; if (S.on) test(m); else if (m.t === 'hb') busy = true; }, () => { if (my === ses && S.on) { state('Зв’язок обірвався. Відновлюю…'); setTimeout(() => my === ses && again(), Math.min(6000, 400 * 2 ** tries++)); } }); try { await mq.ready; } catch (e) { break; } if (my !== ses) return false; mq.send({ t: 'knock', f: S.pid }); await new Promise(r => setTimeout(r, 700)); if (my !== ses) return false; if (busy) { mq.close(); continue; } S.ps = [{ ...okPlayer({ ...me, human: true }), pid: S.pid }]; S.me = me; balance(); begin(); beat(); return true; }
       } throw new Error('no broker');
     },
     async join(code, me) { fresh({ code, me }); const my = ses; await connect(); if (my !== ses) return false; begin(); beat(); return true; },
-    resume() { let d = null; try { d = JSON.parse(sessionStorage.getItem('chort.net')); } catch (e) { d = null; } if (!d || !/^[1-3]\d{4}$/.test(d.code) || Date.now() - d.at > 36e5) return false; const { at, ...o } = d; fresh(o); S.log = (o.log || []).map(x => x || undefined); S.joined = !S.host && S.ps.some(p => p.pid === S.pid); S.ps.forEach(p => { S.seen[p.pid] = Date.now(); }); begin(); again(); if (S.st === 'game') flush(); return true; },
-    start(players, cfg) { S.st = 'game'; S.gid = uid(); S.log = []; reset(); S.started = true; push(0, { ps: players, cfg }); beat(); ui.onStart(S.log[0].v); },
-    toLobby() { S.st = 'lobby'; S.gid = uid(); S.log = []; reset(); S.ps = S.ps.filter(p => !p.human || p.pid === S.pid || Date.now() - (S.seen[p.pid] || 0) < GONE); balance(); save(); beat(); ui.onLobby(); },
+    resume(rec) { let d = rec || null; if (!d) try { d = JSON.parse(sessionStorage.getItem('chort.net')); } catch (e) { d = null; } if (!d || !/^[1-3]\d{4}$/.test(d.code) || Date.now() - d.at > (rec ? 108e5 : 36e5)) return false; const { at, ...o } = d; fresh(o); S.log = (o.log || []).map(x => x || undefined); S.joined = !S.host && S.ps.some(p => p.pid === S.pid); S.ps.forEach(p => { S.seen[p.pid] = Date.now(); }); if (S.host && S.st === 'game' && !S.log[0]) { // журналу тут немає: просимо в гравців
+        S.recover = true; const t0 = S.moved = Date.now(), my = ses, iv = setInterval(() => { if (my !== ses) return clearInterval(iv); const q = Date.now() - S.moved; if (S.log[0] && q > 1400) { clearInterval(iv); S.recover = false; flush(); beat(); } else if (Date.now() - t0 > 15000) { clearInterval(iv); leave(true); ui.onKick('Цієї гри вже немає: усі розійшлись.'); } else if (mq && mq.up && !S.log[0]) need(); }, 700);
+      }
+      begin(); again(); if (S.st === 'game') flush(); return true; },
+    start(players, cfg) { S.st = 'game'; S.gid = uid(); S.log = []; reset(); S.started = true; S.fin = false; S.help = null; push(0, { ps: players, cfg }); beat(); ui.onStart(S.log[0].v); },
+    toLobby() { S.st = 'lobby'; S.fin = false; S.gid = uid(); S.log = []; reset(); S.ps = S.ps.filter(p => !p.human || p.pid === S.pid || Date.now() - (S.seen[p.pid] || 0) < GONE); balance(); save(); beat(); ui.onLobby(); },
     side(p, any) { return S.host ? side(p, any) : (send({ t: 'side' }), true); }, get cap() { return cap(); },
     kick(pid) { S.ps = S.ps.filter(p => p.pid !== pid); if (S.seen[pid]) send({ t: 'kick', to: pid }); changed(); }, setMe(me) { S.me = me; if (S.host) { Object.assign(S.ps[0], me); changed(); } else send({ t: 'me', me }); }
   };
@@ -3745,9 +3860,11 @@ const KEYS = [['KeyQ', 'KeyW', 'KeyA', 'KeyS'], ['KeyR', 'KeyT', 'KeyF', 'KeyG']
 const cap = c => c === 'Semicolon' ? ';' : c.slice(3);
 const G = { tk: 0, players: [], cfg: null };
 /* Паузи прив'язані до поточної гри: вийшли в лобі — старі сценарії просто завмирають */
-const pace = () => { if (!G.online) return 1; const b = Net.behind; return b >= 3 ? .02 : b ? .4 : 1; }; // відстали від кімнати — наздоганяємо
+const pace = () => { if (!G.online) return 1; const b = Net.behind; return b >= 3 ? .02 : b ? .4 : Net.awaited ? .5 : Net.S.debt > 1200 ? .6 : 1; }; // відстали від кімнати — наздоганяємо
 sayRate = pace; seedOf = () => G.online ? Net.S.gid || '' : ''; sndQuiet = () => pace() < .1;
-const wait = ms => { const tk = G.tk; return new Promise(r => setTimeout(() => tk === G.tk && r(), ms * pace())); };
+const wait = ms => { const tk = G.tk; return new Promise(r => setTimeout(() => tk === G.tk && r(), G.online && !Net.behind && !Net.awaited ? Net.hurry(ms) : ms * pace())); };
+const sync = async () => { if (G.online) await Net.sync(); }; // онлайн: дочекатись решти й рушити разом
+const until = t => { const tk = G.tk; return new Promise(r => setTimeout(() => tk === G.tk && r(), clamp(t - Net.now(), 0, 5000))); }; // до спільної миті
 const decide = async fn => G.online ? Net.decide(fn) : fn(); // випадкове вирішує один телефон на кімнату
 const live = f => { const tk = G.tk; return (...a) => { if (tk === G.tk) return f(...a); }; };
 function show(html, cls = '') { screenEl.innerHTML = `<div class="in ${cls}">${html}</div>`; screenEl.scrollTop = 0; return screenEl.firstChild; }
@@ -3757,7 +3874,7 @@ const where = t => { $('#where').textContent = t; };
 /* «Далі»: на одному екрані тисне будь-хто, онлайн потрібно 3 голоси (або всі, якщо гравців менше) */
 const NEXT_VOTES = 3;
 async function next(el, label = 'Далі', cls = '') {
-  const need = G.online ? Math.min(NEXT_VOTES, humans().length) : 1, d = document.createElement('div'); d.className = 'nextv mt pin'; d.innerHTML = `<button class="btn go ${cls}">${label}</button>${need > 1 ? `<p><b class="nv">0</b> з ${need} голосів</p>` : ''}`; el.append(d); const b = d.firstChild;
+  await sync();   const need = G.online ? Math.min(NEXT_VOTES, humans().length) : 1, d = document.createElement('div'); d.className = 'nextv mt pin'; d.innerHTML = `<button class="btn go ${cls}">${label}</button>${need > 1 ? `<p><b class="nv">0</b> з ${need} голосів</p>` : ''}`; el.append(d); const b = d.firstChild;
   setTimeout(() => { if (b.isConnected) { b.focus({ preventScroll: true }); screenEl.scrollTo({ top: 1e5, behavior: REDUCED ? 'auto' : 'smooth' }); } }, 60);
   const press = new Promise(r => b.addEventListener('click', live(() => { Snd.click(); if (need > 1) { b.disabled = true; b.textContent = 'Чекаємо інших'; } r(1); }), { once: true }));
   if (G.online) { const g = Net.gather(press, 60000, () => 1, need); netTick(); await g; } else await press; d.remove();
@@ -3779,7 +3896,7 @@ function drawTimer(cv, k) {
   c.globalAlpha = 1;
 }
 function runTimer(box, sec, { onFrame, onSec, tense } = {}) {
-  const cv = $('canvas', box), out = $('output', box); let el = 0, lim = sec, prev = performance.now(), stopped = false, lastS = -1, res; const tk = G.tk; const p = new Promise(r => { res = r; });
+  const cv = $('canvas', box), out = $('output', box); const from = G.online ? G.from || 0 : 0, late = from ? (Net.now() - from) / 1000 : 0; G.from = 0; let el = late > .15 ? Math.min(late, sec) : 0, lim = sec, prev = performance.now(), stopped = false, lastS = -1, res; const tk = G.tk; const p = new Promise(r => { res = r; });
   const loop = t => { if (tk !== G.tk || stopped) return; el += clamp(t - prev, 0, G.online ? 1e9 : 110) / 1000; // онлайн час не зупиняється, навіть якщо вкладку сховали
     prev = t; const left = Math.max(0, lim - el), s = Math.ceil(left); drawTimer(cv, left / lim); if (s !== lastS) { lastS = s; out.textContent = s; if (s <= 5 && s > 0) Snd.tick(s); if (s === 5) { box.classList.add('hot'); if (tense) { Stage.set({ tens: 1 }); Snd.tempo(G.round === 'final' ? 170 : 158); } } onSec && onSec(s); } onFrame && onFrame(el); if (left <= 0) { stopped = true; return res(sec); } requestAnimationFrame(loop); };
   requestAnimationFrame(loop); return { p, el: () => el, add(s) { lim += s; box.classList.remove('hot'); if (tense) { Stage.set({ tens: 0 }); Snd.tempo(112); } }, stop() { if (!stopped) { stopped = true; res(el); } } };
@@ -3818,7 +3935,7 @@ const Lobby = (() => {
   const MODES = { net: ['Грати онлайн', 'Кожен за себе, 2 на 2 чи 3 на 3'], pass: ['На одному телефоні', 'Передаєте його по колу'], keys: ['На клавіатурі', 'До 4 гравців водночас'] };
   /* перший екран: тільки вибір, як грати */
   function home() {
-    const el = show(`${G3.ok ? '<div class="g3 logo3" data-g3="logo" role="img" aria-label="Чорт його зна"></div>' : logo()}<div class="plays">${Object.entries(MODES).map(([k, [t, d]]) => `<button class="play ${k}" data-mode="${k}">${ICON[k]}<span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>${Profile.badge()}`, 'homev');
+    const el = show(`${G3.ok ? '<div class="g3 logo3" data-g3="logo" role="img" aria-label="Чорт його зна"></div>' : logo()}<div id="live"></div><div class="plays">${Object.entries(MODES).map(([k, [t, d]]) => `<button class="play ${k}" data-mode="${k}">${ICON[k]}<span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>${Profile.badge()}`, 'homev'); setTimeout(() => Room.offer());
     el.onclick = e => { const b = e.target.closest('button'); if (!b) return; Snd.init(); Snd.click(); if (b.id === 'prof') return Profile.open(() => Lobby.open()); const m = b.dataset.mode; if (m === 'net') return Room.entry(); if (m) { L.mode = m; setup(); } };
   }
   /* другий екран: хто грає й за якими правилами */
@@ -3861,6 +3978,7 @@ async function startShow(L) {
   if (G.tm) [0, 1].forEach(t => Team.of(t).forEach((p, i) => { p.color = TEAMS[t].pal[i % 3]; }));
   G.me = G.online ? G.players.find(p => p.pid === Net.S.pid) : null; G.boss = G.online ? (G.players.find(p => p.pid === Net.S.hostPid) || G.players[0]).name : '';
   G.sulk = 0; G.gr = ''; G.bossWon = null; G.players.forEach(p => { p.help = { half: 1, freeze: 1, dbl: 1, bribe: 1 }; }); G.lastTwist = -1;
+  G.from = 0; if (G.online) { if (Net.S.help && G.me) G.me.help = { ...G.me.help, ...Net.S.help }; await sync(); }
   await intro(); const seq = await planShow(L.rounds);
   for (let i = 0; i < seq.length; i++) {
     const r = G.round = seq[i]; G.twist = null; if (i && r !== 'final' && (seq.length < 8 || i % 2)) await news(); await roundIntro(r, i);
@@ -3914,7 +4032,7 @@ function sharedInput(host, ps, cells, sec, { fx = () => [], tense, onSec, onIn, 
    ГОЛОСУВАННЯ ЗА ТЕМУ
    ============================================================ */
 async function vote() {
-  const fin = G.round === 'final', ids = await decide(() => { const seen = seenList(), pool = shuffle(byLv(TOPICS).filter(t => !G.used.includes(t.id))); const old = t => fin ? +seen.includes(t.id + 'F') : Math.floor(t.q.filter((_, i) => seen.includes(t.id + i)).length / t.q.length * 3); pool.sort((a, b) => old(a) - old(b)); /* спершу теми, яких ще не грали */ return shuffle(pool.slice(0, 4)).map(t => t.id); }), four = ids.map(id => TOPICS.find(t => t.id === id)), votes = [0, 0, 0, 0]; let win = -1; if (!fin) Snd.music('calm');
+  const fin = G.round === 'final', ids = await decide(() => { const seen = seenList(), pool = shuffle(byLv(TOPICS).filter(t => !G.used.includes(t.id))); const old = t => fin ? +seen.includes(t.id + 'F') : Math.floor(t.q.filter((_, i) => seen.includes(t.id + i)).length / t.q.length * 3); pool.sort((a, b) => old(a) - old(b)); /* спершу теми, яких ще не грали */ return shuffle(pool.slice(0, 4)).map(t => t.id); }); await sync(); const four = ids.map(id => TOPICS.find(t => t.id === id)), votes = [0, 0, 0, 0]; let win = -1; if (!fin) Snd.music('calm');
   const keys = G.cfg.mode === 'keys', hs = humans(), el = show(`<div class="head"><h2>${fin ? 'Тема суперпитання' : 'Обираємо тему'}</h2>${lvOf() ? lvTag(lvOf()) : ''}<div id="who"></div></div><div class="topics">${four.map((t, i) => `<button class="topic" style="--c:${t.color};--i:${i}" ${keys ? 'tabindex="-1"' : ''}>${lvOf() ? '' : `<i class="dfd ${LEVELS[t.lv][1]}" title="${LEVELS[t.lv][0]}"></i>${t.lv > 2 ? '<b class="dfx">×1,5</b>' : ''}`}${tic(t.icon)}<span><h3>${t.name}</h3><p>${t.sub}</p></span><span class="votes"></span></button>`).join('')}</div>`), grid = $('.topics', el), cards = $$('.topic', el), who = $('#who', el);
   four.forEach((_, i) => setTimeout(live(() => Snd.whoosh()), i * 130)); Host.line('vote', {}, fin ? 'hell' : 'sly'); Host.prep('tie'); Host.look(grid); await wait(900);
   const cast = (p, i) => { votes[i]++; const s = document.createElement('span'); s.innerHTML = av(p.av, p.color); const a = s.firstChild; cards[i].lastElementChild.append(a); a.animate([{ transform: 'scale(3) rotate(-50deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 330, easing: 'cubic-bezier(.3,1.6,.5,1)' }); Snd.pass(); };
@@ -3959,10 +4077,11 @@ const crewTick = (Q, el, t) => { for (const p of G.players) if (!p.human && Q.an
 const crewIn = () => G.players.map(p => `<div data-p="${p.id}" class="${p.human ? '' : 'in1'}" title="${esc(p.name)}">${av(p.av, p.color)}</div>`).join('');
 const netTick = () => { if (!G.online || !G.on) return; const b = Net.S.box[Net.S.cur] || {}, nv = $('.nv', screenEl); if (nv) nv.textContent = humans().filter(p => b[p.pid]).length; G.players.forEach(p => { if (p.human && b[p.pid]) $(`.crew [data-p="${p.id}"]`, screenEl)?.classList.add('in1'); }); };
 function countdown(el, sec, text) { let s = sec; const tk = G.tk, d = () => { el.innerHTML = `<span class="tag">${text} · ${s}</span>`; }; d(); const iv = setInterval(() => { if (tk !== G.tk || --s < 0 || !el.isConnected) return clearInterval(iv); d(); if (s < 6 && s) Snd.tick(s); }, 1000); return () => clearInterval(iv); }
-function askAll(mk, ms, finish, text) { const at = Net.S.i, local = mk().then(v => { if (!Net.S.log[at]) { show(`<div class="cap">${text}</div><div class="crew big">${crewIn()}</div>`); netTick(); } return v; }); return Net.gather(local, ms, finish); }
+async function askAll(mk, ms, finish, text) { await sync(); G.from = Net.t0; const at = Net.S.i, local = mk().then(v => { if (!Net.S.log[at]) { show(`<div class="cap">${text}</div><div class="crew big">${crewIn()}</div>`); netTick(); } return v; }); return Net.gather(local, ms, finish); }
 async function netTurn(Q, hs) {
   const me = G.me;
   if (Q.r === 'auction') { const b = await askAll(() => betSolo(Q, me), 26000, got => hs.map(p => clamp(+got[p.pid] || 0, 0, 50)), 'Ставку прийнято. Чекаємо на інших'); hs.forEach((p, i) => Q.bet.set(p.id, Math.round(stakeBase(p) * b[i] / 100))); }
+  await sync(); Q.t0 = Net.t0 + readTime(Q.q); // запитання з’являється в усіх водночас, і відлік спільний
   const local = askSolo(Q, me, false).then(() => { const a = Q.ans.get(me.id); return a ? [a.i, Math.round(a.t * 100) / 100, a.d ? 1 : 0, a.b ? 1 : 0] : null; });
   const res = await Net.gather(local, readTime(Q.q) + Q.sec * 1000 + 15000, got => hs.map(p => { const a = got[p.pid]; return Array.isArray(a) && Q.opts[a[0]] ? [a[0] | 0, clamp(+a[1] || 0, 0, Q.sec), a[2] ? 1 : 0, a[3] ? 1 : 0] : null; }));
   Q.halt = true; if (Q.stop) Q.stop(); await local; hs.forEach((p, i) => { Q.ans.delete(p.id); if (res[i]) Q.ans.set(p.id, { i: res[i][0], t: res[i][1], d: res[i][2], b: res[i][3] }); });
@@ -3972,7 +4091,7 @@ const readTime = q => clamp(q.q.length * 26, 1100, 2700);
 async function askSolo(Q, p, open) {
   const fx = Q.fx.get(p.id) || [], sm = p.streak >= 2 ? '×2' : p.streak === 1 ? '×1,5' : '';
   const el = show(`<div class="qw">${qHtml(Q, `${chip(p)}${sm ? `<span class="tag g">Серія: наступна ${sm}</span>` : ''}${Q.bet.get(p.id) ? `<span class="tag g">Ставка ${fmt(Q.bet.get(p.id))}</span>` : ''}`)}${timerHtml(Q.sec)}${qCard(Q)}<div class="ob"><div class="os"></div></div></div>${crewHtml(Q)}`), qw = $('.qw', el), os = $('.os', el), ob = $('.ob', el), tb = $('.timer', el);
-  drawTimer($('canvas', tb), 1); if (open) await uncurtain(); Snd.music(Q.r === 'final' ? 'hell' : 'think'); Snd.tempo(Q.r === 'final' ? 128 : 112); Host.look($('.qcard', el)); Host.line('q', {}, Q.r === 'final' ? 'hell' : 'sly', Q.q.q); if (G.online) netTick(); await wait(readTime(Q.q)); if (Q.halt) return;
+  drawTimer($('canvas', tb), 1); if (open) await uncurtain(); Snd.music(Q.r === 'final' ? 'hell' : 'think'); Snd.tempo(Q.r === 'final' ? 128 : 112); Host.look($('.qcard', el)); Host.line('q', {}, Q.r === 'final' ? 'hell' : 'sly', Q.q.q); if (G.online) netTick(); if (Q.t0) { await until(Q.t0); G.from = Q.t0; } else await wait(readTime(Q.q)); if (Q.halt) return;
   os.innerHTML = optHtml(Q); Snd.whoosh(); const btns = $$('.op', os); Host.look(os); let over = false, clean = [], dbl = 0, brb = 0;
   setTimeout(() => btns.forEach(b => b.classList.remove('pin')), 900);
   const picked = new Promise(res => btns.forEach(b => b.addEventListener('click', live(() => { if (!over && !b._skip) res(+b.dataset.i); })))); const kd = live(e => { const i = '1234'.indexOf(e.key); if (i > -1 && e.key && !over && !modal.classList.contains('on') && !$('.ink,.catb,.pies', ob)) btns.find(b => +b.dataset.i === i)?.click(); }); addEventListener('keydown', kd);
@@ -4125,6 +4244,7 @@ function medals() {
   left.forEach(p => out.set(p.id, ['Легенда Дивана', 'Було присутнє тіло. І це вже чимало.'])); return out;
 }
 async function finale() {
+  if (G.online) { Net.done(); Profile.live(null); }
   const rk = G.tm ? Team.rank() : rank(), W = G.tm ? Team.place() : -1; if (!G.tm) rk.forEach((p, i) => { p.place = i + 1; }); const gain = Profile.played(rk), M = medals(); Snd.music(null); where('Подіум'); Stage.set({ hell: 0, tens: 0, dark: .5 }); const MC = ['#ffd700', '#cfd8e3', '#e08a4a'], HT = ['min(25vh,250px)', 'min(19vh,200px)', 'min(15vh,160px)'], three = G.tm ? [0, 1] : [1, 0, 2].filter(i => rk[i]), tcol = i => { const t = i ? 1 - W : W; return `<div class="st tst" data-s="${i}" style="--m:${TEAMS[t].c};--t:${HT[i ? 2 : 0]}">${i ? '' : `<span class="crown">${ICON.crown}</span>`}<div class="avs">${Team.of(t).map(p => av(p.av, p.color)).join('')}</div><div class="bl"><strong>${TEAMS[t].n}</strong><span>${fmt(Team.sum(t))}</span></div></div>`; };
   const el = show(`<div class="pod">${three.map(i => G.tm ? tcol(i) : `<div class="st" data-s="${i}" style="--m:${MC[i]};--t:${HT[i]}">${i ? '' : `<span class="crown">${ICON.crown}</span>`}${av(rk[i].av, rk[i].color)}<div class="bl"><strong>${i + 1}</strong><span>${esc(rk[i].name)}</span><span>${fmt(rk[i].score)}</span></div></div>`).join('')}</div><div id="rest"></div>`); Host.look($('.pod', el)); Snd.drum(2.6);
   for (const i of [2, 1, 0].filter(i => three.includes(i))) { await wait(i ? 850 : 1150); $(`[data-s="${i}"]`, el).classList.add('up'); Snd.thud(); Fx.shake(.7); } Stage.set({ dark: 0, moon: 1 }); await wait(350); Snd.fanfare(); Snd.music('win'); const tk = G.tk; let left = 22; (function salute() { if (tk !== G.tk || !left--) return; Snd.rocket(); setTimeout(() => { if (tk === G.tk) Fx.firework(); }, 420); setTimeout(salute, R(450, 1100)); })(); Fx.confetti(innerWidth * .3, innerHeight * .7, 110, 800); Fx.confetti(innerWidth * .75, innerHeight * .7, 110, 800);
@@ -4136,7 +4256,7 @@ async function finale() {
    ПАНЕЛЬ І СТАРТ
    ============================================================ */
 $('#bHome').innerHTML = ICON.home;
-$('#bHome').onclick = () => { Snd.click(); if (!G.on && !Net.S.on) return Lobby.open(); const d = openModal(`<h2>${G.online ? 'Вийти з кімнати?' : 'Вийти в лобі?'}</h2><p>${G.online ? (Net.S.host ? 'Кімната закриється, і гра скінчиться для всіх.' : 'Гра триватиме без тебе.') : 'Поточна гра зникне разом з очками.'}</p><div class="row c mt"><button class="btn gh" data-x>Граємо далі</button><button class="btn pk" id="yes">Вийти</button></div>`); $('#yes', d).onclick = () => { closeModal(); if (Net.S.on) Room.quit(); else Lobby.open(); }; };
+$('#bHome').onclick = () => { Snd.click(); if (!G.on && !Net.S.on) return Lobby.open(); const d = openModal(`<h2>${G.online ? 'Вийти з кімнати?' : 'Вийти в лобі?'}</h2><p>${G.online ? (Net.S.host ? 'Кімната закриється, і гра скінчиться для всіх.' : G.on ? 'Гра триватиме без тебе. Передумаєш — у меню буде кнопка «Продовжити».' : 'Друзі лишаться без тебе.') : 'Поточна гра зникне разом з очками.'}</p><div class="row c mt"><button class="btn gh" data-x>Граємо далі</button><button class="btn pk" id="yes">Вийти</button></div>`); $('#yes', d).onclick = () => { closeModal(); if (Net.S.on) Room.quit(); else Lobby.open(); }; };
 const help = () => { openModal(`<h2>Як грати</h2><ul><li><b>Передай екран.</b> Пристрій ходить по колу: шторка, «Я готовий», таємна відповідь.</li><li><b>Швидкі клавіші.</b> Усі тиснуть водночас: ${KEYS.map(k => k.map(cap).join(' ')).join(', ')}. На планшеті можна пальцями по пульту.</li><li><b>Онлайн.</b> Один створює кімнату, решта заходить за кодом або посиланням. Усі ходять водночас, кожен на своєму телефоні.</li><li><b>Далі.</b> Онлайн гра йде далі, коли «Далі» натиснуть троє (або всі, якщо вас менше).</li><li><b>Очки.</b> 500 за правильну відповідь і ще до 500 за швидкість. Серія: ×1,5, далі ×2.</li><li><b>Пакості.</b> У другому раунді та фіналі. Два заряди на старті, ще по одному за кожні дві правильні поспіль. Щоразу на руці п’ять випадкових пакостей і щит, один раз їх можна змінити.</li><li><b>Бліц.</b> Правда чи брехня: дві кнопки й 8 секунд.</li><li><b>Чортове колесо.</b> Перед раундами змінює правила: подвійні очки, турбо, блекаут та інше.</li><li><b>Монетки й рівні.</b> Кожна гра дає XP і монетки за будь-яке місце. За монетки відкривай кейси, а за рівні забирай нагороди: шапки, рамки, аватари, фони.</li><li><b>Шалені раунди.</b> «Вигадай Брехню», «Намалюй Пальцем» і бос-бій проти Чорта. Хочеш зіграти в усі, обери «Раундів: Усі».</li><li><b>Не тикай Чорта забагато.</b> Образиться й змінить правила, доки не вибачишся.</li><li><b>Підмога.</b> Сокира, морозилка й ва-банк, по одному разу за гру.</li><li><b>Аукціон.</b> Став до половини очок: або плюс, або Чорту. Якщо маєш менше тисячі, він позичить.</li><li><b>Фінал.</b> Очки ×3, а нижня половина таблиці за правильну відповідь наздоганяє лідера на 35% відриву.</li></ul><div class="row c mt"><button class="btn" data-x>Зрозуміло</button></div>`); };
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, () => Snd.init(), { passive: true });
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });
@@ -4168,7 +4288,7 @@ const HELPS = { half: ['Сокира', 'Прибирає дві хибні', '<p
 function helpBar(Q, p, ob, btns, api) {
   if (Q.r === 'blitz' || !p.help) return; const have = Object.keys(HELPS).filter(k => p.help[k]); if (!have.length) return;
   const d = document.createElement('div'); d.className = 'helps'; d.innerHTML = have.map(k => `<button data-h="${k}" title="${HELPS[k][1]}" ${k === 'bribe' && p.score < 100 ? 'data-poor' : ''}><svg viewBox="0 0 64 64" aria-hidden="true">${HELPS[k][2]}</svg><span><b>${HELPS[k][0]}</b><small>${k === 'bribe' ? '−' + fmt(bribeCost(p)) + ' очок' : HELPS[k][1]}</small></span></button>`).join(''); d.style.setProperty('--n', have.length); ob.after(d);
-  d.onclick = live(e => { const b = e.target.closest('button'); if (!b || b.disabled || api.over()) return; const k = b.dataset.h; if (k === 'bribe' && p.score < bribeCost(p)) return toast('На хабар не вистачає очок.'); p.help[k] = 0; p.s.helps = (p.s.helps || 0) + 1; $$('button', d).forEach(x => { x.disabled = true; }); b.classList.add('used'); Fx.sparks(...mid(b), 24);
+  d.onclick = live(e => { const b = e.target.closest('button'); if (!b || b.disabled || api.over()) return; const k = b.dataset.h; if (k === 'bribe' && p.score < bribeCost(p)) return toast('На хабар не вистачає очок.'); p.help[k] = 0; if (G.online) Net.helps(p.help); p.s.helps = (p.s.helps || 0) + 1; $$('button', d).forEach(x => { x.disabled = true; }); b.classList.add('used'); Fx.sparks(...mid(b), 24);
     if (k === 'half') { const bad = shuffle(btns.filter(x => !Q.opts[+x.dataset.i].ok)).slice(0, 2); bad.forEach(x => { x.classList.add('gone'); x.disabled = true; }); Snd.thud(); Fx.shake(1); } if (k === 'freeze') { api.add(6); Snd.shield(); } if (k === 'dbl') { api.dbl(); Snd.crown(); $('.hud', ob.parentNode)?.insertAdjacentHTML('beforeend', '<span class="tag p pin">Ва-банк ×2</span>'); } if (k === 'bribe') { api.bribe(); return Host.line('bribe'); } Host.line('help_' + k, {}, 'evil'); });
 }
 
@@ -4179,6 +4299,15 @@ $('#bReact').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentCo
 $('#bReact').onclick = () => { Snd.click(); $('#reacts').classList.toggle('on'); };
 $('#reacts').onclick = e => { const b = e.target.closest('button'); if (!b || performance.now() - reactAt < 350) return; reactAt = performance.now(); Net.react(+b.dataset.r); floatReact(Net.S.pid, +b.dataset.r); };
 setInterval(() => { $('#bReact').hidden = !Net.S.on; if (!Net.S.on) $('#reacts').classList.remove('on'); }, 500);
+
+/* ---------- онлайн: хто зник і хто повернувся; завіса, доки наздоганяємо гру ---------- */
+{
+  const away = new Map(), box = $('#catch'); let shown = 0;
+  setInterval(() => {
+    const on = G.on && G.online && Net.S.on, b = on ? Net.behind : 0; if (on && b > (shown ? 2 : 5)) { if (!shown) { shown = Date.now(); box.innerHTML = '<div><h2>Наздоганяємо гру</h2><p>Зараз будеш разом з усіма</p><i><b></b></i></div>'; box.classList.add('on'); } $('b', box).style.width = Math.round(Net.far * 100) + '%'; } else if (shown) { shown = 0; box.classList.remove('on'); Fx.clear(); if (on) toast('Ти знову в грі!'); }
+    if (!on || shown || Net.S.quiet) return away.clear(); for (const p of humans()) { if (p === G.me) continue; const here = Net.present(p.pid); if (!here && !away.get(p.pid)) { away.set(p.pid, 1); toast(`${p.name}: зв’язок зник. Граємо далі, місце чекає`); } else if (here && away.get(p.pid)) { away.delete(p.pid); toast(`${p.name} знову в грі!`); } }
+  }, 250);
+}
 
 /* ---------- Чорта можна тицьнути ---------- */
 $('#poke').onclick = () => { Snd.init(); if (Sulk.on) { Snd.boing(); return toast('Чорт ображений і не реагує. Вибачся!'); } const n = store.get('pokes', 0) + 1; store.set('pokes', n); Host.boop(); Fx.sparks(...mid($('#poke')), 14); if (n === 13) Awards.give('poke'); if (Sulk.poke()) return; if (!Host.talking && !G.asking) Host.line('poke'); };
@@ -4276,7 +4405,7 @@ async function drawOne(D, j, n) {
   const A = G.players[D.id], hs = humans(), many = hs.length > 1, bots = G.players.filter(p => !p.human && p !== A), sec = 20; let st = [], word = D.w[0]; show('');
   if (!A.human) { st = await decide(() => botDraw(D.a)); }
   else if (G.online) {
-    const mine = A === G.me, wall = () => { const el = show(`${hudOf('draw', j, n)}<div class="cap">Малює ${esc(A.name)}</div><div class="paper"><canvas class="dv"></canvas></div>`); G.draw = { pid: A.pid, st: [], cv: $('.dv', el) }; paintDraw(G.draw.cv, []); Snd.music('think'); Host.line('drawLook'); }; if (!mine) wall();
+    await sync(); const mine = A === G.me, wall = () => { const el = show(`${hudOf('draw', j, n)}<div class="cap">Малює ${esc(A.name)}</div><div class="paper"><canvas class="dv"></canvas></div>`); G.draw = { pid: A.pid, st: [], cv: $('.dv', el) }; paintDraw(G.draw.cv, []); Snd.music('think'); Host.line('drawLook'); }; if (!mine) wall();
     const r = await Net.gather(mine ? sketch(A, D, j, n) : new Promise(() => {}), 75000, got => { const x = got[A.pid]; return x ? { k: clamp(x.k | 0, 0, 2), s: okDraw(x.s) } : null; }, 1); G.draw = null; if (r) { st = r.s; word = D.w[r.k]; }
   } else { if (many) await passTo(A, 'Ти художник! Інші відвертаються'); const op = many ? uncurtain() : 0, r = await sketch(A, D, j, n); await op; st = okDraw(r.s); word = D.w[r.k]; }
   if (!st.length) { const el = show(`${hudOf('draw', j, n)}<div class="cap">${esc(A.name)}: чистий аркуш. Глибоко, але без очок</div>`); await Host.line('drawNone'); await wait(600); await next(el); return; }
@@ -4291,6 +4420,7 @@ async function drawOne(D, j, n) {
   await Host.line(!all ? 'drawLook' : oks.length === all ? 'drawAll' : !oks.length ? 'drawNone' : 'fast'); await wait(500); await next(el, j + 1 < n ? 'Наступний художник' : 'До рейтингу');
 }
 async function sketch(p, D, j, n) {
+  G.from = 0;
   const e0 = show(`${hudOf('draw', j, n, chip(p))}<div class="rint"><h2 class="pickw">Що малюєш?</h2><div class="words">${D.w.map(([g, w], k) => `<button class="btn big" data-k="${k}">${DRAWS[g][w]}</button>`).join('')}</div><p class="hint">Слово бачиш лише ти. Літери писати не можна!</p></div>`); Snd.music('calm'); Host.line('drawGo'); const tk = G.tk;
   const k = await new Promise(r => { const t = setTimeout(() => tk === G.tk && r(0), 14000); $$('[data-k]', e0).forEach(b => { b.onclick = live(() => { clearTimeout(t); Snd.lock(); r(+b.dataset.k); }); }); });
   const st = []; let col = 0, wd = 1, on = null, sent = 0, dirty = false, done; const el = show(`${hudOf('draw', j, n, `<span class="tag g">${DRAWS[D.w[k][0]][D.w[k][1]]}</span>`)}${timerHtml(45)}<div class="paper mid"><canvas class="dv me"></canvas></div><div class="dtools"><div class="dcol">${DCOL.map((c, i) => `<button data-c="${i}" style="--c:${c}" aria-label="Колір ${i + 1}" aria-pressed="${!i}"></button>`).join('')}</div><div class="dbt"><button class="btn sm gh" id="dw">Товсто</button><button class="btn sm gh" id="du">Назад</button><button class="btn sm gh" id="dx">Стерти</button><button class="btn sm pk" id="dk">Готово</button></div></div>`), cv = $('.dv', el), tm = softTimer($('.timer', el), 45, el), draw = () => paintDraw(cv, st), out = new Promise(r => { done = live(r); }); Snd.music('think'); draw();
@@ -4478,6 +4608,7 @@ const HArt = (() => {
     lin('k', [[0, '#8a7c74'], [1, '#3d3431']]), rad('lf', [[0, '#8fdc6a'], [.6, '#3d9440'], [1, '#185228']], 'cx=".35" cy=".3" r=".9"'), lin('lfh', [[0, '#1c5a2c'], [.4, '#74c75a'], [1, '#1d6330']], H), lin('tr', [[0, '#3f9a55'], [1, '#0f4526']]), lin('pot', [[0, '#8f3f20'], [.35, '#e98e5a'], [1, '#7a3015']], H),
     rad('fl', [[0, '#fffbe0'], [.3, '#ffdc62'], [.7, '#ff8a24'], [1, '#e0400f']], 'cx=".5" cy=".75" r=".75"'), rad('sd', [[0, '#000', .62], [.6, '#000', .34], [1, '#000', 0]]), rad('gl', [[0, '#ffd98a', .75], [.4, '#ffb347', .28], [1, '#ff9a2e', 0]]), rad('gg', [[0, '#c9ff6a', .6], [1, '#8cff3a', 0]]),
     rad('hi', [[0, '#fff', .75], [.5, '#fff', .16], [1, '#fff', 0]], 'cx=".36" cy=".24" r=".55"'), rad('lo', [[.52, '#12021c', 0], [1, '#12021c', .62]], 'cx=".45" cy=".38" r=".68"'), rad('eye', [[0, '#7a4bff'], [.55, '#2b1147'], [1, '#0d0418']], 'cx=".5" cy=".7" r=".7"'), rad('sk', [[0, '#ffdfc0'], [1, '#c98a62']], 'cx=".4" cy=".3" r=".8"'),
+    rad('Ao', [[0, '#ffd89a'], [.5, '#ff9b3d'], [1, '#a8480c']], 'cx=".38" cy=".26" r=".88"'), rad('Ad', [[0, '#fffdf4'], [.5, '#ffedc8'], [1, '#cf9f58']], 'cx=".38" cy=".26" r=".88"'), rad('Ab', [[0, '#cf9a6a'], [.5, '#8f5d3a'], [1, '#442512']], 'cx=".38" cy=".26" r=".88"'), rad('Ai', [[0, '#ff94ae'], [.5, '#e0245e'], [1, '#74082e']], 'cx=".38" cy=".26" r=".88"'), rad('Ag', [[0, '#fff6b4'], [.5, '#ffc426'], [1, '#9a5a00']], 'cx=".38" cy=".26" r=".88"'), rad('Af', [[0, '#b4f28c'], [.5, '#55bb45'], [1, '#185a20']], 'cx=".38" cy=".26" r=".88"'), rad('Az', [[0, '#a4f4c0'], [.5, '#3dba70'], [1, '#0f5a32']], 'cx=".38" cy=".26" r=".88"'), rad('Ah', [[0, '#ffffff'], [.5, '#e8f4ff'], [1, '#92b8dc']], 'cx=".38" cy=".26" r=".88"'), rad('As', [[0, '#ffecd8'], [.5, '#f6c29c'], [1, '#b87048']], 'cx=".38" cy=".26" r=".88"'), rad('Am', [[0, '#f8fbfe'], [.5, '#b4c2d0'], [1, '#566677']], 'cx=".38" cy=".26" r=".88"'), rad('Al', [[0, '#94baff'], [.5, '#2f62dc'], [1, '#0f2670']], 'cx=".38" cy=".26" r=".88"'), rad('Ak', [[0, '#ffe0dc'], [.5, '#ff9d9d'], [1, '#c04a58']], 'cx=".38" cy=".26" r=".88"'), rad('An2', [[0, '#fffbd8'], [.5, '#ffe27a'], [1, '#c08f22']], 'cx=".38" cy=".26" r=".88"'), rad('An', [[0, '#9a6436'], [.5, '#5b3417'], [1, '#2a1206']], 'cx=".38" cy=".26" r=".88"'), rad('Aw', [[0, '#b8926a'], [.5, '#7a5638'], [1, '#38200f']], 'cx=".38" cy=".26" r=".88"'), rad('Av', [[0, '#a8bc78'], [.5, '#6b7f45'], [1, '#34431c']], 'cx=".38" cy=".26" r=".88"'),
     lin('ln', [[0, '#f3e6c8'], [1, '#cdb88c']]), lin('log', [[0, '#7a4726'], [.35, '#c98d55'], [.7, '#96602f'], [1, '#4a2611']]), lin('ne', [[0, '#0c0428'], [.5, '#4a1280'], [1, '#c22c8a']]), lin('ka', [[0, '#5a7ad0'], [.55, '#ffb48a'], [1, '#ffe3a8']]), rad('or2', [[0, '#ffe0a0'], [.5, '#f08a3a'], [1, '#8a3010']], 'cx=".35" cy=".3" r=".8"'), rad('gt', [[0, '#ffd27a'], [.55, '#d8701c'], [1, '#6b1f06']], 'cx=".45" cy=".55" r=".65"'), lin('pm', [[0, '#ffa840'], [.5, '#f0720e'], [1, '#9a3a04']]),
     lin('st', [[0, '#fff0b8'], [.5, '#e8b84c'], [1, '#a06d18']]), lin('or', [[0, '#a8380a'], [.35, '#ffa35c'], [.65, '#ea5f1c'], [1, '#8a2a06']], H), lin('ov', [[0, '#ffb45e'], [.5, '#f57a14'], [1, '#a84204']]), lin('dk', [[0, '#0e0918'], [.3, '#55467c'], [.6, '#241a3c'], [1, '#090510']], H), lin('cy', [[0, '#0b7f98'], [.35, '#8df3ff'], [.65, '#1fb6d3'], [1, '#075f78']], H), rad('pk', [[0, '#ffe3f0'], [.45, '#ff8fc4'], [1, '#d83a88']], 'cx=".38" cy=".32" r=".75"'),
     lin('hr', [[0, '#8f5d38'], [1, '#3a2012']]), lin('sn', [[0, '#ffffff'], [.55, '#eef4fb'], [1, '#b9cbe0']]), rad('rb', [[0, '#ff9fb0'], [.4, '#e0203f'], [1, '#5f0518']], 'cx=".38" cy=".32" r=".8"'), rad('sp', [[0, '#b8f0ff'], [.4, '#1f8fe8'], [1, '#0a2f72']], 'cx=".38" cy=".32" r=".8"'), lin('gs', [[0, '#fff', .6], [.5, '#bff6ff', .18], [1, '#7fdcff', .4]]), lin('lz', [[0, '#7a5f9c'], [.45, '#2a2140'], [1, '#07040d']]), lin('sun', [[0, '#ffe06a'], [.5, '#ff8a2e'], [1, '#d8347a']]),
@@ -4799,16 +4930,18 @@ const Profile = (() => {
   const ok = m => m && m.reg && okAv(m.av) && COLORS.includes(m.color) && typeof m.name === 'string' && m.name.trim();
   const raw = () => { const m = store.get('me', null); return ok(m) ? { ...m, av: okAv(m.av), name: m.name.slice(0, 20) } : null; }, acc = () => { const a = store.get('auth', null); return a && a.id && (a.how === 'guest' || !!a.cloud === Cloud.on) ? a : null; }, me = () => acc() ? raw() : null;
   const save = o => { const m = { games: 0, wins: 0, ...store.get('me', {}), ...o, reg: true }; store.set('me', m); Lobby.setMe({ name: m.name, av: m.av, color: m.color }); Cloud.mark(); };
-  const data = () => ({ me: raw(), awards: store.get('awards', []), inv: Inv.get() });
+  const data = () => ({ me: raw(), awards: store.get('awards', []), inv: Inv.get(), live: store.get('live', null) });
+  /* адреса незакінченої гри: живе в акаунті, тож повернутись можна й з іншого телефона */
+  const live = o => { const l = store.get('live', null); if (o ? l && l.gid === o.gid && !l.end : !l || l.end) return; store.set('live', o ? { ...o, at: Date.now() } : { gid: l.gid, at: Date.now(), end: 1 }); if (me()) Cloud.mark(); };
   const stat = m => Awards.label(m.xp | 0), full = m => m.games ? `${m.games} ${plural(m.games, 'гра', 'гри', 'ігор')}, ${m.wins} ${plural(m.wins, 'перемога', 'перемоги', 'перемог')}` : 'Ще жодної гри';
   /* що пам’ятає цей браузер: допомагає зрозуміти, чому гра просить увійти */
   const keeps = store.set('probe', 1) && store.get('probe', 0) === 1, visits = (store.get('visits', 0) | 0) + 1; store.set('visits', visits);
   const memo = () => !keeps ? 'Цей браузер нічого не запам’ятовує. Вимкни приватний режим або відкрий гру в Safari чи Chrome.' : `${visits < 2 ? 'У цьому браузері гра відкрита вперше. ' : ''}Код: ${visits}-${Web.inapp ? 'T' : navigator.standalone ? 'H' : 'B'}-${store.get('owner', null) ? 1 : 0}`;
-  const guest = () => (acc() || {}).how === 'guest', clear = () => { ['me', 'awards', 'hist', 'inv', 'auth', 'sync', 'owner'].forEach(k => store.set(k, null)); Cloud.out(); gstop(true); Inv.apply(); Profile.met = false; };
+  const guest = () => (acc() || {}).how === 'guest', clear = () => { ['me', 'awards', 'hist', 'inv', 'auth', 'sync', 'owner', 'live', 'last'].forEach(k => store.set(k, null)); Cloud.out(); gstop(true); Inv.apply(); Profile.met = false; };
   /* зливаємо прогрес: plus — окремий прогрес гостя додається, інакше беремо більше число */
   function merge(r, plus) {
     const a = store.get('me', null) || {}, b = r && r.me || {}, n = k => plus ? (a[k] | 0) + (b[k] | 0) : Math.max(a[k] | 0, b[k] | 0), look = ok(b) ? b : ok(a) ? a : null;
-    if (look) store.set('me', { ...a, name: look.name, av: look.av, color: look.color, reg: true, xp: n('xp'), games: n('games'), wins: n('wins') }); store.set('awards', [...new Set([...(store.get('awards', []) || []), ...(r && Array.isArray(r.awards) ? r.awards : [])])]); if (r && Array.isArray(r.hist)) Hist.put([...Hist.all(), ...r.hist]); if (r) Inv.merge(r.inv, plus); Inv.apply();
+    if (look) store.set('me', { ...a, name: look.name, av: look.av, color: look.color, reg: true, xp: n('xp'), games: n('games'), wins: n('wins') }); store.set('awards', [...new Set([...(store.get('awards', []) || []), ...(r && Array.isArray(r.awards) ? r.awards : [])])]); if (r && Array.isArray(r.hist)) Hist.put([...Hist.all(), ...r.hist]); if (r) Inv.merge(r.inv, plus); Inv.apply(); const l = r && r.live, m = store.get('live', null); if (l && typeof l === 'object' && +l.at > (m ? +m.at || 0 : 0)) store.set('live', l); if (typeof Room !== 'undefined') Room.offer();
   }
   /* Google повертає підписаний рядок: з Firebase його перевіряє сервер, без хмари беремо звідти лише ім’я та номер акаунта.
      Скрипт Google вантажимо наперед; якщо кнопка не з’явилась, показуємо це словами й даємо спробувати ще */
@@ -4870,7 +5003,7 @@ const Profile = (() => {
     const m = me(); if (!m) return; const hs = humans(), p = G.online ? G.me : hs.find(x => x.name === m.name) || (hs.length === 1 ? hs[0] : null); if (!p) return; if (G.online) { if (store.get('lastgame', '') === Net.S.gid) return; store.set('lastgame', Net.S.gid); } const won = G.tm ? p.place === 1 : rk[0] === p, at = G.tm ? (won ? 0 : 2) : rk.indexOf(p), a = Awards.level(m.xp | 0), xp = (m.xp | 0) + 15 + Math.min(120, Math.round(p.score / 150)) + ([40, 25, 15][at] || 5), coins = 20 + ([50, 30, 15][at] || 5) + Math.min(40, p.s.ok * 4) + (G.online ? 10 : 0) + Home.bonus(), n = { games: (m.games | 0) + 1, wins: (m.wins | 0) + (won ? 1 : 0), xp }; save(n); Inv.earn(coins); Hist.save(rk, p); const b = Awards.level(xp); setTimeout(() => { const f = Awards.check({ ...n, won, p, s: p.s, n: rk.length }); if (b.n > a.n) Awards.note('Рівень ' + b.n, b.title); setTimeout(live(() => { if (b.n > a.n) Host.line('level'); else if (f) Host.line('achieve'); }), 9000); }, 6000); return { xp: xp - (m.xp | 0), coins, pet: Home.bonus(), total: xp, up: Awards.level(xp).n > Inv.get().lv };
   }
   const badge = () => { const m = me(); return m ? `<div class="me2"><button class="mecard" id="prof" aria-label="Твій профіль">${av(m.av, m.color)}<span><b>${esc(m.name)}</b><small>${stat(m)}</small>${Hub.bar(m)}</span></button></div>` : '<span></span>'; };
-  return { me, save, open, played, badge, data, sync, met: false };
+  return { me, live, save, open, played, badge, data, sync, met: false };
 })();
 /* ============================================================
    ОНЛАЙН-КІМНАТА: вхід, запрошення, список гравців
@@ -4925,22 +5058,48 @@ const Room = (() => {
       else if (b.id === 'start') { Snd.click(); if (C.tm) { const ps = S.ps.filter(p => !p.human || Net.present(p.pid)); for (const t of [0, 1]) while (ps.filter(p => p.t === t).length < C.tm) ps.push(Net.okPlayer({ ...Lobby.bot(ps), t })); return Net.start(ps, S.cfg); } if (S.ps.length < 2) return toast('Поки ти тут сам. Поклич когось або додай бота.'); Net.start(S.ps.filter(p => !p.human || Net.present(p.pid)), S.cfg); }
     };
   }
-  function quit() { Net.leave(); hash(''); Lobby.open(); }
+  function quit() { const keep = !S.host && G.on && !S.fin; if (S.host) Profile.live(null); Net.leave(false, keep); hash(''); offAt = 0; Lobby.open(); }
+
+  /* ---------- «Продовжити»: повернення в незакінчену гру ---------- */
+  let offAt = 0, offR = null, asking = false;
+  function rec() {
+    const good = r => r && typeof r === 'object' && /^[1-3]\d{4}$/.test(r.code) && typeof r.pid === 'string' && typeof r.gid === 'string' && Date.now() - r.at < 108e5, l = store.get('last', null), v = store.get('live', null);
+    if (good(l) && !(v && v.gid === l.gid && v.end) && !(good(v) && !v.end && v.gid !== l.gid && v.at > l.at)) return l; if (!good(v) || v.end) return null;
+    return { code: v.code, host: !!v.host, hostPid: String(v.hostPid || ''), pid: v.pid, gid: v.gid, st: 'game', log: [], ps: [], names: Array.isArray(v.names) ? v.names.slice(0, 7).map(n => String(n).slice(0, 20)) : [], at: v.at };
+  }
+  const forget = () => { store.set('last', null); Profile.live(null); offR = null; offAt = 0; };
+  async function offer() {
+    const box = $('#live'); if (!box || S.on || G.on) return; const r = rec(); if (!r) { box.innerHTML = ''; return; }
+    if (Date.now() - offAt > 12000 && !asking) { asking = true; const a = await Net.probe(r); asking = false; offAt = Date.now(); offR = a && a.st === 'game' && a.same ? 'game' : a && a.st === 'lobby' ? 'room' : r.host && !(a && !a.same) ? 'game' : null; return offer(); }
+    paint(box, r);
+  }
+  function paint(box, r) {
+    const names = (r.names || r.ps.filter(p => p.human && p.pid !== r.pid).map(p => p.name)).filter(Boolean), sg = offR + r.gid; if (!offR) { box.innerHTML = ''; box._s = ''; return; } if (box._s === sg && box.firstChild) return; box._s = sg;
+    box.innerHTML = `<div class="liveg"><span class="dotl"></span><p><b>${offR === 'room' ? 'Друзі ще в кімнаті!' : r.host ? 'Гра чекає на тебе!' : 'Твоя гра ще йде!'}</b><small>${names.length ? esc(names.slice(0, 3).join(', ')) + (names.length > 3 ? ' та інші' : '') : 'Кімната ' + pretty(r.code)}</small></p><button class="btn cy" id="cont">Продовжити</button><button class="lx" id="noc" aria-label="Не повертатись">${ICON.x}</button></div>`;
+    $('#cont', box).onclick = e => { e.stopPropagation(); Snd.init(); Snd.click(); if (offR === 'room') { forget(); entry(r.code); $('#jf .btn')?.click(); } else back(r); }; $('#noc', box).onclick = e => { e.stopPropagation(); Snd.click(); if (!r.host) return (forget(), box.innerHTML = '', box._s = ''); const d = openModal('<h2>Не повертатись?</h2><p>Кімната твоя, тож без тебе гра в друзів не піде далі.</p><div class="row c mt"><button class="btn gh" data-x>Подумаю</button><button class="btn pk" id="yes">Забути гру</button></div>'); $('#yes', d).onclick = () => { closeModal(); forget(); box.innerHTML = ''; box._s = ''; }; };
+  }
+  setInterval(() => { if (!document.hidden && $('#live')) offer(); }, 4000);
+  const waiting = () => { resetStage(); show('<div class="cap">Повертаємось у гру…</div>'); $('#bHome').style.visibility = ''; };
+  function back(r) {
+    if (!Net.resume(r)) { forget(); toast('Ця гра вже закінчилась.'); return Lobby.open(); } hash(r.code); if (!G.on) waiting(); const u = S.u;
+    if (!S.host) setTimeout(() => { if (S.u !== u || !S.on || S.joined) return; Net.leave(true); forget(); hash(''); Lobby.open(); toast('Кімнати вже немає: усі розійшлись.'); }, 15000);
+  }
 
   Object.assign(Net.ui, {
     onRoom: view, onInput: netTick, onReact: floatReact, onJoin: p => { if (!G.on) Host.line('addHuman', { n: p.name }, 'sly'); },
     onLobby: () => { resetStage(); sig = ''; view(); },
-    onStart: v => { const ps = (Array.isArray(v && v.ps) ? v.ps : []).slice(0, 8).map(Net.okPlayer).filter(Boolean); if (ps.length > 1 && ps.some(p => p.pid === S.pid)) { S.ps = ps; startShow({ ...Net.okCfg(v.cfg), mode: 'net', players: ps }); } },
-    onKick: t => { hash(''); Lobby.open(); toast(t); }, onState: t => { const n = $('#net'); n.textContent = t; n.classList.toggle('on', !!t); }
+    onStart: v => { const ps = (Array.isArray(v && v.ps) ? v.ps : []).slice(0, 8).map(Net.okPlayer).filter(Boolean); if (ps.length > 1 && ps.some(p => p.pid === S.pid)) { S.ps = ps; Profile.live({ code: S.code, host: S.host, hostPid: S.hostPid, pid: S.pid, gid: S.gid, names: ps.filter(p => p.human && p.pid !== S.pid).map(p => p.name) }); startShow({ ...Net.okCfg(v.cfg), mode: 'net', players: ps }); } },
+    onYield: () => { hash(''); offAt = Date.now(); offR = null; Lobby.open(); toast('Цю гру продовжено в іншій вкладці.'); },
+    onKick: t => { Profile.live(null); hash(''); Lobby.open(); toast(t); }, onState: t => { const n = $('#net'); n.textContent = t; n.classList.toggle('on', !!t); }
   });
   let quietN = 0; setInterval(() => { quietN = (S.on || G.on) && !document.hidden && !Snd.muted && Voice.on && !Snd.on ? quietN + 1 : 0; if (quietN === 2 || quietN > 12) { quietN = 2.5; toast('Торкнись екрана, щоб Чорт знову заговорив'); } }, 1500);
   function boot() {
     const h = location.hash.slice(1) || new URLSearchParams(location.search).get('r') || '', code = /^[1-3]\d{4}$/.test(h) ? h : ''; let old = null; try { old = JSON.parse(sessionStorage.getItem('chort.net')); } catch (e) { old = null; }
-    const start = () => Mood.ask(() => code ? entry(code) : Lobby.open());
-    if (old && (!code || old.code === code) && Net.resume()) { if (S.st !== 'game') view(); else if (!G.on) { resetStage(); show(`<div class="cap">Повертаємось у гру…</div>`); $('#bHome').style.visibility = ''; } } else if (!Profile.me()) Profile.open(start, true); else start(); Profile.sync();
+    const start = () => Mood.ask(() => { const r = code && rec(); if (r && r.code === code) return back(r); return code ? entry(code) : Lobby.open(); });
+    if (old && (!code || old.code === code) && Net.resume()) { if (S.st !== 'game') view(); else if (!G.on) { resetStage(); waiting(); $('#bHome').style.visibility = ''; } } else if (!Profile.me()) Profile.open(start, true); else start(); Profile.sync();
   }
   addEventListener('hashchange', () => { const c = location.hash.slice(1); if (/^[1-3]\d{4}$/.test(c) && !(S.on && S.code === c)) { if (S.on) Net.leave(); const go = () => Mood.ask(() => entry(c)); if (Profile.me()) go(); else Profile.open(go, true); } });
-  return { entry, view, quit, boot };
+  return { entry, view, quit, boot, offer };
 })();
 Mood.paint(); Inv.apply(); Room.boot();
 }

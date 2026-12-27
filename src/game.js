@@ -11,9 +11,11 @@ const KEYS = [['KeyQ', 'KeyW', 'KeyA', 'KeyS'], ['KeyR', 'KeyT', 'KeyF', 'KeyG']
 const cap = c => c === 'Semicolon' ? ';' : c.slice(3);
 const G = { tk: 0, players: [], cfg: null };
 /* Паузи прив'язані до поточної гри: вийшли в лобі — старі сценарії просто завмирають */
-const pace = () => { if (!G.online) return 1; const b = Net.behind; return b >= 3 ? .02 : b ? .4 : 1; }; // відстали від кімнати — наздоганяємо
+const pace = () => { if (!G.online) return 1; const b = Net.behind; return b >= 3 ? .02 : b ? .4 : Net.awaited ? .5 : Net.S.debt > 1200 ? .6 : 1; }; // відстали від кімнати — наздоганяємо
 sayRate = pace; seedOf = () => G.online ? Net.S.gid || '' : ''; sndQuiet = () => pace() < .1;
-const wait = ms => { const tk = G.tk; return new Promise(r => setTimeout(() => tk === G.tk && r(), ms * pace())); };
+const wait = ms => { const tk = G.tk; return new Promise(r => setTimeout(() => tk === G.tk && r(), G.online && !Net.behind && !Net.awaited ? Net.hurry(ms) : ms * pace())); };
+const sync = async () => { if (G.online) await Net.sync(); }; // онлайн: дочекатись решти й рушити разом
+const until = t => { const tk = G.tk; return new Promise(r => setTimeout(() => tk === G.tk && r(), clamp(t - Net.now(), 0, 5000))); }; // до спільної миті
 const decide = async fn => G.online ? Net.decide(fn) : fn(); // випадкове вирішує один телефон на кімнату
 const live = f => { const tk = G.tk; return (...a) => { if (tk === G.tk) return f(...a); }; };
 function show(html, cls = '') { screenEl.innerHTML = `<div class="in ${cls}">${html}</div>`; screenEl.scrollTop = 0; return screenEl.firstChild; }
@@ -23,7 +25,7 @@ const where = t => { $('#where').textContent = t; };
 /* «Далі»: на одному екрані тисне будь-хто, онлайн потрібно 3 голоси (або всі, якщо гравців менше) */
 const NEXT_VOTES = 3;
 async function next(el, label = 'Далі', cls = '') {
-  const need = G.online ? Math.min(NEXT_VOTES, humans().length) : 1, d = document.createElement('div'); d.className = 'nextv mt pin'; d.innerHTML = `<button class="btn go ${cls}">${label}</button>${need > 1 ? `<p><b class="nv">0</b> з ${need} голосів</p>` : ''}`; el.append(d); const b = d.firstChild;
+  await sync();   const need = G.online ? Math.min(NEXT_VOTES, humans().length) : 1, d = document.createElement('div'); d.className = 'nextv mt pin'; d.innerHTML = `<button class="btn go ${cls}">${label}</button>${need > 1 ? `<p><b class="nv">0</b> з ${need} голосів</p>` : ''}`; el.append(d); const b = d.firstChild;
   setTimeout(() => { if (b.isConnected) { b.focus({ preventScroll: true }); screenEl.scrollTo({ top: 1e5, behavior: REDUCED ? 'auto' : 'smooth' }); } }, 60);
   const press = new Promise(r => b.addEventListener('click', live(() => { Snd.click(); if (need > 1) { b.disabled = true; b.textContent = 'Чекаємо інших'; } r(1); }), { once: true }));
   if (G.online) { const g = Net.gather(press, 60000, () => 1, need); netTick(); await g; } else await press; d.remove();
@@ -45,7 +47,7 @@ function drawTimer(cv, k) {
   c.globalAlpha = 1;
 }
 function runTimer(box, sec, { onFrame, onSec, tense } = {}) {
-  const cv = $('canvas', box), out = $('output', box); let el = 0, lim = sec, prev = performance.now(), stopped = false, lastS = -1, res; const tk = G.tk; const p = new Promise(r => { res = r; });
+  const cv = $('canvas', box), out = $('output', box); const from = G.online ? G.from || 0 : 0, late = from ? (Net.now() - from) / 1000 : 0; G.from = 0; let el = late > .15 ? Math.min(late, sec) : 0, lim = sec, prev = performance.now(), stopped = false, lastS = -1, res; const tk = G.tk; const p = new Promise(r => { res = r; });
   const loop = t => { if (tk !== G.tk || stopped) return; el += clamp(t - prev, 0, G.online ? 1e9 : 110) / 1000; // онлайн час не зупиняється, навіть якщо вкладку сховали
     prev = t; const left = Math.max(0, lim - el), s = Math.ceil(left); drawTimer(cv, left / lim); if (s !== lastS) { lastS = s; out.textContent = s; if (s <= 5 && s > 0) Snd.tick(s); if (s === 5) { box.classList.add('hot'); if (tense) { Stage.set({ tens: 1 }); Snd.tempo(G.round === 'final' ? 170 : 158); } } onSec && onSec(s); } onFrame && onFrame(el); if (left <= 0) { stopped = true; return res(sec); } requestAnimationFrame(loop); };
   requestAnimationFrame(loop); return { p, el: () => el, add(s) { lim += s; box.classList.remove('hot'); if (tense) { Stage.set({ tens: 0 }); Snd.tempo(112); } }, stop() { if (!stopped) { stopped = true; res(el); } } };
@@ -84,7 +86,7 @@ const Lobby = (() => {
   const MODES = { net: ['Грати онлайн', 'Кожен за себе, 2 на 2 чи 3 на 3'], pass: ['На одному телефоні', 'Передаєте його по колу'], keys: ['На клавіатурі', 'До 4 гравців водночас'] };
   /* перший екран: тільки вибір, як грати */
   function home() {
-    const el = show(`${G3.ok ? '<div class="g3 logo3" data-g3="logo" role="img" aria-label="Чорт його зна"></div>' : logo()}<div class="plays">${Object.entries(MODES).map(([k, [t, d]]) => `<button class="play ${k}" data-mode="${k}">${ICON[k]}<span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>${Profile.badge()}`, 'homev');
+    const el = show(`${G3.ok ? '<div class="g3 logo3" data-g3="logo" role="img" aria-label="Чорт його зна"></div>' : logo()}<div id="live"></div><div class="plays">${Object.entries(MODES).map(([k, [t, d]]) => `<button class="play ${k}" data-mode="${k}">${ICON[k]}<span><b>${t}</b><small>${d}</small></span></button>`).join('')}</div>${Profile.badge()}`, 'homev'); setTimeout(() => Room.offer());
     el.onclick = e => { const b = e.target.closest('button'); if (!b) return; Snd.init(); Snd.click(); if (b.id === 'prof') return Profile.open(() => Lobby.open()); const m = b.dataset.mode; if (m === 'net') return Room.entry(); if (m) { L.mode = m; setup(); } };
   }
   /* другий екран: хто грає й за якими правилами */
@@ -127,6 +129,7 @@ async function startShow(L) {
   if (G.tm) [0, 1].forEach(t => Team.of(t).forEach((p, i) => { p.color = TEAMS[t].pal[i % 3]; }));
   G.me = G.online ? G.players.find(p => p.pid === Net.S.pid) : null; G.boss = G.online ? (G.players.find(p => p.pid === Net.S.hostPid) || G.players[0]).name : '';
   G.sulk = 0; G.gr = ''; G.bossWon = null; G.players.forEach(p => { p.help = { half: 1, freeze: 1, dbl: 1, bribe: 1 }; }); G.lastTwist = -1;
+  G.from = 0; if (G.online) { if (Net.S.help && G.me) G.me.help = { ...G.me.help, ...Net.S.help }; await sync(); }
   await intro(); const seq = await planShow(L.rounds);
   for (let i = 0; i < seq.length; i++) {
     const r = G.round = seq[i]; G.twist = null; if (i && r !== 'final' && (seq.length < 8 || i % 2)) await news(); await roundIntro(r, i);
@@ -180,7 +183,7 @@ function sharedInput(host, ps, cells, sec, { fx = () => [], tense, onSec, onIn, 
    ГОЛОСУВАННЯ ЗА ТЕМУ
    ============================================================ */
 async function vote() {
-  const fin = G.round === 'final', ids = await decide(() => { const seen = seenList(), pool = shuffle(byLv(TOPICS).filter(t => !G.used.includes(t.id))); const old = t => fin ? +seen.includes(t.id + 'F') : Math.floor(t.q.filter((_, i) => seen.includes(t.id + i)).length / t.q.length * 3); pool.sort((a, b) => old(a) - old(b)); /* спершу теми, яких ще не грали */ return shuffle(pool.slice(0, 4)).map(t => t.id); }), four = ids.map(id => TOPICS.find(t => t.id === id)), votes = [0, 0, 0, 0]; let win = -1; if (!fin) Snd.music('calm');
+  const fin = G.round === 'final', ids = await decide(() => { const seen = seenList(), pool = shuffle(byLv(TOPICS).filter(t => !G.used.includes(t.id))); const old = t => fin ? +seen.includes(t.id + 'F') : Math.floor(t.q.filter((_, i) => seen.includes(t.id + i)).length / t.q.length * 3); pool.sort((a, b) => old(a) - old(b)); /* спершу теми, яких ще не грали */ return shuffle(pool.slice(0, 4)).map(t => t.id); }); await sync(); const four = ids.map(id => TOPICS.find(t => t.id === id)), votes = [0, 0, 0, 0]; let win = -1; if (!fin) Snd.music('calm');
   const keys = G.cfg.mode === 'keys', hs = humans(), el = show(`<div class="head"><h2>${fin ? 'Тема суперпитання' : 'Обираємо тему'}</h2>${lvOf() ? lvTag(lvOf()) : ''}<div id="who"></div></div><div class="topics">${four.map((t, i) => `<button class="topic" style="--c:${t.color};--i:${i}" ${keys ? 'tabindex="-1"' : ''}>${lvOf() ? '' : `<i class="dfd ${LEVELS[t.lv][1]}" title="${LEVELS[t.lv][0]}"></i>${t.lv > 2 ? '<b class="dfx">×1,5</b>' : ''}`}${tic(t.icon)}<span><h3>${t.name}</h3><p>${t.sub}</p></span><span class="votes"></span></button>`).join('')}</div>`), grid = $('.topics', el), cards = $$('.topic', el), who = $('#who', el);
   four.forEach((_, i) => setTimeout(live(() => Snd.whoosh()), i * 130)); Host.line('vote', {}, fin ? 'hell' : 'sly'); Host.prep('tie'); Host.look(grid); await wait(900);
   const cast = (p, i) => { votes[i]++; const s = document.createElement('span'); s.innerHTML = av(p.av, p.color); const a = s.firstChild; cards[i].lastElementChild.append(a); a.animate([{ transform: 'scale(3) rotate(-50deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 330, easing: 'cubic-bezier(.3,1.6,.5,1)' }); Snd.pass(); };
@@ -225,10 +228,11 @@ const crewTick = (Q, el, t) => { for (const p of G.players) if (!p.human && Q.an
 const crewIn = () => G.players.map(p => `<div data-p="${p.id}" class="${p.human ? '' : 'in1'}" title="${esc(p.name)}">${av(p.av, p.color)}</div>`).join('');
 const netTick = () => { if (!G.online || !G.on) return; const b = Net.S.box[Net.S.cur] || {}, nv = $('.nv', screenEl); if (nv) nv.textContent = humans().filter(p => b[p.pid]).length; G.players.forEach(p => { if (p.human && b[p.pid]) $(`.crew [data-p="${p.id}"]`, screenEl)?.classList.add('in1'); }); };
 function countdown(el, sec, text) { let s = sec; const tk = G.tk, d = () => { el.innerHTML = `<span class="tag">${text} · ${s}</span>`; }; d(); const iv = setInterval(() => { if (tk !== G.tk || --s < 0 || !el.isConnected) return clearInterval(iv); d(); if (s < 6 && s) Snd.tick(s); }, 1000); return () => clearInterval(iv); }
-function askAll(mk, ms, finish, text) { const at = Net.S.i, local = mk().then(v => { if (!Net.S.log[at]) { show(`<div class="cap">${text}</div><div class="crew big">${crewIn()}</div>`); netTick(); } return v; }); return Net.gather(local, ms, finish); }
+async function askAll(mk, ms, finish, text) { await sync(); G.from = Net.t0; const at = Net.S.i, local = mk().then(v => { if (!Net.S.log[at]) { show(`<div class="cap">${text}</div><div class="crew big">${crewIn()}</div>`); netTick(); } return v; }); return Net.gather(local, ms, finish); }
 async function netTurn(Q, hs) {
   const me = G.me;
   if (Q.r === 'auction') { const b = await askAll(() => betSolo(Q, me), 26000, got => hs.map(p => clamp(+got[p.pid] || 0, 0, 50)), 'Ставку прийнято. Чекаємо на інших'); hs.forEach((p, i) => Q.bet.set(p.id, Math.round(stakeBase(p) * b[i] / 100))); }
+  await sync(); Q.t0 = Net.t0 + readTime(Q.q); // запитання з’являється в усіх водночас, і відлік спільний
   const local = askSolo(Q, me, false).then(() => { const a = Q.ans.get(me.id); return a ? [a.i, Math.round(a.t * 100) / 100, a.d ? 1 : 0, a.b ? 1 : 0] : null; });
   const res = await Net.gather(local, readTime(Q.q) + Q.sec * 1000 + 15000, got => hs.map(p => { const a = got[p.pid]; return Array.isArray(a) && Q.opts[a[0]] ? [a[0] | 0, clamp(+a[1] || 0, 0, Q.sec), a[2] ? 1 : 0, a[3] ? 1 : 0] : null; }));
   Q.halt = true; if (Q.stop) Q.stop(); await local; hs.forEach((p, i) => { Q.ans.delete(p.id); if (res[i]) Q.ans.set(p.id, { i: res[i][0], t: res[i][1], d: res[i][2], b: res[i][3] }); });
@@ -238,7 +242,7 @@ const readTime = q => clamp(q.q.length * 26, 1100, 2700);
 async function askSolo(Q, p, open) {
   const fx = Q.fx.get(p.id) || [], sm = p.streak >= 2 ? '×2' : p.streak === 1 ? '×1,5' : '';
   const el = show(`<div class="qw">${qHtml(Q, `${chip(p)}${sm ? `<span class="tag g">Серія: наступна ${sm}</span>` : ''}${Q.bet.get(p.id) ? `<span class="tag g">Ставка ${fmt(Q.bet.get(p.id))}</span>` : ''}`)}${timerHtml(Q.sec)}${qCard(Q)}<div class="ob"><div class="os"></div></div></div>${crewHtml(Q)}`), qw = $('.qw', el), os = $('.os', el), ob = $('.ob', el), tb = $('.timer', el);
-  drawTimer($('canvas', tb), 1); if (open) await uncurtain(); Snd.music(Q.r === 'final' ? 'hell' : 'think'); Snd.tempo(Q.r === 'final' ? 128 : 112); Host.look($('.qcard', el)); Host.line('q', {}, Q.r === 'final' ? 'hell' : 'sly', Q.q.q); if (G.online) netTick(); await wait(readTime(Q.q)); if (Q.halt) return;
+  drawTimer($('canvas', tb), 1); if (open) await uncurtain(); Snd.music(Q.r === 'final' ? 'hell' : 'think'); Snd.tempo(Q.r === 'final' ? 128 : 112); Host.look($('.qcard', el)); Host.line('q', {}, Q.r === 'final' ? 'hell' : 'sly', Q.q.q); if (G.online) netTick(); if (Q.t0) { await until(Q.t0); G.from = Q.t0; } else await wait(readTime(Q.q)); if (Q.halt) return;
   os.innerHTML = optHtml(Q); Snd.whoosh(); const btns = $$('.op', os); Host.look(os); let over = false, clean = [], dbl = 0, brb = 0;
   setTimeout(() => btns.forEach(b => b.classList.remove('pin')), 900);
   const picked = new Promise(res => btns.forEach(b => b.addEventListener('click', live(() => { if (!over && !b._skip) res(+b.dataset.i); })))); const kd = live(e => { const i = '1234'.indexOf(e.key); if (i > -1 && e.key && !over && !modal.classList.contains('on') && !$('.ink,.catb,.pies', ob)) btns.find(b => +b.dataset.i === i)?.click(); }); addEventListener('keydown', kd);
@@ -391,6 +395,7 @@ function medals() {
   left.forEach(p => out.set(p.id, ['Легенда Дивана', 'Було присутнє тіло. І це вже чимало.'])); return out;
 }
 async function finale() {
+  if (G.online) { Net.done(); Profile.live(null); }
   const rk = G.tm ? Team.rank() : rank(), W = G.tm ? Team.place() : -1; if (!G.tm) rk.forEach((p, i) => { p.place = i + 1; }); const gain = Profile.played(rk), M = medals(); Snd.music(null); where('Подіум'); Stage.set({ hell: 0, tens: 0, dark: .5 }); const MC = ['#ffd700', '#cfd8e3', '#e08a4a'], HT = ['min(25vh,250px)', 'min(19vh,200px)', 'min(15vh,160px)'], three = G.tm ? [0, 1] : [1, 0, 2].filter(i => rk[i]), tcol = i => { const t = i ? 1 - W : W; return `<div class="st tst" data-s="${i}" style="--m:${TEAMS[t].c};--t:${HT[i ? 2 : 0]}">${i ? '' : `<span class="crown">${ICON.crown}</span>`}<div class="avs">${Team.of(t).map(p => av(p.av, p.color)).join('')}</div><div class="bl"><strong>${TEAMS[t].n}</strong><span>${fmt(Team.sum(t))}</span></div></div>`; };
   const el = show(`<div class="pod">${three.map(i => G.tm ? tcol(i) : `<div class="st" data-s="${i}" style="--m:${MC[i]};--t:${HT[i]}">${i ? '' : `<span class="crown">${ICON.crown}</span>`}${av(rk[i].av, rk[i].color)}<div class="bl"><strong>${i + 1}</strong><span>${esc(rk[i].name)}</span><span>${fmt(rk[i].score)}</span></div></div>`).join('')}</div><div id="rest"></div>`); Host.look($('.pod', el)); Snd.drum(2.6);
   for (const i of [2, 1, 0].filter(i => three.includes(i))) { await wait(i ? 850 : 1150); $(`[data-s="${i}"]`, el).classList.add('up'); Snd.thud(); Fx.shake(.7); } Stage.set({ dark: 0, moon: 1 }); await wait(350); Snd.fanfare(); Snd.music('win'); const tk = G.tk; let left = 22; (function salute() { if (tk !== G.tk || !left--) return; Snd.rocket(); setTimeout(() => { if (tk === G.tk) Fx.firework(); }, 420); setTimeout(salute, R(450, 1100)); })(); Fx.confetti(innerWidth * .3, innerHeight * .7, 110, 800); Fx.confetti(innerWidth * .75, innerHeight * .7, 110, 800);
@@ -402,7 +407,7 @@ async function finale() {
    ПАНЕЛЬ І СТАРТ
    ============================================================ */
 $('#bHome').innerHTML = ICON.home;
-$('#bHome').onclick = () => { Snd.click(); if (!G.on && !Net.S.on) return Lobby.open(); const d = openModal(`<h2>${G.online ? 'Вийти з кімнати?' : 'Вийти в лобі?'}</h2><p>${G.online ? (Net.S.host ? 'Кімната закриється, і гра скінчиться для всіх.' : 'Гра триватиме без тебе.') : 'Поточна гра зникне разом з очками.'}</p><div class="row c mt"><button class="btn gh" data-x>Граємо далі</button><button class="btn pk" id="yes">Вийти</button></div>`); $('#yes', d).onclick = () => { closeModal(); if (Net.S.on) Room.quit(); else Lobby.open(); }; };
+$('#bHome').onclick = () => { Snd.click(); if (!G.on && !Net.S.on) return Lobby.open(); const d = openModal(`<h2>${G.online ? 'Вийти з кімнати?' : 'Вийти в лобі?'}</h2><p>${G.online ? (Net.S.host ? 'Кімната закриється, і гра скінчиться для всіх.' : G.on ? 'Гра триватиме без тебе. Передумаєш — у меню буде кнопка «Продовжити».' : 'Друзі лишаться без тебе.') : 'Поточна гра зникне разом з очками.'}</p><div class="row c mt"><button class="btn gh" data-x>Граємо далі</button><button class="btn pk" id="yes">Вийти</button></div>`); $('#yes', d).onclick = () => { closeModal(); if (Net.S.on) Room.quit(); else Lobby.open(); }; };
 const help = () => { openModal(`<h2>Як грати</h2><ul><li><b>Передай екран.</b> Пристрій ходить по колу: шторка, «Я готовий», таємна відповідь.</li><li><b>Швидкі клавіші.</b> Усі тиснуть водночас: ${KEYS.map(k => k.map(cap).join(' ')).join(', ')}. На планшеті можна пальцями по пульту.</li><li><b>Онлайн.</b> Один створює кімнату, решта заходить за кодом або посиланням. Усі ходять водночас, кожен на своєму телефоні.</li><li><b>Далі.</b> Онлайн гра йде далі, коли «Далі» натиснуть троє (або всі, якщо вас менше).</li><li><b>Очки.</b> 500 за правильну відповідь і ще до 500 за швидкість. Серія: ×1,5, далі ×2.</li><li><b>Пакості.</b> У другому раунді та фіналі. Два заряди на старті, ще по одному за кожні дві правильні поспіль. Щоразу на руці п’ять випадкових пакостей і щит, один раз їх можна змінити.</li><li><b>Бліц.</b> Правда чи брехня: дві кнопки й 8 секунд.</li><li><b>Чортове колесо.</b> Перед раундами змінює правила: подвійні очки, турбо, блекаут та інше.</li><li><b>Монетки й рівні.</b> Кожна гра дає XP і монетки за будь-яке місце. За монетки відкривай кейси, а за рівні забирай нагороди: шапки, рамки, аватари, фони.</li><li><b>Шалені раунди.</b> «Вигадай Брехню», «Намалюй Пальцем» і бос-бій проти Чорта. Хочеш зіграти в усі, обери «Раундів: Усі».</li><li><b>Не тикай Чорта забагато.</b> Образиться й змінить правила, доки не вибачишся.</li><li><b>Підмога.</b> Сокира, морозилка й ва-банк, по одному разу за гру.</li><li><b>Аукціон.</b> Став до половини очок: або плюс, або Чорту. Якщо маєш менше тисячі, він позичить.</li><li><b>Фінал.</b> Очки ×3, а нижня половина таблиці за правильну відповідь наздоганяє лідера на 35% відриву.</li></ul><div class="row c mt"><button class="btn" data-x>Зрозуміло</button></div>`); };
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, () => Snd.init(), { passive: true });
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });

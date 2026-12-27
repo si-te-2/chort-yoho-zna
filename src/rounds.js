@@ -77,7 +77,7 @@ async function drawOne(D, j, n) {
   const A = G.players[D.id], hs = humans(), many = hs.length > 1, bots = G.players.filter(p => !p.human && p !== A), sec = 20; let st = [], word = D.w[0]; show('');
   if (!A.human) { st = await decide(() => botDraw(D.a)); }
   else if (G.online) {
-    const mine = A === G.me, wall = () => { const el = show(`${hudOf('draw', j, n)}<div class="cap">Малює ${esc(A.name)}</div><div class="paper"><canvas class="dv"></canvas></div>`); G.draw = { pid: A.pid, st: [], cv: $('.dv', el) }; paintDraw(G.draw.cv, []); Snd.music('think'); Host.line('drawLook'); }; if (!mine) wall();
+    await sync(); const mine = A === G.me, wall = () => { const el = show(`${hudOf('draw', j, n)}<div class="cap">Малює ${esc(A.name)}</div><div class="paper"><canvas class="dv"></canvas></div>`); G.draw = { pid: A.pid, st: [], cv: $('.dv', el) }; paintDraw(G.draw.cv, []); Snd.music('think'); Host.line('drawLook'); }; if (!mine) wall();
     const r = await Net.gather(mine ? sketch(A, D, j, n) : new Promise(() => {}), 75000, got => { const x = got[A.pid]; return x ? { k: clamp(x.k | 0, 0, 2), s: okDraw(x.s) } : null; }, 1); G.draw = null; if (r) { st = r.s; word = D.w[r.k]; }
   } else { if (many) await passTo(A, 'Ти художник! Інші відвертаються'); const op = many ? uncurtain() : 0, r = await sketch(A, D, j, n); await op; st = okDraw(r.s); word = D.w[r.k]; }
   if (!st.length) { const el = show(`${hudOf('draw', j, n)}<div class="cap">${esc(A.name)}: чистий аркуш. Глибоко, але без очок</div>`); await Host.line('drawNone'); await wait(600); await next(el); return; }
@@ -92,6 +92,7 @@ async function drawOne(D, j, n) {
   await Host.line(!all ? 'drawLook' : oks.length === all ? 'drawAll' : !oks.length ? 'drawNone' : 'fast'); await wait(500); await next(el, j + 1 < n ? 'Наступний художник' : 'До рейтингу');
 }
 async function sketch(p, D, j, n) {
+  G.from = 0;
   const e0 = show(`${hudOf('draw', j, n, chip(p))}<div class="rint"><h2 class="pickw">Що малюєш?</h2><div class="words">${D.w.map(([g, w], k) => `<button class="btn big" data-k="${k}">${DRAWS[g][w]}</button>`).join('')}</div><p class="hint">Слово бачиш лише ти. Літери писати не можна!</p></div>`); Snd.music('calm'); Host.line('drawGo'); const tk = G.tk;
   const k = await new Promise(r => { const t = setTimeout(() => tk === G.tk && r(0), 14000); $$('[data-k]', e0).forEach(b => { b.onclick = live(() => { clearTimeout(t); Snd.lock(); r(+b.dataset.k); }); }); });
   const st = []; let col = 0, wd = 1, on = null, sent = 0, dirty = false, done; const el = show(`${hudOf('draw', j, n, `<span class="tag g">${DRAWS[D.w[k][0]][D.w[k][1]]}</span>`)}${timerHtml(45)}<div class="paper mid"><canvas class="dv me"></canvas></div><div class="dtools"><div class="dcol">${DCOL.map((c, i) => `<button data-c="${i}" style="--c:${c}" aria-label="Колір ${i + 1}" aria-pressed="${!i}"></button>`).join('')}</div><div class="dbt"><button class="btn sm gh" id="dw">Товсто</button><button class="btn sm gh" id="du">Назад</button><button class="btn sm gh" id="dx">Стерти</button><button class="btn sm pk" id="dk">Готово</button></div></div>`), cv = $('.dv', el), tm = softTimer($('.timer', el), 45, el), draw = () => paintDraw(cv, st), out = new Promise(r => { done = live(r); }); Snd.music('think'); draw();
