@@ -1,7 +1,8 @@
 /* ============================================================
    СЦЕНА (Canvas): ніч, хутори, місяць, прожектори, жаринки
    ============================================================ */
-const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* рух: слухаємось налаштувань телефона, поки гравець сам не обере в меню */
+const REDUCED = (c => typeof c === 'boolean' ? c : matchMedia('(prefers-reduced-motion: reduce)').matches)(store.get('calm', null)); document.documentElement.classList.toggle('calm', REDUCED);
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
 const shuffle = a => { a = [...a]; for (let i = a.length; i > 1;) { const j = Math.random() * i-- | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const WINTER = (d => (d.getMonth() === 11 && d.getDate() >= 6) || (d.getMonth() === 0 && d.getDate() <= 15))(new Date()); // сніг і шапка
