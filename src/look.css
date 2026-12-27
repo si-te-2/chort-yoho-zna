@@ -115,3 +115,5 @@ button.op:active{transform:translateY(5px);box-shadow:0 0 0 3px #3a0409,0 1px 0 
 @media (max-width:700px){.slots.hsl{display:flex;overflow-x:auto;scrollbar-width:none;margin-inline:-14px;padding-inline:14px;scroll-snap-type:x proximity}.slots.hsl::-webkit-scrollbar{display:none}.slots.hsl button{flex:none;width:auto;padding-inline:16px;white-space:nowrap}}
 .ctr{display:flex;justify-content:center;width:100%}
 .news+.ctr{display:flex;justify-content:center}
+.swing{animation:swing 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0}@keyframes swing{0%,100%{transform:rotate(12deg)}50%{transform:rotate(-12deg)}}
+.it{position:relative}.nw{position:absolute;top:8px;left:8px;padding:2px 8px;border-radius:99px;background:#ffd23a;color:#3a0409;font:800 12px/1.4 'Txt',sans-serif}
