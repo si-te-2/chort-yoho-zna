@@ -40,13 +40,25 @@ const Cloud = (() => {
       const fields = { ...pack(o), g: int(w.g), s: int(w.s), dg: int(w.dg), day: int(w.day), o: { stringValue: w.op.id }, ...(w.stamp ? {} : { t: { timestampValue: v.t } }) };
       try { await json(':commit', { writes: [{ update: { name, fields }, ...(w.stamp ? { updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] } : {}), currentDocument: v.none ? { exists: false } : { updateTime: v.ver } }] }); }
       catch (e) { if ((e.status === 400 || e.status === 409) && k < 3) continue; if (e.status === 403 && v.old) { await plain(); guard = 0; store.set('guard', 0); legacy = Date.now() + 3e5; return; } if (e.status === 403 && !hold) { hold = true; continue; } throw e; } // 403 на старому акаунті: нові правила ще не вставлені, пишемо по-старому
-      Inv.paid(w); guard = 1; store.set('guard', 1); clearTimeout(later); if (Inv.pending() && !w.full) later = setTimeout(() => mark(), 125000); return;
+      Inv.paid(w); await Market.publish(w.g).catch(e => console.info('Рейтинг:', e.message)); guard = 1; store.set('guard', 1); clearTimeout(later); if (Inv.pending() && !w.full) later = setTimeout(() => mark(), 125000); return;
     }
   }
   async function pull(id) {
     let user = null; try { const x = await again(() => doc(id)); user = unpack(x) || {}; user.$ = coinsOf(x); guard = user.$.old ? 0 : 1; store.set('guard', guard); } catch (e) { if (e.status !== 404) throw e; }
     const g = await again(() => doc(`${id}/games?pageSize=${Hist.MAX}&orderBy=at%20desc`)); return { user, hist: (g.documents || []).map(unpack).filter(Boolean) };
   }
+  /* рейтинг та обмін: прості записи, які читають інші гравці */
+  const enc = v => Array.isArray(v) ? { arrayValue: { values: v.map(enc) } } : typeof v === 'number' ? { integerValue: String(v) } : { stringValue: v }, dec = v => 'arrayValue' in v ? (v.arrayValue.values || []).map(dec) : 'integerValue' in v ? +v.integerValue : 'timestampValue' in v ? Date.parse(v.timestampValue) : v.stringValue;
+  const plainDoc = x => [x.name.split('/').pop(), { ...Object.fromEntries(Object.entries(x.fields || {}).map(([k, v]) => [k, dec(v)])), $: x.updateTime }], full = p => BASE.replace(/^.*?\/v1\//, '') + '/' + p, write = w => json(':commit', { writes: [w] });
+  const ask = async q => (await again(() => json(':runQuery', { structuredQuery: q }))).filter(r => r.document).map(r => plainDoc(r.document));
+  const where = (f, op, v) => ({ fieldFilter: { field: { fieldPath: f }, op, value: enc(v) } });
+  const pub = {
+    put: (p, o, stamp, fresh) => write({ update: { name: full(p), fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)])) }, updateTransforms: [{ fieldPath: stamp, setToServerValue: 'REQUEST_TIME' }], ...(fresh ? { currentDocument: { exists: false } } : {}) }),
+    turn: (p, st, ver) => write({ update: { name: full(p), fields: { st: enc(st) } }, updateMask: { fieldPaths: ['st'] }, currentDocument: ver ? { updateTime: ver } : { exists: true } }), del: p => write({ delete: full(p) }),
+    top: (c, f, n) => ask({ from: [{ collectionId: c }], orderBy: [{ field: { fieldPath: f }, direction: 'DESCENDING' }], limit: n }), find: (c, f, v, n) => ask({ from: [{ collectionId: c }], where: where(f, 'EQUAL', v), limit: n }),
+    many: async (c, ids) => (await json(':batchGet', { documents: ids.map(i => full(c + '/' + i)) })).filter(r => r.found).map(r => plainDoc(r.found)),
+    above: async (c, f, v) => { const r = await json(':runAggregationQuery', { structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: c }], where: where(f, 'GREATER_THAN', v) }, aggregations: [{ alias: 'n', count: {} }] } }); return +r[0].result.aggregateFields.n.integerValue; }
+  };
   /* черга: що ще не доїхало до хмари; пробуємо після кожної гри, при старті й коли з’явився інтернет */
   let run = null; const mark = (o = {}) => { const a = acc(); if (!on || !a || !a.cloud) return; const q = store.get('sync', { p: 0, g: [] }); store.set('sync', { p: 1, g: [...new Set([...q.g, ...(o.g || [])])] }); flush().catch(() => {}); };
   function flush() {
@@ -55,12 +67,12 @@ const Cloud = (() => {
   }
   addEventListener('online', () => flush().catch(() => {}));
   return {
-    on, text, mark, flush, pull, get guard() { return !!guard; },
+    on, text, mark, flush, pull, ...pub, get guard() { return !!guard; },
     async signUp(email, password) { const a = keep({ ...await auth('signUp', { email, password, returnSecureToken: true }), kind: 'new' }, 'mail'); auth('sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: idt }).catch(() => {}); return a; },
     signIn: async (email, password) => keep({ ...await again(() => auth('signInWithPassword', { email, password, returnSecureToken: true })), kind: '' }, 'mail'),
     google: async cred => { const d = await again(() => auth('signInWithIdp', { postBody: 'id_token=' + encodeURIComponent(cred) + '&providerId=google.com', requestUri: location.origin, returnSecureToken: true })); if (!d.idToken) throw new Error('EMAIL_EXISTS'); return keep(d, 'google'); },
     async addPassword(email, password) { const a = acc(), d = await auth('update', { idToken: await token(), email, password, returnSecureToken: true }); idt = d.idToken || ''; exp = d.idToken ? Date.now() + (+d.expiresIn - 120) * 1000 : 0; if (d.refreshToken) store.set('auth', { ...a, rt: d.refreshToken }); },
     reset: email => auth('sendOobCode', { requestType: 'PASSWORD_RESET', email }), out() { idt = ''; exp = 0; },
-    async wipe() { const a = acc(), t = await token(); for (;;) { const g = await doc(`${a.id}/games?pageSize=100`); if (!g.documents || !g.documents.length) break; for (const x of g.documents) await doc(`${a.id}/games/${x.name.split('/').pop()}`, 'DELETE'); } await doc(a.id, 'DELETE'); await auth('delete', { idToken: t }); }
+    async wipe() { const a = acc(), t = await token(); await Market.wipe().catch(() => {}); for (;;) { const g = await doc(`${a.id}/games?pageSize=100`); if (!g.documents || !g.documents.length) break; for (const x of g.documents) await doc(`${a.id}/games/${x.name.split('/').pop()}`, 'DELETE'); } await doc(a.id, 'DELETE'); await auth('delete', { idToken: t }); }
   };
 })();
