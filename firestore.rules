@@ -1,14 +1,46 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Кожен бачить і змінює лише свій профіль та свою історію
+
+    // Кожен бачить і змінює лише своє
+    function mine(uid) { return request.auth != null && request.auth.uid == uid; }
+
+    // Запис профілю: d — сам профіль, g — скільки монеток зароблено за весь час, s — скільки витрачено,
+    // t — коли востаннє щось зароблено, day і dg — день та скільки було зароблено на його початок, o — номер операції
+    function shape(n) {
+      return n.keys().hasOnly(['d', 'at', 'g', 's', 't', 'day', 'dg', 'o']) && n.keys().hasAll(['d', 'at', 'g', 's', 't', 'day', 'dg', 'o'])
+        && n.d is string && n.d.size() < 20000 && n.at is int && n.o is string && n.o.size() < 40 && n.t is timestamp
+        && n.g is int && n.s is int && n.dg is int && n.day is int && n.g <= 10000000 && n.s >= 0 && n.s <= n.g
+        && n.day * 86400000 <= request.time.toMillis() && request.time.toMillis() < (n.day + 1) * 86400000;
+    }
+
+    // Новий акаунт: 150 монеток на старті й не більше 200 згори
+    function fresh(n) { return n.g >= 150 && n.g <= 350 && n.dg == 150 && n.t == request.time; }
+
+    // Не більше 200 монеток за раз, не частіше ніж раз на 2 хвилини, до 2000 на добу; витрачене назад не повертається
+    function normal(o, n) {
+      return n.g >= o.g && n.g - o.g <= 200 && n.s >= o.s
+        && n.dg == (o.day == n.day ? o.dg : o.g) && n.g - n.dg <= 2000
+        && (n.g == o.g ? n.t == o.t : (n.t == request.time && request.time >= o.t + duration.value(2, 'm')));
+    }
+
+    // Акаунт, створений до цих правил: монетки один раз переїжджають із тексту профілю
+    function hasOld(o) { return o.d.matches('.*"inv":[{]"g":[0-9]{1,8},"s":[0-9]{1,8},.*'); }
+    function oldG(o) { return hasOld(o) ? int(o.d.split('"inv":[{]"g":')[1].split(',')[0]) : 150; }
+    function oldS(o) { return hasOld(o) ? int(o.d.split('"inv":[{]"g":[0-9]{1,8},"s":')[1].split(',')[0]) : 0; }
+    function moved(o, n) {
+      return n.t == request.time && n.dg == oldG(o) && n.g >= oldG(o) && n.g <= oldG(o) + 200 && (n.s >= oldS(o) || n.s == n.g);
+    }
+
     match /users/{uid} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['d', 'at']) && request.resource.data.d.size() < 20000;
+      allow read, delete: if mine(uid);
+      allow create: if mine(uid) && shape(request.resource.data) && fresh(request.resource.data);
+      allow update: if mine(uid) && shape(request.resource.data)
+        && ('g' in resource.data ? normal(resource.data, request.resource.data) : moved(resource.data, request.resource.data));
+
       match /games/{game} {
-        allow read, delete: if request.auth != null && request.auth.uid == uid;
-        allow create, update: if request.auth != null && request.auth.uid == uid
+        allow read, delete: if mine(uid);
+        allow create, update: if mine(uid)
           && request.resource.data.keys().hasOnly(['d', 'at']) && request.resource.data.d.size() < 60000;
       }
     }

@@ -18,15 +18,35 @@ const Inv = (() => {
   const START = 150, num = v => clamp(Math.floor(+v) || 0, 0, 1e7), MAX = PRIZE.length - 1;
   const fix = o => { o = o && typeof o === 'object' ? o : {}; const own = [...new Set((Array.isArray(o.own) ? o.own : []).filter(x => Object.hasOwn(ITEMS, x)))]; return { g: 'g' in o ? num(o.g) : START, s: num(o.s), own, lv: clamp(num(o.lv), 1, MAX), bg: own.includes(o.bg) ? o.bg : '', de: own.includes(o.de) ? o.de : '', home: Home.fix(o.home), t: +o.t || 0 }; };
   const get = () => fix(store.get('inv', null)), apply = () => { const i = get(); Stage.skin(Profile.me() ? i.bg : '', Profile.me() ? i.de : ''); Hub.tick(); }, set = o => { store.set('inv', o); Cloud.mark(); apply(); };
-  const coins = () => { const i = get(); return Math.max(0, i.g - i.s); }, earn = n => { const i = get(); i.g = num(i.g + n); set(i); };
-  const give = id => { const i = get(), dup = i.own.includes(id), back = dup ? BACK[ITEMS[id].q] : 0; if (dup) i.g = num(i.g + back); else i.own.push(id); set(i); return { id, dup, back }; };
+  const coins = () => { const i = get(); return Math.max(0, i.g - i.s); }, earn = n => { const i = get(); i.g = num(i.g + n); note(n, 0); set(i); };
+  /* Банк: g і s — монетки, які підтвердив акаунт; pg і ps — зароблене й витрачене, що ще туди їде.
+     Акаунт головніший за телефон: виправлене в пам’яті браузера число після синхронізації зникає,
+     а база приймає не більше 200 монеток за 2 хвилини й 2000 на добу (firestore.rules). */
+  const RATE = 200, DAILY = 2000, uid = () => { const a = store.get('auth', null); return a && a.cloud ? a.id : ''; };
+  const bank = () => { const b = store.get('bank', null); return b && typeof b === 'object' && b.id && b.id === uid() ? { id: b.id, g: num(b.g), s: num(b.s), pg: num(b.pg), ps: num(b.ps), op: b.op || null } : null; };
+  const note = (g, s) => { const b = bank(); if (b) { b.pg = num(b.pg + g); b.ps = num(b.ps + s); store.set('bank', b); } };
+  /* звірити телефон з акаунтом: v — що записано в базі, a — що на телефоні */
+  function settle(v, plus, a = get()) {
+    let b = bank(); if (b && b.op && v.o && b.op.id === v.o) { b.pg = num(b.pg - b.op.g); b.ps = num(b.ps - b.op.s); b.op = null; } // минулий запис таки доїхав
+    if (!b) { b = { id: uid(), pg: 0, ps: 0, op: null }; if (plus || v.none) b.pg = clamp(a.g - a.s - START, 0, 1000); else if (v.old) { b.pg = num(a.g - v.g); b.ps = num(a.s - v.s); } else if (store.get('sync', { p: 0 }).p) { b.pg = clamp(a.g - v.g, 0, 500); b.ps = clamp(a.s - v.s, 0, 500); } }
+    else if (v.old && !v.none) { b.pg = plus ? b.pg : num(a.g - v.g); b.ps = plus ? b.ps : num(a.s - v.s); }
+    b.g = v.g; b.s = v.s; store.set('bank', b); return { g: num(b.g + b.pg), s: num(b.s + b.ps), b };
+  }
+  /* наступний запис у базу за тими самими правилами, що перевіряє вона */
+  function bill(v, now, hold) {
+    const r = settle(v, false), i = get(); if (i.g !== r.g || i.s !== r.s) { i.g = r.g; i.s = r.s; store.set('inv', i); apply(); } const b = r.b, day = Math.floor(now / 864e5), dg = v.old ? v.g : v.day === day ? v.dg : v.g, room = hold ? 0 : v.old ? RATE : now - Date.parse(v.t) > 121000 ? Math.min(RATE, dg + DAILY - v.g) : 0;
+    const eg = clamp(b.pg, 0, Math.max(0, room)), g = v.g + eg, es = clamp(b.ps, 0, Math.max(0, g - v.s)), op = { id: Math.random().toString(36).slice(2, 14), g: eg, s: es }; b.op = op; store.set('bank', b); return { g, s: Math.min(v.s + es, g), dg, day, op, stamp: !!v.old || eg > 0, full: !v.old && dg + DAILY <= g };
+  }
+  function paid(w) { const b = bank(); if (!b || !b.op || b.op.id !== w.op.id) return; b.g = w.g; b.s = w.s; b.pg = num(b.pg - w.op.g); b.ps = num(b.ps - w.op.s); b.op = null; store.set('bank', b); }
+  const give = id => { const i = get(), dup = i.own.includes(id), back = dup ? BACK[ITEMS[id].q] : 0; if (dup) { i.g = num(i.g + back); note(back, 0); } else i.own.push(id); set(i); return { id, dup, back }; };
   const pool = c => Object.keys(ITEMS).filter(k => !ITEMS[k].lv && (!CASES[c].ny || ITEMS[k].ny));
   function roll(c) { const w = CASES[c].w, p = pool(c); let r = Math.random() * 100, q = 0; while (q < 3 && (r -= w[q]) >= 0) q++; return pick(p.filter(k => ITEMS[k].q === q)); }
-  function open(c, free) { if (!free) { const i = get(); if (i.g - i.s < CASES[c].p) return null; i.s += CASES[c].p; store.set('inv', i); } return give(roll(c)); }
+  function open(c, free) { if (!free) { const i = get(); if (i.g - i.s < CASES[c].p) return null; i.s += CASES[c].p; note(0, CASES[c].p); store.set('inv', i); } return give(roll(c)); }
   return {
     START, MAX, get, set, coins, earn, give, pool, roll, open, apply, has: id => !ITEMS[id] || get().own.includes(id), avatars: () => [...AV_KEYS, ...get().own.filter(k => ITEMS[k].t === 'a')],
     ready: () => { const m = Profile.me(); return m ? Awards.level(m.xp | 0).n > get().lv : false; },
-    merge(b, plus) { const a = get(); b = fix(b); const n = plus ? b : b.t > a.t ? b : a, own = [...new Set([...a.own, ...b.own])]; store.set('inv', { g: plus ? num(a.g + b.g - START) : Math.max(a.g, b.g), s: plus ? num(a.s + b.s) : Math.max(a.s, b.s), own, lv: Math.max(a.lv, b.lv), bg: n.bg || (plus ? a.bg : ''), de: n.de || (plus ? a.de : ''), home: Home.merge(a.home, b.home), t: Math.max(a.t, b.t) }); },
+    note, bill, paid, pending: () => { const b = bank(); return b ? b.pg : 0; },
+    merge(b, plus, v) { const a = get(), c = v && uid() ? settle(v, plus, a) : null; b = fix(b); const n = plus ? b : b.t > a.t ? b : a, own = [...new Set([...a.own, ...b.own])]; store.set('inv', { g: c ? c.g : plus ? num(a.g + b.g - START) : Math.max(a.g, b.g), s: c ? c.s : plus ? num(a.s + b.s) : Math.max(a.s, b.s), own, lv: Math.max(a.lv, b.lv), bg: n.bg || (plus ? a.bg : ''), de: n.de || (plus ? a.de : ''), home: Home.merge(a.home, b.home), t: Math.max(a.t, b.t) }); },
     wear(id) { const t = ITEMS[id] ? ITEMS[id].t : 'a', i = get(); if (t === 'b' || t === 'd') { const k = t === 'b' ? 'bg' : 'de'; i[k] = i[k] === id ? '' : id; i.t = Date.now(); set(i); } else { const m = Profile.me(); Profile.save({ av: t === 'a' ? avSwap(m.av, id) : avWear(m.av, id) }); } },
     worn(id) { const i = get(); return i.bg === id || i.de === id || String((Profile.me() || {}).av).split('+').includes(id); }
   };

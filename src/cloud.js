@@ -25,19 +25,37 @@ const Cloud = (() => {
   const again = async f => { for (let k = 0; ; k++) try { return await f(); } catch (e) { if (e.message !== 'NET' || k > 2) throw e; await new Promise(r => setTimeout(r, 700 * (k + 1))); } };
   const doc = async (path, method = 'GET', fields) => call(DOC + path, { method, headers: { Authorization: 'Bearer ' + await token(), ...(fields ? { 'Content-Type': 'application/json' } : {}) }, ...(fields ? { body: JSON.stringify({ fields }) } : {}) });
   const pack = (o, at) => ({ d: { stringValue: JSON.stringify(o) }, at: { integerValue: String(at || Date.now()) } }), unpack = x => { try { return JSON.parse(x.fields.d.stringValue); } catch (e) { return null; } };
+  /* монетки з бази: нові акаунти мають окремі поля, старі — число в тексті профілю (old), порожні — none */
+  const coinsOf = x => {
+    const f = x && x.fields; if (!f) return { g: Inv.START, s: 0, old: 1, none: 1 }; if (f.g) return { g: +f.g.integerValue, s: +f.s.integerValue, dg: +f.dg.integerValue, day: +f.day.integerValue, t: f.t.timestampValue, o: f.o.stringValue, ver: x.updateTime };
+    const m = /"inv":[{]"g":([0-9]{1,8}),"s":([0-9]{1,8}),/.exec(f.d ? f.d.stringValue : ''); return { g: m ? +m[1] : Inv.START, s: m ? +m[2] : 0, old: 1, ver: x.updateTime };
+  };
+  const BASE = DOC.slice(0, -7), json = async (m, body) => call(BASE + m, { method: 'POST', headers: { Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  /* профіль пишемо разом із монетками одним записом; якщо інший пристрій устиг раніше, читаємо ще раз */
+  let guard = store.get('guard', 0), legacy = 0, later = 0;
+  async function push(a) {
+    const name = BASE.replace(/^.*?\/v1\//, '') + '/users/' + a.id, plain = () => doc(a.id, 'PATCH', pack(Profile.data())); if (Date.now() < legacy) return plain();
+    for (let k = 0, hold = false; ; k++) {
+      const r = (await json(':batchGet', { documents: [name] }))[0], v = coinsOf(r.found), w = Inv.bill(v, Date.parse(r.readTime), hold), o = Profile.data(), int = n => ({ integerValue: String(n) }); o.inv = { ...o.inv, g: w.g, s: w.s };
+      const fields = { ...pack(o), g: int(w.g), s: int(w.s), dg: int(w.dg), day: int(w.day), o: { stringValue: w.op.id }, ...(w.stamp ? {} : { t: { timestampValue: v.t } }) };
+      try { await json(':commit', { writes: [{ update: { name, fields }, ...(w.stamp ? { updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] } : {}), currentDocument: v.none ? { exists: false } : { updateTime: v.ver } }] }); }
+      catch (e) { if ((e.status === 400 || e.status === 409) && k < 3) continue; if (e.status === 403 && v.old) { await plain(); guard = 0; store.set('guard', 0); legacy = Date.now() + 3e5; return; } if (e.status === 403 && !hold) { hold = true; continue; } throw e; } // 403 на старому акаунті: нові правила ще не вставлені, пишемо по-старому
+      Inv.paid(w); guard = 1; store.set('guard', 1); clearTimeout(later); if (Inv.pending() && !w.full) later = setTimeout(() => mark(), 125000); return;
+    }
+  }
   async function pull(id) {
-    let user = null; try { user = unpack(await again(() => doc(id))); } catch (e) { if (e.status !== 404) throw e; }
+    let user = null; try { const x = await again(() => doc(id)); user = unpack(x) || {}; user.$ = coinsOf(x); guard = user.$.old ? 0 : 1; store.set('guard', guard); } catch (e) { if (e.status !== 404) throw e; }
     const g = await again(() => doc(`${id}/games?pageSize=${Hist.MAX}&orderBy=at%20desc`)); return { user, hist: (g.documents || []).map(unpack).filter(Boolean) };
   }
   /* черга: що ще не доїхало до хмари; пробуємо після кожної гри, при старті й коли з’явився інтернет */
   let run = null; const mark = (o = {}) => { const a = acc(); if (!on || !a || !a.cloud) return; const q = store.get('sync', { p: 0, g: [] }); store.set('sync', { p: 1, g: [...new Set([...q.g, ...(o.g || [])])] }); flush().catch(() => {}); };
   function flush() {
     const a = acc(); if (!on || !a || !a.cloud) return Promise.resolve(); if (run) return run;
-    return run = (async () => { for (;;) { const q = store.get('sync', { p: 0, g: [] }); if (!q.p && !q.g.length) return; if (q.g.length) { const id = q.g[0], m = Hist.all().find(x => x.id === id); if (m) await doc(`${a.id}/games/${id}`, 'PATCH', pack(m, m.at)); const n = store.get('sync', q); store.set('sync', { ...n, g: n.g.filter(x => x !== id) }); continue; } store.set('sync', { p: 0, g: [] }); try { await doc(a.id, 'PATCH', pack(Profile.data())); } catch (e) { const n = store.get('sync', q); store.set('sync', { ...n, p: 1 }); throw e; } } })().finally(() => { run = null; });
+    return run = (async () => { for (;;) { const q = store.get('sync', { p: 0, g: [] }); if (!q.p && !q.g.length) return; if (q.g.length) { const id = q.g[0], m = Hist.all().find(x => x.id === id); if (m) await doc(`${a.id}/games/${id}`, 'PATCH', pack(m, m.at)); const n = store.get('sync', q); store.set('sync', { ...n, g: n.g.filter(x => x !== id) }); continue; } store.set('sync', { p: 0, g: [] }); try { await push(a); } catch (e) { const n = store.get('sync', q); store.set('sync', { ...n, p: 1 }); throw e; } } })().finally(() => { run = null; });
   }
   addEventListener('online', () => flush().catch(() => {}));
   return {
-    on, text, mark, flush, pull,
+    on, text, mark, flush, pull, get guard() { return !!guard; },
     async signUp(email, password) { const a = keep({ ...await auth('signUp', { email, password, returnSecureToken: true }), kind: 'new' }, 'mail'); auth('sendOobCode', { requestType: 'VERIFY_EMAIL', idToken: idt }).catch(() => {}); return a; },
     signIn: async (email, password) => keep({ ...await again(() => auth('signInWithPassword', { email, password, returnSecureToken: true })), kind: '' }, 'mail'),
     google: async cred => { const d = await again(() => auth('signInWithIdp', { postBody: 'id_token=' + encodeURIComponent(cred) + '&providerId=google.com', requestUri: location.origin, returnSecureToken: true })); if (!d.idToken) throw new Error('EMAIL_EXISTS'); return keep(d, 'google'); },

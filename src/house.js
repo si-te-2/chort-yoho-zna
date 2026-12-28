@@ -29,7 +29,7 @@ function roomArt(h, petName = '', full = 100) {
 const Home = (() => {
   const DAY = 864e5, get = () => Inv.get().home, fullNow = p => clamp(Math.round(p.f - (Date.now() - p.at) / DAY * 40), 0, 100); // за два з половиною дні зголодніє, але нікуди не втече
   const put = f => { const i = Inv.get(); f(i.home, i); i.home.t = Date.now(); Inv.set(i); }, code = (h = get()) => HKEYS.map(k => h.set[k] || 0).join('') + petStage(h.pet.x) + h.pet.c;
-  const buy = (n, f) => { const i = Inv.get(); if (i.g - i.s < n) { Snd.wah(); Host.line('poor', {}, 'sad'); toast(`Треба ${n} монеток. Зіграй ще гру!`); return false; } i.s += n; f(i.home); i.home.t = Date.now(); Inv.set(i); return true; };
+  const buy = (n, f) => { const i = Inv.get(); if (i.g - i.s < n) { Snd.wah(); Host.line('poor', {}, 'sad'); toast(`Треба ${n} монеток. Зіграй ще гру!`); return false; } i.s += n; Inv.note(0, n); f(i.home); i.home.t = Date.now(); Inv.set(i); return true; };
   let slot = 'pet', el = null;
   const TALK = [['Їстоньки… Хоч вуглик!', 'Живіт співає романси.', 'Я вже дивлюся на твої шкарпетки.'], ['Гладь ще!', 'Мур. Тобто гар-р.', 'Ти мій улюблений грішник.', 'Коли в гру?', 'Я підріс? Скажи, що підріс!'], ['Ням! Ще!', 'Оце я розумію, господар!', 'Смачно, аж ріжки сверблять.']], talk = k => { const b = $('.ptalk', el); if (!b) return; b.textContent = pick(TALK[k]); b.classList.add('on'); clearTimeout(talk.t); talk.t = setTimeout(() => b.classList.remove('on'), 2600); };
   function html() {
