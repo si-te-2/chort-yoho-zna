@@ -38,6 +38,7 @@ function Mqtt(url, topic, onMsg, onDrop) {
       heard = Date.now(); const add = new Uint8Array(e.data), all = new Uint8Array(buf.length + add.length); all.set(buf); all.set(add, buf.length); buf = all;
       while (buf.length > 1) {
         let len = 0, m = 1, i = 1, b; do { if (i >= buf.length) return; b = buf[i++]; len += (b & 127) * m; m *= 128; } while (b & 128 && i < 6); if (buf.length < i + len) return;
+        if (len > 4e5) return kill(); // надто великий пакет: це не наша гра
         const type = buf[0] >> 4, body = buf.slice(i, i + len); buf = buf.slice(i + len);
         if (type === 2) { if (body[1]) { clearTimeout(late); no(new Error('refused')); return kill(); } ws.send(packet(0x82, [0, 1, ...str(topic), 0])); }
         else if (type === 9) { clearTimeout(late); up = true; ping = setInterval(() => { if (Date.now() - heard > 24000) return kill(); try { ws.send(new Uint8Array([0xC0, 0])); } catch (x) { kill(); } }, 9000); ok(); }
@@ -53,7 +54,7 @@ const Net = (() => {
   const TOPIC = 'chort-yoho-zna/v16/', FRESH = 9000, GONE = 45000, TAKE = 20000, uid = () => Math.random().toString(36).slice(2, 10);
   const S = { on: false }; let mq = null, timers = [], tries = 0, waiters = new Map(), pend = null, lock = null, ses = 0;
   const ui = {}; // onRoom, onStart, onLobby, onKick, onInput, onState — ставить game.js
-  const str = (v, n) => String(v ?? '').slice(0, n), okPlayer = p => p && typeof p === 'object' ? { pid: str(p.pid, 20), name: str(p.name, 20).trim() || 'Безіменний', av: okAv(p.av) || 'imp', color: COLORS.includes(p.color) ? p.color : COLORS[0], human: !!p.human, h: okHouse(str(p.h, 12)), skill: clamp(+p.skill || .5, 0, 1), t: p.t === 0 || p.t === 1 ? p.t : null } : null;
+  const str = (v, n) => String(v ?? '').slice(0, n), okId = v => /^[a-z0-9]{1,20}$/i.test(v) ? v : '', okPlayer = p => p && typeof p === 'object' ? { pid: okId(str(p.pid, 20)), name: str(p.name, 20).trim() || 'Безіменний', av: okAv(p.av) || 'imp', color: COLORS.includes(p.color) ? p.color : COLORS[0], human: !!p.human, h: okHouse(str(p.h, 12)), skill: clamp(+p.skill || .5, 0, 1), t: p.t === 0 || p.t === 1 ? p.t : null } : null;
   const okCfg = c => ({ rounds: [3, 4, 5, 8].includes(+c?.rounds) ? +c.rounds : 5, qn: clamp(c?.qn | 0, 1, 3), sec: [15, 20, 30].includes(+c?.sec) ? +c.sec : 15, lv: clamp(c?.lv | 0, 0, 4), tm: [2, 3].includes(+c?.tm) ? +c.tm : 0 });
   const cap = () => S.cfg.tm ? S.cfg.tm * 2 : 8;
   function balance() { const n = S.cfg.tm; if (!S.host || !n) return; while (S.ps.length > n * 2) { const i = S.ps.map(p => p.human).lastIndexOf(false); if (i < 0) break; S.ps.splice(i, 1); } const c = [0, 0]; S.ps.forEach(p => { if (p.t == null || c[p.t] >= n) p.t = c[0] <= c[1] && c[0] < n ? 0 : 1; c[p.t]++; }); }
@@ -102,8 +103,12 @@ const Net = (() => {
   async function awake() { try { lock = await navigator.wakeLock.request('screen'); } catch (e) { lock = null; } } // щоб екран не гас посеред гри
   const changed = () => { if (S.st === 'lobby') balance(); save(); beat(); ui.onRoom && ui.onRoom(); };
 
+  /* захист від спаму в публічному каналі: не більш як 90 повідомлень за секунду від одного й 240 від усіх */
+  let rate = new Map(), rateT = 0, rateN = 0;
+  const flood = f => { const t = Date.now(); if (t - rateT > 1000) { rateT = t; rateN = 0; rate = new Map(); } const n = (rate.get(f) || 0) + 1; rate.set(f, n); return ++rateN > 240 || n > 90; };
   function got(m) {
-    if (typeof m.f !== 'string' || !S.on) return;
+    if (typeof m.f !== 'string' || !okId(m.f) || !S.on || (m.f !== S.hostPid && m.f !== S.pid && flood(m.f))) return; if (m.k != null && !(m.k >= 0 && m.k < 900)) return;
+    if (!(m.f in S.seen) && Object.keys(S.seen).length > 60) return;
     if (m.f === S.pid) { if (!m.u || m.u === S.u) return; if (m.u > S.u) { leave(true, true); ui.onYield && ui.onYield(); } else if (m.t !== 'own') send({ t: 'own' }); return; } // та сама людина відкрила гру ще десь: грає новіша вкладка
     S.seen[m.f] = Date.now(); if (m.t === 'bye') S.seen[m.f] = 0;
     if ((m.t === 'hb' || m.t === 'nh') && S.hostPid && m.f !== S.hostPid) {

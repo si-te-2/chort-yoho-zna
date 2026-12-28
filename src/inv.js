@@ -73,7 +73,7 @@ const Hub = (() => {
   }
   function prize(d, r, title, c) {
     const it = ITEMS[r.id], q = it.q, w = it.t; if (!d.isConnected) return; d.innerHTML = `<div class="prz q${q}"><small>${title || RAR[q]}</small><div class="glow">${thumb(r.id)}</div><h2>${it.n}</h2><p>${r.dup ? `Таке вже є. Повертаю ${r.back} монеток` : SLOT[w]}</p><div class="row c mt">${r.dup || Inv.worn(r.id) ? '' : `<button class="btn cy" id="pw">${w === 'b' || w === 'd' ? 'Поставити' : 'Одягти'}</button>`}${c ? `<button class="btn pk" id="pa">Ще ${price(CASES[c].p)}</button>` : ''}<button class="btn gh" data-x>Готово</button></div></div>`;
-    if (r.dup) Snd.coin(); else if (q > 1) { Snd.fanfare(); Fx.confetti(innerWidth / 2, innerHeight * .45, 130, 760); if (q > 2) Fx.shake(.7); } else { Snd.right(); Fx.sparks(innerWidth / 2, innerHeight * .4, 30, '#ffd700'); } if (!title) Host.line(r.dup ? 'caseDup' : q > 1 ? 'caseGood' : 'caseOk', {}, 'clap');
+    if (r.dup) Snd.coin(); else if (q > 1) { Snd.fanfare(); Fx.confetti(innerWidth / 2, innerHeight * .45, 130, 760); if (q > 2) Fx.shake(.7); Motion.stamp(q > 2 ? 'Легендарна!' : 'Епічна!', q > 2 ? 'gold' : 'epic', { at: [innerWidth / 2, innerHeight * .2], hold: 1500 }); } else { Snd.right(); Fx.sparks(innerWidth / 2, innerHeight * .4, 30, '#ffd700'); } if (!title) Host.line(r.dup ? 'caseDup' : q > 1 ? 'caseGood' : 'caseOk', {}, 'clap');
     const a = $('#pw', d), b = $('#pa', d); if (a) a.onclick = () => { Snd.pass(); Inv.wear(r.id); closeModal(); if (el && el.isConnected) draw(); toast(w === 'b' || w === 'd' ? 'Глянь, як змінилось меню!' : 'Одягнено!'); }; if (b) b.onclick = () => { Snd.click(); spin(c); };
   }
 

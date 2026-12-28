@@ -12,6 +12,15 @@ const Stage = (() => {
   const cv = document.getElementById('bg'), cx = cv.getContext('2d', { alpha: false });
   let W, H, D, C = SCENES.std, deco = '', menu = 0, sprite, bulb = [], fwT = 0, still, beat = 0, hell = 0, tens = 0, dark = 0, moon = 1, last = 0, glowSprite;
   const T = { hell: 0, tens: 0, dark: 0, moon: 1 };
+  /* промені з центру та візерунок раунду; flash — зелений або червоний спалах на всю сцену */
+  let ray = [255, 150, 40], rayT = ray, pat = '', patK = 0, tile = null, ang = 0, fl = 0, flC = [90, 235, 110]; const FL = { ok: [80, 235, 100], bad: [255, 30, 40], gold: [255, 205, 50] };
+  function mkTile(p) { const s = 56, c = document.createElement('canvas'); c.width = c.height = s; const g = c.getContext('2d'); g.strokeStyle = g.fillStyle = '#fff'; g.lineWidth = 1.5; if (p === 'dots') { g.beginPath(); g.arc(14, 14, 3, 0, 7); g.arc(42, 42, 3, 0, 7); g.fill(); } else if (p === 'grid') { g.strokeRect(0, 0, s, s); } else if (p === 'hazard') { g.beginPath(); for (const x of [-56, 0, 56]) { g.moveTo(x, 56); g.lineTo(x + 56, 0); g.lineTo(x + 84, 0); g.lineTo(x + 28, 56); g.closePath(); } g.fill(); } else return null; return cx.createPattern(c, 'repeat'); }
+  function rays(t, dt) {
+    ang += dt * (REDUCED ? 0 : .07 + tens * .35 + hell * .16 + fl * .5); ray = ray.map((v, i) => lerp(v, rayT[i], .06)); fl *= .965 ** (dt * 60); const on = G.on ? 1 : .55, c = ray.map((v, i) => lerp(v, flC[i], Math.min(1, fl * 1.4)) | 0), x = W / 2, y = H * .36, L = Math.hypot(W, H) * .75, al = (.085 + beat * .05 + fl * .22 + tens * .05) * on * (1 - dark * .75), g = cx.createRadialGradient(x, y, 0, x, y, L); g.addColorStop(0, `rgba(${c},${al * .35})`); g.addColorStop(.25, `rgba(${c},${al})`); g.addColorStop(1, `rgba(${c},0)`);
+    cx.fillStyle = g; cx.beginPath(); for (let i = 0; i < 13; i++) { const a = ang + i * Math.PI * 2 / 13; cx.moveTo(x, y); cx.lineTo(x + Math.cos(a) * L * 1.3, y + Math.sin(a) * L * 1.3); cx.lineTo(x + Math.cos(a + .24) * L * 1.3, y + Math.sin(a + .24) * L * 1.3); } cx.fill();
+    patK = lerp(patK, pat ? 1 : 0, .05); if (patK > .02 && pat) { cx.globalAlpha = patK * (.05 + beat * .025 + fl * .06); if (tile) { const d = REDUCED ? 0 : (t / 55) % (56 * D); cx.save(); cx.scale(D, D); cx.translate(-d / D, pat === 'hazard' ? 0 : -d / D); cx.fillStyle = tile; cx.fillRect(0, 0, W / D + 60, H * .82 / D + 60); cx.restore(); } else if (pat === 'rings') { cx.strokeStyle = `rgb(${c})`; cx.lineWidth = 3 * D; cx.globalAlpha *= 3; for (let i = 0; i < 6; i++) { const r = ((i + (REDUCED ? 0 : t / 2600) % 1) / 6) * L; cx.beginPath(); cx.arc(x, y, r, 0, 7); cx.stroke(); } } cx.globalAlpha = 1; }
+    if (fl > .03) { const v = cx.createRadialGradient(x, H / 2, Math.min(W, H) * .3, x, H / 2, Math.max(W, H) * .7); v.addColorStop(0, `rgba(${flC},0)`); v.addColorStop(1, `rgba(${flC},${fl * .5})`); cx.fillStyle = v; cx.fillRect(0, 0, W, H); }
+  }
   const embers = Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), s: R(.6, 2.4), v: R(.02, .08), p: R(0, 6) }));
   let fall = []; const flakes = WINTER ? Array.from({ length: 24 }, () => ({ x: Math.random(), y: Math.random(), s: R(1, 3.4), v: R(.03, .09), p: R(0, 6) })) : [];
   function hut(g, x, y, s, col) { // мазанка неоном
@@ -71,7 +80,7 @@ const Stage = (() => {
     beat *= .9 ** (dt * 60); const k = 1 - .94 ** (dt * 60); hell = lerp(hell, T.hell, k); tens = lerp(tens, T.tens, k); dark = lerp(dark, T.dark, k * 1.5); moon = lerp(moon, T.moon, k * .7);
     cx.globalCompositeOperation = 'source-over'; cx.drawImage(still, 0, 0); drawMoon(t);
     if (hell > .02) { cx.fillStyle = `rgba(140,0,20,${hell * .5})`; cx.fillRect(0, 0, W, H); }
-    cx.globalCompositeOperation = 'lighter';
+    cx.globalCompositeOperation = 'lighter'; rays(t, dt);
     const n = 3; for (let i = 0; i < n; i++) { const c0 = (C.beam || BEAM_COL)[i % 4], c = [lerp(c0[0], 255, hell), lerp(c0[1], 40, hell), lerp(c0[2], 20, hell)].map(v => v | 0), sp = REDUCED ? 0 : 1, a = Math.sin(t / (1900 - tens * 900) * sp + i * 1.9) * (.42 + beat * .1) + (i - (n - 1) / 2) * -.1, x = W * (i + .5) / n, L = H * 1.15, w = .13 + beat * .02, al = (.028 + beat * .035) * (1 - dark * .8);
       const g = cx.createLinearGradient(x, 0, x + Math.sin(a) * L, Math.cos(a) * L); g.addColorStop(0, `rgba(${c},${al * 2.2})`); g.addColorStop(.5, `rgba(${c},${al * .8})`); g.addColorStop(1, `rgba(${c},0)`); cx.fillStyle = g; cx.beginPath(); cx.moveTo(x - 5 * D, -5); cx.lineTo(x + Math.sin(a - w) * L, Math.cos(a - w) * L); cx.lineTo(x + Math.sin(a + w) * L, Math.cos(a + w) * L); cx.lineTo(x + 5 * D, -5); cx.fill(); }
     for (const e of embers) { e.y -= e.v * dt * (1 + tens * 1.5 + hell * 2.5); e.x += Math.sin(t / 900 + e.p) * .0006; if (e.y < -.03) { e.y = 1.03; e.x = Math.random(); } const s = e.s * 7 * D * (1 + hell * .6); cx.globalAlpha = (.35 + .4 * Math.sin(t / 260 + e.p * 9)) * clamp(e.y * 2.2, 0, 1); cx.drawImage(glowSprite, e.x * W - s / 2, e.y * H - s / 2, s, s); } cx.globalAlpha = 1;
@@ -80,7 +89,7 @@ const Stage = (() => {
     const p = tens * (REDUCED ? .3 : .3 + .3 * Math.sin(t / 170)) + hell * .22 + dark * .5; if (p > .01) { const g = cx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .25, W / 2, H / 2, Math.max(W, H) * .72); g.addColorStop(0, `rgba(10,0,16,${dark * .45})`); g.addColorStop(1, `rgba(${tens > dark ? 190 : 8},0,${tens > dark ? 40 : 14},${p})`); cx.fillStyle = g; cx.fillRect(0, 0, W, H); }
   }
   build(); let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(build, 120); }); requestAnimationFrame(frame);
-  return { skin, set(o) { Object.assign(T, o); }, reset() { Object.assign(T, { hell: 0, tens: 0, dark: 0, moon: 1 }); } };
+  return { skin, look(p, c) { if (p !== pat) { pat = p; tile = p ? mkTile(p) : null; patK = 0; } if (c) rayT = c; }, flash(k, v = 1) { flC = FL[k] || FL.gold; fl = v; }, set(o) { Object.assign(T, o); }, reset() { Object.assign(T, { hell: 0, tens: 0, dark: 0, moon: 1 }); } };
 })();
 
 /* ============================================================

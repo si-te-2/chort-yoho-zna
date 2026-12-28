@@ -1,2 +1,8 @@
 __pycache__/
-dbg.html
+dbg*.html
+.env
+.env.*
+*.pem
+*.key
+serviceAccount*.json
+node_modules/

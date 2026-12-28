@@ -91,13 +91,14 @@ const Host = (() => {
     /* text — на екран, voice — що звучить (без імен). Запис є — говорить голосом, немає — бурмоче */
     async say(text, e = 'sly', voice = text, apart = false) {
       const id = ++say; idle = 0; if (finish) finish(); Voice.stop(); api.mood(e); if (e === 'clap') Snd.clapS();
-      bub.classList.add('on'); bub.classList.remove('pop'); void bub.offsetWidth; bub.classList.add('pop'); bub.dataset.emo = e; txt.innerHTML = `<span></span><i></i>`; const [a, b] = txt.children; bub.setAttribute('aria-label', text); b.textContent = text; let skip = sayRate() < .1; finish = () => { skip = true; Voice.stop(); };
+      bub.classList.add('on'); bub.classList.remove('pop'); void bub.offsetWidth; bub.classList.add('pop'); bub.dataset.emo = e; txt.innerHTML = `<span></span><em></em><i></i>`; const a = txt.children[0], b = txt.children[2]; let w = txt.children[1], at = -1; bub.setAttribute('aria-label', text); b.textContent = text; let skip = sayRate() < .1; finish = () => { skip = true; Voice.stop(); };
       const buf = voice && sayRate() >= .1 && Snd.on ? await Promise.race([Voice.get(voice, true), new Promise(r => setTimeout(r, 3500, null))]) : null; if (id !== say) return; if (!buf && e === 'evil') Snd.laugh();
       const chars = [...text], step = buf && !apart ? buf.duration * 900 / (sayRate() < 1 ? 1.12 : 1) / chars.length : 43 * sayRate(), flat = !!buf && !apart, spoken = buf && !skip ? Voice.play(buf, sayRate() < 1 ? 1.12 : 1) : null; let i = 0, carry = 0, prev = performance.now();
       await new Promise(res => { const run = () => {
         if (id !== say) return res(); const n = performance.now(); carry += Math.min(120, n - prev); prev = n;
         while (carry > 0 && i < chars.length) { const ch = chars[i++]; carry -= step + (flat ? 0 : /[.!?…]/.test(ch) ? step * 7 : ch === ',' ? step * 3 : 0); if (/[а-яіїєґa-z0-9]/i.test(ch)) { if (i % 2 && !skip && !buf) { Snd.blip(e, ch); talkT = R(.25, .85); } } else if (!buf) talkT = .04; }
-        if (skip) i = chars.length; a.textContent = chars.slice(0, i).join(''); b.textContent = chars.slice(i).join('');
+        if (skip) i = chars.length; // слово з’являється цілим, щойно до нього дійшла мова
+        { let s = i; while (s > 0 && chars[s - 1] !== ' ') s--; let e = s; while (e < chars.length && chars[e] !== ' ') e++; if (i >= chars.length && skip) { a.textContent = text; w.textContent = b.textContent = ''; at = -2; } else if (i > s && s !== at) { at = s; a.textContent = chars.slice(0, s).join(''); w.textContent = chars.slice(s, e).join(''); b.textContent = chars.slice(e).join(''); const n = w.cloneNode(true); w.replaceWith(n); w = n; } }
         if (i >= chars.length) { if (!buf) talkT = 0; finish = spoken ? () => Voice.stop() : null; return res(); } setTimeout(run, 24); }; run(); });
       if (spoken && !apart && id === say) await spoken; if (id === say) finish = null;
     },
