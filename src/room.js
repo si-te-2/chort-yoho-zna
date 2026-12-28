@@ -51,25 +51,25 @@ const Room = (() => {
       else if (b.id === 'start') { Snd.click(); if (C.tm) { const ps = S.ps.filter(p => !p.human || Net.present(p.pid)); for (const t of [0, 1]) while (ps.filter(p => p.t === t).length < C.tm) ps.push(Net.okPlayer({ ...Lobby.bot(ps), t })); return Net.start(ps, S.cfg); } if (S.ps.length < 2) return toast('Поки ти тут сам. Поклич когось або додай бота.'); Net.start(S.ps.filter(p => !p.human || Net.present(p.pid)), S.cfg); }
     };
   }
-  function quit() { const keep = !S.host && G.on && !S.fin; if (S.host) Profile.live(null); Net.leave(false, keep); hash(''); offAt = 0; Lobby.open(); }
+  function quit() { const keep = G.on && !S.fin && (!S.host || Net.heirs); if (S.host && !keep) Profile.live(null); Net.leave(false, keep); hash(''); offAt = 0; Lobby.open(); }
 
   /* ---------- «Продовжити»: повернення в незакінчену гру ---------- */
-  let offAt = 0, offR = null, asking = false;
+  let offBy = '', offAt = 0, offR = null, asking = false;
   function rec() {
     const good = r => r && typeof r === 'object' && /^[1-3]\d{4}$/.test(r.code) && typeof r.pid === 'string' && typeof r.gid === 'string' && Date.now() - r.at < 108e5, l = store.get('last', null), v = store.get('live', null);
     if (good(l) && !(v && v.gid === l.gid && v.end) && !(good(v) && !v.end && v.gid !== l.gid && v.at > l.at)) return l; if (!good(v) || v.end) return null;
-    return { code: v.code, host: !!v.host, hostPid: String(v.hostPid || ''), pid: v.pid, gid: v.gid, st: 'game', log: [], ps: [], names: Array.isArray(v.names) ? v.names.slice(0, 7).map(n => String(n).slice(0, 20)) : [], at: v.at };
+    return { code: v.code, host: !!v.host, hostPid: String(v.hostPid || ''), ep: v.ep | 0, pid: v.pid, gid: v.gid, st: 'game', log: [], ps: [], names: Array.isArray(v.names) ? v.names.slice(0, 7).map(n => String(n).slice(0, 20)) : [], at: v.at };
   }
   const forget = () => { store.set('last', null); Profile.live(null); offR = null; offAt = 0; };
   async function offer() {
     const box = $('#live'); if (!box || S.on || G.on) return; const r = rec(); if (!r) { box.innerHTML = ''; return; }
-    if (Date.now() - offAt > 12000 && !asking) { asking = true; const a = await Net.probe(r); asking = false; offAt = Date.now(); offR = a && a.st === 'game' && a.same ? 'game' : a && a.st === 'lobby' ? 'room' : r.host && !(a && !a.same) ? 'game' : null; return offer(); }
+    if (Date.now() - offAt > 12000 && !asking) { asking = true; const a = await Net.probe(r); asking = false; offAt = Date.now(); offBy = a && a.by && a.by !== r.pid ? a.by : ''; offR = a && a.st === 'game' && a.same ? 'game' : a && a.st === 'lobby' ? 'room' : r.host && !(a && !a.same) ? 'game' : null; return offer(); }
     paint(box, r);
   }
   function paint(box, r) {
     const names = (r.names || r.ps.filter(p => p.human && p.pid !== r.pid).map(p => p.name)).filter(Boolean), sg = offR + r.gid; if (!offR) { box.innerHTML = ''; box._s = ''; return; } if (box._s === sg && box.firstChild) return; box._s = sg;
-    box.innerHTML = `<div class="liveg"><span class="dotl"></span><p><b>${offR === 'room' ? 'Друзі ще в кімнаті!' : r.host ? 'Гра чекає на тебе!' : 'Твоя гра ще йде!'}</b><small>${names.length ? esc(names.slice(0, 3).join(', ')) + (names.length > 3 ? ' та інші' : '') : 'Кімната ' + pretty(r.code)}</small></p><button class="btn cy" id="cont">Продовжити</button><button class="lx" id="noc" aria-label="Не повертатись">${ICON.x}</button></div>`;
-    $('#cont', box).onclick = e => { e.stopPropagation(); Snd.init(); Snd.click(); if (offR === 'room') { forget(); entry(r.code); $('#jf .btn')?.click(); } else back(r); }; $('#noc', box).onclick = e => { e.stopPropagation(); Snd.click(); if (!r.host) return (forget(), box.innerHTML = '', box._s = ''); const d = openModal('<h2>Не повертатись?</h2><p>Кімната твоя, тож без тебе гра в друзів не піде далі.</p><div class="row c mt"><button class="btn gh" data-x>Подумаю</button><button class="btn pk" id="yes">Забути гру</button></div>'); $('#yes', d).onclick = () => { closeModal(); forget(); box.innerHTML = ''; box._s = ''; }; };
+    box.innerHTML = `<div class="liveg"><span class="dotl"></span><p><b>${offR === 'room' ? 'Друзі ще в кімнаті!' : 'Твоя гра ще йде!'}</b><small>${names.length ? esc(names.slice(0, 3).join(', ')) + (names.length > 3 ? ' та інші' : '') : 'Кімната ' + pretty(r.code)}</small></p><button class="btn cy" id="cont">Продовжити</button><button class="lx" id="noc" aria-label="Не повертатись">${ICON.x}</button></div>`;
+    $('#cont', box).onclick = e => { e.stopPropagation(); Snd.init(); Snd.click(); if (offR === 'room') { forget(); entry(r.code); $('#jf .btn')?.click(); } else back(r); }; $('#noc', box).onclick = e => { e.stopPropagation(); Snd.click(); if (!r.host || offBy) return (forget(), box.innerHTML = '', box._s = ''); const d = openModal('<h2>Не повертатись?</h2><p>Кнопка «Продовжити» зникне. Повернутись можна буде лише за кодом, коли гра скінчиться.</p><div class="row c mt"><button class="btn gh" data-x>Подумаю</button><button class="btn pk" id="yes">Забути гру</button></div>'); $('#yes', d).onclick = () => { closeModal(); forget(); box.innerHTML = ''; box._s = ''; }; };
   }
   setInterval(() => { if (!document.hidden && $('#live')) offer(); }, 4000);
   const waiting = () => { resetStage(); show('<div class="cap">Повертаємось у гру…</div>'); $('#bHome').style.visibility = ''; };
@@ -78,17 +78,25 @@ const Room = (() => {
     if (!S.host) setTimeout(() => { if (S.u !== u || !S.on || S.joined) return; Net.leave(true); forget(); hash(''); Lobby.open(); toast('Кімнати вже немає: усі розійшлись.'); }, 15000);
   }
 
+  const liveNow = () => Profile.live({ code: S.code, host: S.host, hostPid: S.hostPid, ep: S.ep, pid: S.pid, gid: S.gid, names: S.ps.filter(p => p.human && p.pid !== S.pid).map(p => p.name) });
   Object.assign(Net.ui, {
+    onHost: (n, mine) => { toast(mine ? 'Тепер кімнату ведеш ти' : `Кімнату тепер веде ${n}`); if (G.on) { G.boss = n; if (S.fin) G.again && G.again(); else liveNow(); } else { sig = ''; view(); } },
+    onDemote: st => { if (st === 'game') waiting(); else sig = ''; },
     onRoom: view, onInput: netTick, onReact: floatReact, onJoin: p => { if (!G.on) Host.line('addHuman', { n: p.name }, 'sly'); },
     onLobby: () => { resetStage(); sig = ''; view(); },
-    onStart: v => { const ps = (Array.isArray(v && v.ps) ? v.ps : []).slice(0, 8).map(Net.okPlayer).filter(Boolean); if (ps.length > 1 && ps.some(p => p.pid === S.pid)) { S.ps = ps; Profile.live({ code: S.code, host: S.host, hostPid: S.hostPid, pid: S.pid, gid: S.gid, names: ps.filter(p => p.human && p.pid !== S.pid).map(p => p.name) }); startShow({ ...Net.okCfg(v.cfg), mode: 'net', players: ps }); } },
+    onStart: v => { const ps = (Array.isArray(v && v.ps) ? v.ps : []).slice(0, 8).map(Net.okPlayer).filter(Boolean); if (ps.length > 1 && ps.some(p => p.pid === S.pid)) { S.ps = ps; liveNow(); startShow({ ...Net.okCfg(v.cfg), mode: 'net', players: ps }); } },
     onYield: () => { hash(''); offAt = Date.now(); offR = null; Lobby.open(); toast('Цю гру продовжено в іншій вкладці.'); },
     onKick: t => { Profile.live(null); hash(''); Lobby.open(); toast(t); }, onState: t => { const n = $('#net'); n.textContent = t; n.classList.toggle('on', !!t); }
   });
   let quietN = 0; setInterval(() => { quietN = (S.on || G.on) && !document.hidden && !Snd.muted && Voice.on && !Snd.on ? quietN + 1 : 0; if (quietN === 2 || quietN > 12) { quietN = 2.5; toast('Торкнись екрана, щоб Чорт знову заговорив'); } }, 1500);
+  /* телефон просить «менше руху», тож гра стоїть майже нерухомо: спитати один раз, чи так і лишити */
+  function calmAsk() {
+    if (!REDUCED || store.get('calm', null) !== null || S.on || G.on) return; const d = openModal('<h2>Увімкнути анімації?</h2><p>На твоєму телефоні стоїть «Зменшення руху», тому гра показує мало анімацій. Увімкнути їх, як у друзів?</p><div class="row c mt"><button class="btn gh" id="cno">Лишити так</button><button class="btn pk" id="cyes">Увімкнути</button></div>');
+    $('#cno', d).onclick = () => { Snd.click(); store.set('calm', true); closeModal(); }; $('#cyes', d).onclick = () => { store.set('calm', false); location.reload(); };
+  }
   function boot() {
     const h = location.hash.slice(1) || new URLSearchParams(location.search).get('r') || '', code = /^[1-3]\d{4}$/.test(h) ? h : ''; let old = null; try { old = JSON.parse(sessionStorage.getItem('chort.net')); } catch (e) { old = null; }
-    const start = () => Mood.ask(() => { const r = code && rec(); if (r && r.code === code) return back(r); return code ? entry(code) : Lobby.open(); });
+    const start = () => Mood.ask(() => { const r = code && rec(); if (r && r.code === code) return back(r); setTimeout(calmAsk, 500); return code ? entry(code) : Lobby.open(); });
     if (old && (!code || old.code === code) && Net.resume()) { if (S.st !== 'game') view(); else if (!G.on) { resetStage(); waiting(); $('#bHome').style.visibility = ''; } } else if (!Profile.me()) Profile.open(start, true); else start(); Profile.sync();
   }
   addEventListener('hashchange', () => { const c = location.hash.slice(1); if (/^[1-3]\d{4}$/.test(c) && !(S.on && S.code === c)) { if (S.on) Net.leave(); const go = () => Mood.ask(() => entry(c)); if (Profile.me()) go(); else Profile.open(go, true); } });

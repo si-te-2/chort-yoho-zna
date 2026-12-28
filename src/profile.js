@@ -21,7 +21,7 @@ const Profile = (() => {
   const save = o => { const m = { games: 0, wins: 0, ...store.get('me', {}), ...o, reg: true }; store.set('me', m); Lobby.setMe({ name: m.name, av: m.av, color: m.color }); Cloud.mark(); };
   const data = () => ({ me: raw(), awards: store.get('awards', []), inv: Inv.get(), live: store.get('live', null) });
   /* адреса незакінченої гри: живе в акаунті, тож повернутись можна й з іншого телефона */
-  const live = o => { const l = store.get('live', null); if (o ? l && l.gid === o.gid && !l.end : !l || l.end) return; store.set('live', o ? { ...o, at: Date.now() } : { gid: l.gid, at: Date.now(), end: 1 }); if (me()) Cloud.mark(); };
+  const live = o => { const l = store.get('live', null); if (o ? l && l.gid === o.gid && !l.end && !!l.host === !!o.host : !l || l.end) return; store.set('live', o ? { ...o, at: Date.now() } : { gid: l.gid, at: Date.now(), end: 1 }); if (me()) Cloud.mark(); };
   const stat = m => Awards.label(m.xp | 0), full = m => m.games ? `${m.games} ${plural(m.games, 'гра', 'гри', 'ігор')}, ${m.wins} ${plural(m.wins, 'перемога', 'перемоги', 'перемог')}` : 'Ще жодної гри';
   /* що пам’ятає цей браузер: допомагає зрозуміти, чому гра просить увійти */
   const keeps = store.set('probe', 1) && store.get('probe', 0) === 1, visits = (store.get('visits', 0) | 0) + 1; store.set('visits', visits);

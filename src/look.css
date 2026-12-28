@@ -122,3 +122,5 @@ button.op:active{transform:translateY(5px);box-shadow:0 0 0 3px #3a0409,0 1px 0 
 .dotl{width:11px;height:11px;border-radius:50%;background:#7dff5a;animation:dotl 1.4s infinite}@keyframes dotl{50%{opacity:.35}}
 #catch{position:fixed;inset:0;z-index:900;display:none;place-items:center;background:#2a0308;text-align:center;padding:24px}#catch.on{display:grid}#catch h2{font-size:30px;margin:0 0 6px}#catch p{color:#ffc9a6;margin:0 0 18px}#catch i{display:block;width:240px;height:12px;margin:auto;border-radius:9px;background:#5a0f18;overflow:hidden}#catch b{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#ff8a1f,#ffd23a);transition:width .25s}
 @media (max-width:400px){.liveg{gap:8px;padding-left:12px}.liveg .btn{padding:0 11px;font-size:15px}.dotl{display:none}.liveg{grid-template-columns:minmax(0,1fr) auto auto}}
+/* відлік 3-2-1 рухається в усіх: якщо телефон просить менше руху, то м’яко */
+.calm .count{animation:cntSoft .8s cubic-bezier(.2,.8,.3,1) both!important}@keyframes cntSoft{0%{transform:scale(1.7);opacity:0}35%{opacity:1}75%{transform:none;opacity:1}100%{transform:scale(.92);opacity:.85}}

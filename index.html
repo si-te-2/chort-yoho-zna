@@ -317,6 +317,8 @@ button.op:active{transform:translateY(5px);box-shadow:0 0 0 3px #3a0409,0 1px 0 
 .dotl{width:11px;height:11px;border-radius:50%;background:#7dff5a;animation:dotl 1.4s infinite}@keyframes dotl{50%{opacity:.35}}
 #catch{position:fixed;inset:0;z-index:900;display:none;place-items:center;background:#2a0308;text-align:center;padding:24px}#catch.on{display:grid}#catch h2{font-size:30px;margin:0 0 6px}#catch p{color:#ffc9a6;margin:0 0 18px}#catch i{display:block;width:240px;height:12px;margin:auto;border-radius:9px;background:#5a0f18;overflow:hidden}#catch b{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#ff8a1f,#ffd23a);transition:width .25s}
 @media (max-width:400px){.liveg{gap:8px;padding-left:12px}.liveg .btn{padding:0 11px;font-size:15px}.dotl{display:none}.liveg{grid-template-columns:minmax(0,1fr) auto auto}}
+/* відлік 3-2-1 рухається в усіх: якщо телефон просить менше руху, то м’яко */
+.calm .count{animation:cntSoft .8s cubic-bezier(.2,.8,.3,1) both!important}@keyframes cntSoft{0%{transform:scale(1.7);opacity:0}35%{opacity:1}75%{transform:none;opacity:1}100%{transform:scale(.92);opacity:.85}}
 </style>
 </head>
 <body>
@@ -3683,6 +3685,11 @@ prep(...keys) { keys.forEach(k => Voice.preload(api.peek(k, 1), true)); },
    Щоб усі йшли в ногу, телефони звіряють годинники з власником
    (tp/tq), а кожен запис журналу має час «a», коли його відкрити.
    sync() — точка збору: хто дійшов першим, чекає на решту.
+
+   Власник зник на 20 с — кімнату підхоплює наступний гравець (take):
+   журнал є в кожного, тож гра йде далі з того самого місця. Номер
+   власника (ep) росте; старий, повернувшись, бачить більший номер і
+   стає звичайним гравцем (demote).
    ============================================================ */
 /* Незакінчена гра лежить у localStorage (chort.last), а її адреса — ще й
    в акаунті (chort.live): з меню можна повернутись, навіть закривши сторінку.
@@ -3717,7 +3724,7 @@ function Mqtt(url, topic, onMsg, onDrop) {
 }
 
 const Net = (() => {
-  const TOPIC = 'chort-yoho-zna/v15/', FRESH = 9000, GONE = 45000, uid = () => Math.random().toString(36).slice(2, 10);
+  const TOPIC = 'chort-yoho-zna/v16/', FRESH = 9000, GONE = 45000, TAKE = 20000, uid = () => Math.random().toString(36).slice(2, 10);
   const S = { on: false }; let mq = null, timers = [], tries = 0, waiters = new Map(), pend = null, lock = null, ses = 0;
   const ui = {}; // onRoom, onStart, onLobby, onKick, onInput, onState — ставить game.js
   const str = (v, n) => String(v ?? '').slice(0, n), okPlayer = p => p && typeof p === 'object' ? { pid: str(p.pid, 20), name: str(p.name, 20).trim() || 'Безіменний', av: okAv(p.av) || 'imp', color: COLORS.includes(p.color) ? p.color : COLORS[0], human: !!p.human, h: okHouse(str(p.h, 12)), skill: clamp(+p.skill || .5, 0, 1), t: p.t === 0 || p.t === 1 ? p.t : null } : null;
@@ -3726,16 +3733,28 @@ const Net = (() => {
   function balance() { const n = S.cfg.tm; if (!S.host || !n) return; while (S.ps.length > n * 2) { const i = S.ps.map(p => p.human).lastIndexOf(false); if (i < 0) break; S.ps.splice(i, 1); } const c = [0, 0]; S.ps.forEach(p => { if (p.t == null || c[p.t] >= n) p.t = c[0] <= c[1] && c[0] < n ? 0 : 1; c[p.t]++; }); }
   /* перейти в іншу команду: на вільне місце, замість бота або (власник) помінявши когось місцями */
   function side(p, any) { if (!p || !S.cfg.tm) return false; const T = S.ps.filter(x => x.t === 1 - p.t); if (T.length >= S.cfg.tm) { const o = T.find(x => !x.human) || (any && T[T.length - 1]); if (!o) return false; o.t = p.t; } p.t = 1 - p.t; changed(); return true; }
-  const save = () => { if (!S.on || S.recover) return; const d = { code: S.code, host: S.host, hostPid: S.hostPid, pid: S.pid, gid: S.gid, st: S.st, log: S.log, ps: S.ps, cfg: S.cfg, me: S.me, help: S.help, at: Date.now() }; try { sessionStorage.setItem('chort.net', JSON.stringify(d)); } catch (e) { /* ок */ } if (S.st === 'game' && S.started && !S.fin) store.set('last', d); };
+  const save = () => { if (!S.on || S.recover) return; const d = { code: S.code, host: S.host, hostPid: S.hostPid, pid: S.pid, gid: S.gid, st: S.st, log: S.log, ps: S.ps, cfg: S.cfg, me: S.me, help: S.help, ep: S.ep, off: S.off, at: Date.now() }; try { sessionStorage.setItem('chort.net', JSON.stringify(d)); } catch (e) { /* ок */ } if (S.st === 'game' && S.started && !S.fin) store.set('last', d); };
   const send = o => mq && mq.send({ ...o, f: S.pid, u: S.u });
   /* ---------- спільний годинник: беремо замір із найшвидшою відповіддю ---------- */
-  let clk = [], clkOf = 0; const best = () => clk.reduce((a, x) => !a || x.r < a.r ? x : a, null), timed = () => S.host || clk.length > 0, now = () => Date.now() + (S.host || !clk.length ? 0 : best().o);
+  let clk = [], clkOf = 0; const best = () => clk.reduce((a, x) => !a || x.r < a.r ? x : a, null), timed = () => S.host || clk.length > 0, now = () => Date.now() + (S.host || !clk.length ? S.off : best().o);
   const tick = () => { if (S.on && !S.host) send({ t: 'tp', a: Date.now() }); };
   /* запас, щоб запис устиг долетіти до найповільнішого телефону */
   const lead = () => { const l = S.ps.filter(p => p.human && p.pid !== S.pid && present(p.pid)).map(p => S.lat[p.pid] || 300); return l.length ? clamp(Math.max(...l) / 2 + 120, 180, 900) : 0; };
   const state = t => ui.onState && ui.onState(t);
-  const beat = () => { if (!S.on) return; if (S.recover) return need(); tick(); if (S.host) send({ t: 'hb', gid: S.gid, n: S.log.length, st: S.st, ps: S.ps, cfg: S.cfg }); else if (S.joined) send({ t: 'pb', gid: S.gid, r: clk.length ? best().r : 0 }); else send({ t: 'hello', me: S.me }); };
+  const beat = () => { if (!S.on) return; if (S.recover) return need(); tick(); if (S.host) send({ t: 'hb', ep: S.ep, gid: S.gid, n: S.log.length, st: S.st, ps: S.ps, cfg: S.cfg }); else if (S.joined) send({ t: 'pb', gid: S.gid, r: clk.length ? best().r : 0 }); else send({ t: 'hello', me: S.me }); };
   const present = pid => pid === S.pid || Date.now() - (S.seen[pid] || 0) < FRESH;
+
+  const newer = m => (m.ep | 0) > S.ep || ((m.ep | 0) === S.ep && S.ep > 0 && m.f < S.hostPid), nameOf = pid => (S.ps.find(p => p.pid === pid) || {}).name || 'Інший гравець';
+  /* підхопити кімнату: спершу зібрати в інших усе, що встиг записати старий власник */
+  function take() {
+    const my = ses, old = S.hostPid, off = clk.length ? best().o : S.off; S.ep++; S.hostPid = S.pid; S.recover = true; S.heard = Date.now(); state('Підхоплюю кімнату…'); const call = () => { send({ t: 'nh', ep: S.ep }); if (S.st === 'game') need(); }; call(); setTimeout(() => my === ses && S.recover && call(), 700);
+    setTimeout(() => { if (my !== ses || S.hostPid !== S.pid) return;
+      S.off = off; S.host = true; S.recover = S.quiet = false; S.moved = Date.now(); S.slow = {}; S.box = {}; S.seen[old] = Math.min(S.seen[old] || 0, Date.now() - FRESH); if (S.st === 'lobby') S.ps = S.ps.filter(p => p.pid !== old); const i = S.ps.findIndex(p => p.pid === S.pid); if (i > 0) S.ps.unshift(S.ps.splice(i, 1)[0]);
+      if (pend && !S.log[pend.k]) S.box[pend.k] = { [S.pid]: { v: pend.v } }; pend = null; state(''); flush(); for (const [k, w] of [...waiters]) { waiters.delete(k); w(); } save(); beat(); ui.onHost && ui.onHost(nameOf(S.pid), true);
+    }, 1500);
+  }
+  /* кімнату вже веде хтось інший: далі я звичайний гравець, гру беру з його журналу */
+  function demote(m) { const d = { code: S.code, host: false, hostPid: m.f, ep: m.ep | 0, pid: S.pid, gid: S.gid, st: S.st, log: [], ps: S.ps, cfg: S.cfg, me: S.me || S.ps.find(p => p.pid === S.pid), help: S.help, at: Date.now() }; leave(true, true); ui.onDemote && ui.onDemote(d.st); api.resume(d); setTimeout(() => toast(`Кімнату тепер веде ${nameOf(d.hostPid)}`), 400); }
 
   async function connect() { // S.code[0] — номер брокера
     const my = ses; mq = Mqtt(BROKERS[S.code[0] - 1], TOPIC + S.code, m => my === ses && got(m), () => { if (my !== ses || !S.on) return; state('Зв’язок обірвався. Відновлюю…'); setTimeout(() => my === ses && again(), Math.min(6000, 400 * 2 ** tries++)); });
@@ -3748,8 +3767,10 @@ const Net = (() => {
     S.on = true; tries = 0; [300, 700, 1200].forEach(t => setTimeout(tick, t)); timers.push(setInterval(beat, 2500), setInterval(() => {
       if (pend) send(pend); // хід повторюємо, доки власник його не врахує
       if (S.host) { if (S.st === 'lobby') { const n = S.ps.length; S.ps = S.ps.filter(p => !p.human || p.pid === S.pid || Date.now() - (S.seen[p.pid] || 0) < GONE); if (n !== S.ps.length) changed(); } }
-      else { const q = Date.now() - S.heard; S.quiet = q > 11000; if (q > 22000 && Date.now() - (S.redo || 0) > 20000 && mq && mq.up) { S.redo = Date.now(); mq.drop(); } // з'єднання ніби є, а тиша: перепідключаємось
-        if (S.quiet && mq && mq.up) state(S.joined ? `${S.ps[0]?.name || 'Власник кімнати'} не на зв’язку. Чекаємо…` : 'Стукаємо в кімнату…'); }
+      else if (S.recover) return;
+      else { const q = Date.now() - S.heard; S.quiet = q > 11000;
+        if (q > TAKE && S.joined && !document.hidden && mq && mq.up && mq.idle < 7000 && (S.st === 'lobby' || (S.started && S.log[0]))) { const k = S.ps.filter(p => p.human && p.pid !== S.hostPid && present(p.pid)).findIndex(p => p.pid === S.pid); if (k >= 0 && q > TAKE + k * 6000) return take(); } if (q > 22000 && Date.now() - (S.redo || 0) > 20000 && mq && mq.up) { S.redo = Date.now(); mq.drop(); } // з'єднання ніби є, а тиша: перепідключаємось
+        if (S.quiet && mq && mq.up) state(S.joined ? `${S.hostPid ? nameOf(S.hostPid) : 'Власник кімнати'} не на зв’язку. Чекаємо…` : 'Стукаємо в кімнату…'); }
     }, 1500)); awake(); save();
   }
   async function awake() { try { lock = await navigator.wakeLock.request('screen'); } catch (e) { lock = null; } } // щоб екран не гас посеред гри
@@ -3759,12 +3780,17 @@ const Net = (() => {
     if (typeof m.f !== 'string' || !S.on) return;
     if (m.f === S.pid) { if (!m.u || m.u === S.u) return; if (m.u > S.u) { leave(true, true); ui.onYield && ui.onYield(); } else if (m.t !== 'own') send({ t: 'own' }); return; } // та сама людина відкрила гру ще десь: грає новіша вкладка
     S.seen[m.f] = Date.now(); if (m.t === 'bye') S.seen[m.f] = 0;
+    if ((m.t === 'hb' || m.t === 'nh') && S.hostPid && m.f !== S.hostPid) {
+      if (newer(m)) { if (S.host || S.hostPid === S.pid) return demote(m); S.hostPid = m.f; S.ep = m.ep | 0; S.heard = Date.now(); S.quiet = false; state(''); save(); if (pend) send(pend); ui.onHost && ui.onHost(nameOf(m.f), false); if (m.t === 'nh') return; }
+      else { if (S.host && !S.recover) beat(); return; }
+    }
+    if (m.t === 'bye' && m.f === S.hostPid && !S.host && !S.recover) S.heard = Math.min(S.heard, Date.now() - TAKE); // власник вийшов сам: не чекаємо
     if (m.t === 're') { ui.onReact && ui.onReact(m.f, m.e | 0); return; }
     if (m.t === 'dr') { ui.onDraw && ui.onDraw(m.f, m); return; } if (m.t === 'pk') { if (S.host && ui.onSulk) ui.onSulk(m.v | 0); return; }
     if (m.t === 'need' && !S.host && m.f === S.hostPid && m.gid === S.gid) return give(m.from); // власник повернувся з іншого телефона, без журналу
-    if (S.host) {
+    if (S.host || S.recover) {
       if (S.recover) { if (m.t === 'log' && m.gid === S.gid) { S.moved = Date.now(); fill(m); } return; }
-      if (m.t === 'tp') return send({ t: 'tq', to: m.f, a: m.a, b: Date.now() }); if (m.t === 'pb' && +m.r > 0) S.lat[m.f] = Math.min(+m.r, 4000);
+      if (m.t === 'tp') return send({ t: 'tq', to: m.f, a: m.a, b: now() }); if (m.t === 'pb' && +m.r > 0) S.lat[m.f] = Math.min(+m.r, 4000);
       if (m.t === 'hello') {
         const p = okPlayer({ ...m.me, pid: m.f, human: true }); if (!p) return; const old = S.ps.find(x => x.pid === m.f); if (old) return beat();
         const lost = S.ps.find(x => x.human && x.name === p.name && !present(x.pid)); if (lost) return send({ t: 'use', to: m.f, pid: lost.pid }); // повернувся з новою вкладкою
@@ -3803,13 +3829,13 @@ const Net = (() => {
   async function hold(x, tk) { S.last = x.a || 0; S.debt = 0; if (x.a && timed()) { const d = x.a - now(); if (d > 0 && d < 3000) await new Promise(r => setTimeout(r, d)); else if (d < -200) S.debt = Math.min(-d, 8000); } return tk === G.tk ? x.v : new Promise(() => {}); }
   function input(pid, k, v) { if (pid !== S.pid) S.far = Math.max(S.far, k); const b = S.box[k] ||= {}, o = b[pid]; if (o && JSON.stringify(o.v) === JSON.stringify(v)) return; b[pid] = { v }; S.moved = Date.now(); ui.onInput && ui.onInput(pid, k); }
   const result = i => S.log[i] ? Promise.resolve(S.log[i].v) : new Promise(r => waiters.set(i, r));
-  async function decide(fn) { const i = S.i++; if (S.log[i]) return S.log[i].v; if (!S.host) return result(i); const tk = G.tk, v = await fn(); return tk === G.tk ? push(i, v) : new Promise(() => {}); }
+  async function decide(fn) { const i = S.i++; if (S.log[i]) return S.log[i].v; const tk = G.tk; if (!S.host) { await result(i); if (S.log[i]) return S.log[i].v; } const v = await fn(); if (S.log[i]) return S.log[i].v; return tk === G.tk ? push(i, v) : new Promise(() => {}); }
   /* Зібрати ходи всіх живих гравців. local — мій хід, finish — рішення власника */
   /* змінити свій хід, доки власник не підбив підсумок */
   function put(i, v) { if (S.log[i]) return; if (S.host) input(S.pid, i, v); else { pend = { t: 'in', gid: S.gid, k: i, v }; send(pend); (S.box[i] ||= {})[S.pid] = {}; ui.onInput && ui.onInput(S.pid, i); } }
   async function gather(local, ms, finish, quorum = 0, settle = 0, soft = false) { // quorum — скільки голосів досить, settle — пауза, щоб передумати
     const i = S.i++, tk = G.tk, open = () => { if (S.cur === i) S.cur = -1; return hold(S.log[i], tk); }; if (!soft) S.cur = i; local.then(v => { if (tk !== G.tk || S.log[i]) return; v = v ?? null; if (S.host) input(S.pid, i, v); else { pend = { t: 'in', gid: S.gid, k: i, v }; send(pend); (S.box[i] ||= {})[S.pid] = {}; ui.onInput && ui.onInput(S.pid, i); } });
-    if (S.log[i]) return open(); if (!S.host) { await result(i); if (pend && pend.k <= i) pend = null; return open(); }
+    if (S.log[i]) return open(); if (!S.host) { await result(i); if (S.log[i]) { if (pend && pend.k <= i) pend = null; return open(); } } // без запису сюди доходить лише той, хто щойно став власником
     const t0 = Date.now(), ids = S.ps.filter(p => p.human).map(p => p.pid); await new Promise(r => { const iv = setInterval(() => { if (tk !== G.tk) return clearInterval(iv); const b = S.box[i] || {}; const n = ids.filter(p => b[p]).length; if ((ids.every(p => b[p] || !present(p) || (soft && S.slow[p] && Date.now() - t0 > 900)) && Date.now() - (S.moved || 0) >= settle) || (quorum && n >= quorum) || Date.now() - t0 > ms) { clearInterval(iv); r(); } }, 70); });
     if (soft) ids.forEach(p => { S.slow[p] = !(S.box[i] || {})[p] && present(p); });
     const got = {}; for (const [p, x] of Object.entries(S.box[i] || {})) if (x.v != null) got[p] = x.v; push(i, finish(got), lead()); return open();
@@ -3817,35 +3843,37 @@ const Net = (() => {
   /* точка збору: усі, хто на зв’язку, рушають далі одночасно */
   function sync(ms = 6000) { if (S.host) send({ t: 'at', gid: S.gid, k: S.i }); return gather(Promise.resolve(1), ms, () => 1, 0, 0, true); }
   /* keep — вийшов посеред гри, але ще може повернутись */
-  function leave(silent, keep) { if (S.on && !keep) store.set('last', null); if (S.on && !silent) send({ t: S.host ? 'close' : 'bye' }); ses++; const m = mq; mq = null; if (m) setTimeout(() => m.close(), 250); timers.forEach(clearInterval); timers = []; reset(); S.on = S.recover = false; S.note = ''; try { sessionStorage.removeItem('chort.net'); } catch (e) { /* ок */ } if (lock) { lock.release().catch(() => {}); lock = null; } state(''); }
-  const fresh = o => { ses++; clk = []; clkOf = 0; Object.assign(S, { u: Date.now(), lat: {}, slow: {}, far: 0, debt: 0, last: 0, cur: -1, fin: false, recover: false, help: null, host: false, hostPid: null, pid: uid(), gid: null, st: 'lobby', log: [], ps: [], cfg: okCfg({}), me: null, seen: {}, joined: false, started: false, heard: Date.now(), quiet: false, note: '', i: 0, box: {} }, o); };
+  const heirs = () => S.ps.some(p => p.human && p.pid !== S.pid && present(p.pid));
+  function leave(silent, keep) { if (S.on && !keep) store.set('last', null); if (S.on && !silent) send({ t: S.host && !keep ? 'close' : 'bye' }); ses++; const m = mq; mq = null; if (m) setTimeout(() => m.close(), 250); timers.forEach(clearInterval); timers = []; reset(); S.on = S.recover = false; S.note = ''; try { sessionStorage.removeItem('chort.net'); } catch (e) { /* ок */ } if (lock) { lock.release().catch(() => {}); lock = null; } state(''); }
+  const fresh = o => { ses++; clk = []; clkOf = 0; Object.assign(S, { u: Date.now(), ep: 0, off: 0, lat: {}, slow: {}, far: 0, debt: 0, last: 0, cur: -1, fin: false, recover: false, help: null, host: false, hostPid: null, pid: uid(), gid: null, st: 'lobby', log: [], ps: [], cfg: okCfg({}), me: null, seen: {}, joined: false, started: false, heard: Date.now(), quiet: false, note: '', i: 0, box: {} }, o); };
 
   document.addEventListener('visibilitychange', () => { if (document.hidden || !S.on) return; awake(); S.heard = Date.now(); if (mq && mq.up && mq.idle < 20000) { beat(); if (!S.host && S.st === 'game') need(); } else { const m = mq; ses++; mq = null; if (m) m.close(); again(); } });
   addEventListener('online', () => S.on && again());
-  return {
-    S, ui, decide, gather, put, react: e => send({ t: 're', e }), draw: o => send({ t: 'dr', ...o }), sulk: v => send({ t: 'pk', v }), leave, present, changed, okCfg, okPlayer,
+  const api = {
+    S, ui, get heirs() { return heirs(); }, decide, gather, put, react: e => send({ t: 're', e }), draw: o => send({ t: 'dr', ...o }), sulk: v => send({ t: 'pk', v }), leave, present, changed, okCfg, okPlayer,
     sync, now, get t0() { return S.last && timed() ? S.last : now(); },
     get behind() { return S.on ? Math.max(0, have() - S.i) : 0; }, get far() { return S.on ? clamp(S.i / Math.max(1, have()), 0, 1) : 1; },
     get awaited() { return S.on && S.far >= S.i; }, /* решта вже дійшла до наступної точки й чекає на мене */
     hurry(ms) { const c = Math.min(S.debt || 0, ms * .65); if (c > 0) S.debt -= c; return ms - Math.max(0, c); },
     helps(h) { S.help = { ...h }; save(); }, done() { S.fin = true; store.set('last', null); },
     /* чи жива кімната: null — тиша, інакше { st, same } */
-    probe(r) { return new Promise(ok => { let m, over = false; const end = v => { if (over) return; over = true; if (m) setTimeout(() => m.close(), 50); ok(v); }, id = 'q' + uid(); m = Mqtt(BROKERS[r.code[0] - 1], TOPIC + r.code, x => { if (x.t === 'hb') end({ st: x.st, same: x.gid === r.gid }); else if (x.t === 'pb' && x.gid === r.gid && x.f !== r.pid) setTimeout(end, 1500, { st: 'game', same: true }); }, () => end(null)); m.ready.then(() => m.send({ t: 'knock', f: id })).catch(() => end(null)); setTimeout(end, 8000, null); }); },
+    probe(r) { return new Promise(ok => { let m, over = false; const end = v => { if (over) return; over = true; if (m) setTimeout(() => m.close(), 50); ok(v); }, id = 'q' + uid(); m = Mqtt(BROKERS[r.code[0] - 1], TOPIC + r.code, x => { if (x.t === 'hb') end({ st: x.st, same: x.gid === r.gid, by: x.f }); else if (x.t === 'pb' && x.gid === r.gid && x.f !== r.pid) setTimeout(end, 1500, { st: 'game', same: true }); }, () => end(null)); m.ready.then(() => m.send({ t: 'knock', f: id })).catch(() => end(null)); setTimeout(end, 8000, null); }); },
     async create(me, cfg) { // пробуємо брокери по черзі, доки один не відповість
       for (let b = 0; b < BROKERS.length; b++) {
         for (let k = 0; k < 3; k++) { fresh({ host: true, code: String(b + 1) + String(Math.random() * 1e4 | 0).padStart(4, '0'), gid: uid(), cfg: okCfg(cfg) }); S.hostPid = S.pid; const my = ses; let busy = false; const test = got; mq = Mqtt(BROKERS[b], TOPIC + S.code, m => { if (my !== ses) return; if (S.on) test(m); else if (m.t === 'hb') busy = true; }, () => { if (my === ses && S.on) { state('Зв’язок обірвався. Відновлюю…'); setTimeout(() => my === ses && again(), Math.min(6000, 400 * 2 ** tries++)); } }); try { await mq.ready; } catch (e) { break; } if (my !== ses) return false; mq.send({ t: 'knock', f: S.pid }); await new Promise(r => setTimeout(r, 700)); if (my !== ses) return false; if (busy) { mq.close(); continue; } S.ps = [{ ...okPlayer({ ...me, human: true }), pid: S.pid }]; S.me = me; balance(); begin(); beat(); return true; }
       } throw new Error('no broker');
     },
     async join(code, me) { fresh({ code, me }); const my = ses; await connect(); if (my !== ses) return false; begin(); beat(); return true; },
-    resume(rec) { let d = rec || null; if (!d) try { d = JSON.parse(sessionStorage.getItem('chort.net')); } catch (e) { d = null; } if (!d || !/^[1-3]\d{4}$/.test(d.code) || Date.now() - d.at > (rec ? 108e5 : 36e5)) return false; const { at, ...o } = d; fresh(o); S.log = (o.log || []).map(x => x || undefined); S.joined = !S.host && S.ps.some(p => p.pid === S.pid); S.ps.forEach(p => { S.seen[p.pid] = Date.now(); }); if (S.host && S.st === 'game' && !S.log[0]) { // журналу тут немає: просимо в гравців
-        S.recover = true; const t0 = S.moved = Date.now(), my = ses, iv = setInterval(() => { if (my !== ses) return clearInterval(iv); const q = Date.now() - S.moved; if (S.log[0] && q > 1400) { clearInterval(iv); S.recover = false; flush(); beat(); } else if (Date.now() - t0 > 15000) { clearInterval(iv); leave(true); ui.onKick('Цієї гри вже немає: усі розійшлись.'); } else if (mq && mq.up && !S.log[0]) need(); }, 700);
+    resume(rec) { let d = rec || null; if (!d) try { d = JSON.parse(sessionStorage.getItem('chort.net')); } catch (e) { d = null; } if (!d || !/^[1-3]\d{4}$/.test(d.code) || Date.now() - d.at > (rec ? 108e5 : 36e5)) return false; const { at, ...o } = d; fresh(o); S.log = (o.log || []).map(x => x || undefined); S.joined = !S.host && S.ps.some(p => p.pid === S.pid); S.ps.forEach(p => { S.seen[p.pid] = Date.now(); }); if (S.host && S.st === 'game') { // чи не підхопив кімнату хтось інший? А якщо журналу тут немає — просимо в гравців
+        S.recover = true; const t0 = S.moved = Date.now(), my = ses, had = !!S.log[0]; let up = 0; const iv = setInterval(() => { if (my !== ses) return clearInterval(iv); const T = Date.now(), q = T - S.moved; if (mq && mq.up) { up = up || T; send({ t: 'knock' }); } if (S.log[0] && (had ? (up && T - up > 1600) || T - t0 > 9000 : q > 1400)) { clearInterval(iv); S.recover = false; flush(); beat(); } else if (Date.now() - t0 > 15000) { clearInterval(iv); leave(true); ui.onKick('Цієї гри вже немає: усі розійшлись.'); } else if (mq && mq.up) need(); }, 700);
       }
-      begin(); again(); if (S.st === 'game') flush(); return true; },
+      begin(); again(); if (S.st === 'game' && !S.recover) flush(); return true; },
     start(players, cfg) { S.st = 'game'; S.gid = uid(); S.log = []; reset(); S.started = true; S.fin = false; S.help = null; push(0, { ps: players, cfg }); beat(); ui.onStart(S.log[0].v); },
     toLobby() { S.st = 'lobby'; S.fin = false; S.gid = uid(); S.log = []; reset(); S.ps = S.ps.filter(p => !p.human || p.pid === S.pid || Date.now() - (S.seen[p.pid] || 0) < GONE); balance(); save(); beat(); ui.onLobby(); },
     side(p, any) { return S.host ? side(p, any) : (send({ t: 'side' }), true); }, get cap() { return cap(); },
     kick(pid) { S.ps = S.ps.filter(p => p.pid !== pid); if (S.seen[pid]) send({ t: 'kick', to: pid }); changed(); }, setMe(me) { S.me = me; if (S.host) { Object.assign(S.ps[0], me); changed(); } else send({ t: 'me', me }); }
   };
+  return api;
 })();
 /* ============================================================
    ГРА: утиліти
@@ -3872,9 +3900,9 @@ const chip = p => `<span class="chip">${av(p.av, p.color)}<span>${esc(p.name)}</
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3200); }
 const where = t => { $('#where').textContent = t; };
 /* «Далі»: на одному екрані тисне будь-хто, онлайн потрібно 3 голоси (або всі, якщо гравців менше) */
-const NEXT_VOTES = 3;
+const nextVotes = n => n < 3 ? n : n === 3 ? 2 : 3; // утрьох досить двох: один відволікся — гра не стоїть
 async function next(el, label = 'Далі', cls = '') {
-  await sync();   const need = G.online ? Math.min(NEXT_VOTES, humans().length) : 1, d = document.createElement('div'); d.className = 'nextv mt pin'; d.innerHTML = `<button class="btn go ${cls}">${label}</button>${need > 1 ? `<p><b class="nv">0</b> з ${need} голосів</p>` : ''}`; el.append(d); const b = d.firstChild;
+  await sync();   const need = G.online ? nextVotes(humans().length) : 1, d = document.createElement('div'); d.className = 'nextv mt pin'; d.innerHTML = `<button class="btn go ${cls}">${label}</button>${need > 1 ? `<p><b class="nv">0</b> з ${need} голосів</p>` : ''}`; el.append(d); const b = d.firstChild;
   setTimeout(() => { if (b.isConnected) { b.focus({ preventScroll: true }); screenEl.scrollTo({ top: 1e5, behavior: REDUCED ? 'auto' : 'smooth' }); } }, 60);
   const press = new Promise(r => b.addEventListener('click', live(() => { Snd.click(); if (need > 1) { b.disabled = true; b.textContent = 'Чекаємо інших'; } r(1); }), { once: true }));
   if (G.online) { const g = Net.gather(press, 60000, () => 1, need); netTick(); await g; } else await press; d.remove();
@@ -4243,20 +4271,21 @@ function medals() {
   for (const [n, v, ok, d] of A) { const c = [...left].filter(ok).sort((a, b) => v(b) - v(a))[0]; if (c && (P.every(p => v(p) <= v(c)) || left.size <= A.length)) { out.set(c.id, [n, d(c)]); left.delete(c); } }
   left.forEach(p => out.set(p.id, ['Легенда Дивана', 'Було присутнє тіло. І це вже чимало.'])); return out;
 }
+const againHtml = () => G.online && !Net.S.host ? `<span class="tag">Ще раз може почати ${esc(G.boss)}</span>` : '<button class="btn big pk go" id="again">Ще раз!</button>';
 async function finale() {
   if (G.online) { Net.done(); Profile.live(null); }
   const rk = G.tm ? Team.rank() : rank(), W = G.tm ? Team.place() : -1; if (!G.tm) rk.forEach((p, i) => { p.place = i + 1; }); const gain = Profile.played(rk), M = medals(); Snd.music(null); where('Подіум'); Stage.set({ hell: 0, tens: 0, dark: .5 }); const MC = ['#ffd700', '#cfd8e3', '#e08a4a'], HT = ['min(25vh,250px)', 'min(19vh,200px)', 'min(15vh,160px)'], three = G.tm ? [0, 1] : [1, 0, 2].filter(i => rk[i]), tcol = i => { const t = i ? 1 - W : W; return `<div class="st tst" data-s="${i}" style="--m:${TEAMS[t].c};--t:${HT[i ? 2 : 0]}">${i ? '' : `<span class="crown">${ICON.crown}</span>`}<div class="avs">${Team.of(t).map(p => av(p.av, p.color)).join('')}</div><div class="bl"><strong>${TEAMS[t].n}</strong><span>${fmt(Team.sum(t))}</span></div></div>`; };
   const el = show(`<div class="pod">${three.map(i => G.tm ? tcol(i) : `<div class="st" data-s="${i}" style="--m:${MC[i]};--t:${HT[i]}">${i ? '' : `<span class="crown">${ICON.crown}</span>`}${av(rk[i].av, rk[i].color)}<div class="bl"><strong>${i + 1}</strong><span>${esc(rk[i].name)}</span><span>${fmt(rk[i].score)}</span></div></div>`).join('')}</div><div id="rest"></div>`); Host.look($('.pod', el)); Snd.drum(2.6);
   for (const i of [2, 1, 0].filter(i => three.includes(i))) { await wait(i ? 850 : 1150); $(`[data-s="${i}"]`, el).classList.add('up'); Snd.thud(); Fx.shake(.7); } Stage.set({ dark: 0, moon: 1 }); await wait(350); Snd.fanfare(); Snd.music('win'); const tk = G.tk; let left = 22; (function salute() { if (tk !== G.tk || !left--) return; Snd.rocket(); setTimeout(() => { if (tk === G.tk) Fx.firework(); }, 420); setTimeout(salute, R(450, 1100)); })(); Fx.confetti(innerWidth * .3, innerHeight * .7, 110, 800); Fx.confetti(innerWidth * .75, innerHeight * .7, 110, 800);
-  await Host.line(G.tm ? 'tmWin' + W : 'win', { n: rk[0].name }, 'clap'); await wait(1500); await roast(rk); Host.line('medals', {}, 'evil'); $('#rest', el).innerHTML = `${Hub.won(gain)}<h2 style="font-size:28px;margin-bottom:12px">Медалі вечора</h2><div class="medals">${rk.map((p, i) => { const [n, d] = M.get(p.id); return `<div class="md" style="--i:${i}">${av(p.av, p.color)}<h3>${n}</h3><b>${G.tm ? TEAMS[p.t].n + ':' : p.place + '.'} ${esc(p.name)}, ${fmt(p.score)}</b><p>${d}</p></div>`; }).join('')}</div><div class="row c mt">${G.online && !Net.S.host ? `<span class="tag">Ще раз може почати ${esc(G.boss)}</span>` : '<button class="btn big pk go" id="again">Ще раз!</button>'}${Hist.last && G.log.saved ? '<button class="btn big cy" id="myans">Мої відповіді</button>' : ''}<button class="btn big gh" id="tolobby">${G.online ? 'Вийти' : 'У лобі'}</button></div>`; $('#rest', el).scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'nearest' }); rk.forEach((_, i) => setTimeout(live(() => Snd.lock()), i * 180));
-  if ($('#again', el)) $('#again', el).onclick = () => { Snd.click(); Fx.clear(); if (G.online) return Net.toLobby(); startShow({ ...G.cfg, rounds: store.get('lobby', { rounds: 4 }).rounds, players: G.players.map(({ name, av, color, human, skill, h }) => ({ name, av, color, human, skill, h })) }); }; if ($('#myans', el)) $('#myans', el).onclick = () => { Snd.click(); Hist.detail(Hist.last); }; if ($('#gft', el)) $('#gft', el).onclick = () => { Snd.click(); Fx.clear(); Hub.open('levels', () => Lobby.open()); }; $('#tolobby', el).onclick = () => { Snd.click(); if (G.online) Room.quit(); else Lobby.open(); };
+  await Host.line(G.tm ? 'tmWin' + W : 'win', { n: rk[0].name }, 'clap'); await wait(1500); await roast(rk); Host.line('medals', {}, 'evil'); $('#rest', el).innerHTML = `${Hub.won(gain)}<h2 style="font-size:28px;margin-bottom:12px">Медалі вечора</h2><div class="medals">${rk.map((p, i) => { const [n, d] = M.get(p.id); return `<div class="md" style="--i:${i}">${av(p.av, p.color)}<h3>${n}</h3><b>${G.tm ? TEAMS[p.t].n + ':' : p.place + '.'} ${esc(p.name)}, ${fmt(p.score)}</b><p>${d}</p></div>`; }).join('')}</div><div class="row c mt"><span id="agw">${againHtml()}</span>${Hist.last && G.log.saved ? '<button class="btn big cy" id="myans">Мої відповіді</button>' : ''}<button class="btn big gh" id="tolobby">${G.online ? 'Вийти' : 'У лобі'}</button></div>`; $('#rest', el).scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'nearest' }); rk.forEach((_, i) => setTimeout(live(() => Snd.lock()), i * 180));
+  const again = () => { Snd.click(); Fx.clear(); if (G.online) return Net.toLobby(); startShow({ ...G.cfg, rounds: store.get('lobby', { rounds: 4 }).rounds, players: G.players.map(({ name, av, color, human, skill, h }) => ({ name, av, color, human, skill, h })) }); }; G.again = () => { const w = $('#agw', el); if (!w) return; w.innerHTML = againHtml(); if ($('#again', w)) $('#again', w).onclick = again; }; G.again(); // новий власник теж отримує кнопку if ($('#myans', el)) $('#myans', el).onclick = () => { Snd.click(); Hist.detail(Hist.last); }; if ($('#gft', el)) $('#gft', el).onclick = () => { Snd.click(); Fx.clear(); Hub.open('levels', () => Lobby.open()); }; $('#tolobby', el).onclick = () => { Snd.click(); if (G.online) Room.quit(); else Lobby.open(); };
 }
 
 /* ============================================================
    ПАНЕЛЬ І СТАРТ
    ============================================================ */
 $('#bHome').innerHTML = ICON.home;
-$('#bHome').onclick = () => { Snd.click(); if (!G.on && !Net.S.on) return Lobby.open(); const d = openModal(`<h2>${G.online ? 'Вийти з кімнати?' : 'Вийти в лобі?'}</h2><p>${G.online ? (Net.S.host ? 'Кімната закриється, і гра скінчиться для всіх.' : G.on ? 'Гра триватиме без тебе. Передумаєш — у меню буде кнопка «Продовжити».' : 'Друзі лишаться без тебе.') : 'Поточна гра зникне разом з очками.'}</p><div class="row c mt"><button class="btn gh" data-x>Граємо далі</button><button class="btn pk" id="yes">Вийти</button></div>`); $('#yes', d).onclick = () => { closeModal(); if (Net.S.on) Room.quit(); else Lobby.open(); }; };
+$('#bHome').onclick = () => { Snd.click(); if (!G.on && !Net.S.on) return Lobby.open(); const d = openModal(`<h2>${G.online ? 'Вийти з кімнати?' : 'Вийти в лобі?'}</h2><p>${G.online ? (Net.S.host && !(G.on && Net.heirs && !Net.S.fin) ? 'Кімната закриється, і гра скінчиться для всіх.' : G.on ? 'Гра триватиме без тебе. Передумаєш — у меню буде кнопка «Продовжити».' : 'Друзі лишаться без тебе.') : 'Поточна гра зникне разом з очками.'}</p><div class="row c mt"><button class="btn gh" data-x>Граємо далі</button><button class="btn pk" id="yes">Вийти</button></div>`); $('#yes', d).onclick = () => { closeModal(); if (Net.S.on) Room.quit(); else Lobby.open(); }; };
 const help = () => { openModal(`<h2>Як грати</h2><ul><li><b>Передай екран.</b> Пристрій ходить по колу: шторка, «Я готовий», таємна відповідь.</li><li><b>Швидкі клавіші.</b> Усі тиснуть водночас: ${KEYS.map(k => k.map(cap).join(' ')).join(', ')}. На планшеті можна пальцями по пульту.</li><li><b>Онлайн.</b> Один створює кімнату, решта заходить за кодом або посиланням. Усі ходять водночас, кожен на своєму телефоні.</li><li><b>Далі.</b> Онлайн гра йде далі, коли «Далі» натиснуть троє (або всі, якщо вас менше).</li><li><b>Очки.</b> 500 за правильну відповідь і ще до 500 за швидкість. Серія: ×1,5, далі ×2.</li><li><b>Пакості.</b> У другому раунді та фіналі. Два заряди на старті, ще по одному за кожні дві правильні поспіль. Щоразу на руці п’ять випадкових пакостей і щит, один раз їх можна змінити.</li><li><b>Бліц.</b> Правда чи брехня: дві кнопки й 8 секунд.</li><li><b>Чортове колесо.</b> Перед раундами змінює правила: подвійні очки, турбо, блекаут та інше.</li><li><b>Монетки й рівні.</b> Кожна гра дає XP і монетки за будь-яке місце. За монетки відкривай кейси, а за рівні забирай нагороди: шапки, рамки, аватари, фони.</li><li><b>Шалені раунди.</b> «Вигадай Брехню», «Намалюй Пальцем» і бос-бій проти Чорта. Хочеш зіграти в усі, обери «Раундів: Усі».</li><li><b>Не тикай Чорта забагато.</b> Образиться й змінить правила, доки не вибачишся.</li><li><b>Підмога.</b> Сокира, морозилка й ва-банк, по одному разу за гру.</li><li><b>Аукціон.</b> Став до половини очок: або плюс, або Чорту. Якщо маєш менше тисячі, він позичить.</li><li><b>Фінал.</b> Очки ×3, а нижня половина таблиці за правильну відповідь наздоганяє лідера на 35% відриву.</li></ul><div class="row c mt"><button class="btn" data-x>Зрозуміло</button></div>`); };
 for (const ev of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, () => Snd.init(), { passive: true });
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });
@@ -4932,7 +4961,7 @@ const Profile = (() => {
   const save = o => { const m = { games: 0, wins: 0, ...store.get('me', {}), ...o, reg: true }; store.set('me', m); Lobby.setMe({ name: m.name, av: m.av, color: m.color }); Cloud.mark(); };
   const data = () => ({ me: raw(), awards: store.get('awards', []), inv: Inv.get(), live: store.get('live', null) });
   /* адреса незакінченої гри: живе в акаунті, тож повернутись можна й з іншого телефона */
-  const live = o => { const l = store.get('live', null); if (o ? l && l.gid === o.gid && !l.end : !l || l.end) return; store.set('live', o ? { ...o, at: Date.now() } : { gid: l.gid, at: Date.now(), end: 1 }); if (me()) Cloud.mark(); };
+  const live = o => { const l = store.get('live', null); if (o ? l && l.gid === o.gid && !l.end && !!l.host === !!o.host : !l || l.end) return; store.set('live', o ? { ...o, at: Date.now() } : { gid: l.gid, at: Date.now(), end: 1 }); if (me()) Cloud.mark(); };
   const stat = m => Awards.label(m.xp | 0), full = m => m.games ? `${m.games} ${plural(m.games, 'гра', 'гри', 'ігор')}, ${m.wins} ${plural(m.wins, 'перемога', 'перемоги', 'перемог')}` : 'Ще жодної гри';
   /* що пам’ятає цей браузер: допомагає зрозуміти, чому гра просить увійти */
   const keeps = store.set('probe', 1) && store.get('probe', 0) === 1, visits = (store.get('visits', 0) | 0) + 1; store.set('visits', visits);
@@ -5058,25 +5087,25 @@ const Room = (() => {
       else if (b.id === 'start') { Snd.click(); if (C.tm) { const ps = S.ps.filter(p => !p.human || Net.present(p.pid)); for (const t of [0, 1]) while (ps.filter(p => p.t === t).length < C.tm) ps.push(Net.okPlayer({ ...Lobby.bot(ps), t })); return Net.start(ps, S.cfg); } if (S.ps.length < 2) return toast('Поки ти тут сам. Поклич когось або додай бота.'); Net.start(S.ps.filter(p => !p.human || Net.present(p.pid)), S.cfg); }
     };
   }
-  function quit() { const keep = !S.host && G.on && !S.fin; if (S.host) Profile.live(null); Net.leave(false, keep); hash(''); offAt = 0; Lobby.open(); }
+  function quit() { const keep = G.on && !S.fin && (!S.host || Net.heirs); if (S.host && !keep) Profile.live(null); Net.leave(false, keep); hash(''); offAt = 0; Lobby.open(); }
 
   /* ---------- «Продовжити»: повернення в незакінчену гру ---------- */
-  let offAt = 0, offR = null, asking = false;
+  let offBy = '', offAt = 0, offR = null, asking = false;
   function rec() {
     const good = r => r && typeof r === 'object' && /^[1-3]\d{4}$/.test(r.code) && typeof r.pid === 'string' && typeof r.gid === 'string' && Date.now() - r.at < 108e5, l = store.get('last', null), v = store.get('live', null);
     if (good(l) && !(v && v.gid === l.gid && v.end) && !(good(v) && !v.end && v.gid !== l.gid && v.at > l.at)) return l; if (!good(v) || v.end) return null;
-    return { code: v.code, host: !!v.host, hostPid: String(v.hostPid || ''), pid: v.pid, gid: v.gid, st: 'game', log: [], ps: [], names: Array.isArray(v.names) ? v.names.slice(0, 7).map(n => String(n).slice(0, 20)) : [], at: v.at };
+    return { code: v.code, host: !!v.host, hostPid: String(v.hostPid || ''), ep: v.ep | 0, pid: v.pid, gid: v.gid, st: 'game', log: [], ps: [], names: Array.isArray(v.names) ? v.names.slice(0, 7).map(n => String(n).slice(0, 20)) : [], at: v.at };
   }
   const forget = () => { store.set('last', null); Profile.live(null); offR = null; offAt = 0; };
   async function offer() {
     const box = $('#live'); if (!box || S.on || G.on) return; const r = rec(); if (!r) { box.innerHTML = ''; return; }
-    if (Date.now() - offAt > 12000 && !asking) { asking = true; const a = await Net.probe(r); asking = false; offAt = Date.now(); offR = a && a.st === 'game' && a.same ? 'game' : a && a.st === 'lobby' ? 'room' : r.host && !(a && !a.same) ? 'game' : null; return offer(); }
+    if (Date.now() - offAt > 12000 && !asking) { asking = true; const a = await Net.probe(r); asking = false; offAt = Date.now(); offBy = a && a.by && a.by !== r.pid ? a.by : ''; offR = a && a.st === 'game' && a.same ? 'game' : a && a.st === 'lobby' ? 'room' : r.host && !(a && !a.same) ? 'game' : null; return offer(); }
     paint(box, r);
   }
   function paint(box, r) {
     const names = (r.names || r.ps.filter(p => p.human && p.pid !== r.pid).map(p => p.name)).filter(Boolean), sg = offR + r.gid; if (!offR) { box.innerHTML = ''; box._s = ''; return; } if (box._s === sg && box.firstChild) return; box._s = sg;
-    box.innerHTML = `<div class="liveg"><span class="dotl"></span><p><b>${offR === 'room' ? 'Друзі ще в кімнаті!' : r.host ? 'Гра чекає на тебе!' : 'Твоя гра ще йде!'}</b><small>${names.length ? esc(names.slice(0, 3).join(', ')) + (names.length > 3 ? ' та інші' : '') : 'Кімната ' + pretty(r.code)}</small></p><button class="btn cy" id="cont">Продовжити</button><button class="lx" id="noc" aria-label="Не повертатись">${ICON.x}</button></div>`;
-    $('#cont', box).onclick = e => { e.stopPropagation(); Snd.init(); Snd.click(); if (offR === 'room') { forget(); entry(r.code); $('#jf .btn')?.click(); } else back(r); }; $('#noc', box).onclick = e => { e.stopPropagation(); Snd.click(); if (!r.host) return (forget(), box.innerHTML = '', box._s = ''); const d = openModal('<h2>Не повертатись?</h2><p>Кімната твоя, тож без тебе гра в друзів не піде далі.</p><div class="row c mt"><button class="btn gh" data-x>Подумаю</button><button class="btn pk" id="yes">Забути гру</button></div>'); $('#yes', d).onclick = () => { closeModal(); forget(); box.innerHTML = ''; box._s = ''; }; };
+    box.innerHTML = `<div class="liveg"><span class="dotl"></span><p><b>${offR === 'room' ? 'Друзі ще в кімнаті!' : 'Твоя гра ще йде!'}</b><small>${names.length ? esc(names.slice(0, 3).join(', ')) + (names.length > 3 ? ' та інші' : '') : 'Кімната ' + pretty(r.code)}</small></p><button class="btn cy" id="cont">Продовжити</button><button class="lx" id="noc" aria-label="Не повертатись">${ICON.x}</button></div>`;
+    $('#cont', box).onclick = e => { e.stopPropagation(); Snd.init(); Snd.click(); if (offR === 'room') { forget(); entry(r.code); $('#jf .btn')?.click(); } else back(r); }; $('#noc', box).onclick = e => { e.stopPropagation(); Snd.click(); if (!r.host || offBy) return (forget(), box.innerHTML = '', box._s = ''); const d = openModal('<h2>Не повертатись?</h2><p>Кнопка «Продовжити» зникне. Повернутись можна буде лише за кодом, коли гра скінчиться.</p><div class="row c mt"><button class="btn gh" data-x>Подумаю</button><button class="btn pk" id="yes">Забути гру</button></div>'); $('#yes', d).onclick = () => { closeModal(); forget(); box.innerHTML = ''; box._s = ''; }; };
   }
   setInterval(() => { if (!document.hidden && $('#live')) offer(); }, 4000);
   const waiting = () => { resetStage(); show('<div class="cap">Повертаємось у гру…</div>'); $('#bHome').style.visibility = ''; };
@@ -5085,17 +5114,25 @@ const Room = (() => {
     if (!S.host) setTimeout(() => { if (S.u !== u || !S.on || S.joined) return; Net.leave(true); forget(); hash(''); Lobby.open(); toast('Кімнати вже немає: усі розійшлись.'); }, 15000);
   }
 
+  const liveNow = () => Profile.live({ code: S.code, host: S.host, hostPid: S.hostPid, ep: S.ep, pid: S.pid, gid: S.gid, names: S.ps.filter(p => p.human && p.pid !== S.pid).map(p => p.name) });
   Object.assign(Net.ui, {
+    onHost: (n, mine) => { toast(mine ? 'Тепер кімнату ведеш ти' : `Кімнату тепер веде ${n}`); if (G.on) { G.boss = n; if (S.fin) G.again && G.again(); else liveNow(); } else { sig = ''; view(); } },
+    onDemote: st => { if (st === 'game') waiting(); else sig = ''; },
     onRoom: view, onInput: netTick, onReact: floatReact, onJoin: p => { if (!G.on) Host.line('addHuman', { n: p.name }, 'sly'); },
     onLobby: () => { resetStage(); sig = ''; view(); },
-    onStart: v => { const ps = (Array.isArray(v && v.ps) ? v.ps : []).slice(0, 8).map(Net.okPlayer).filter(Boolean); if (ps.length > 1 && ps.some(p => p.pid === S.pid)) { S.ps = ps; Profile.live({ code: S.code, host: S.host, hostPid: S.hostPid, pid: S.pid, gid: S.gid, names: ps.filter(p => p.human && p.pid !== S.pid).map(p => p.name) }); startShow({ ...Net.okCfg(v.cfg), mode: 'net', players: ps }); } },
+    onStart: v => { const ps = (Array.isArray(v && v.ps) ? v.ps : []).slice(0, 8).map(Net.okPlayer).filter(Boolean); if (ps.length > 1 && ps.some(p => p.pid === S.pid)) { S.ps = ps; liveNow(); startShow({ ...Net.okCfg(v.cfg), mode: 'net', players: ps }); } },
     onYield: () => { hash(''); offAt = Date.now(); offR = null; Lobby.open(); toast('Цю гру продовжено в іншій вкладці.'); },
     onKick: t => { Profile.live(null); hash(''); Lobby.open(); toast(t); }, onState: t => { const n = $('#net'); n.textContent = t; n.classList.toggle('on', !!t); }
   });
   let quietN = 0; setInterval(() => { quietN = (S.on || G.on) && !document.hidden && !Snd.muted && Voice.on && !Snd.on ? quietN + 1 : 0; if (quietN === 2 || quietN > 12) { quietN = 2.5; toast('Торкнись екрана, щоб Чорт знову заговорив'); } }, 1500);
+  /* телефон просить «менше руху», тож гра стоїть майже нерухомо: спитати один раз, чи так і лишити */
+  function calmAsk() {
+    if (!REDUCED || store.get('calm', null) !== null || S.on || G.on) return; const d = openModal('<h2>Увімкнути анімації?</h2><p>На твоєму телефоні стоїть «Зменшення руху», тому гра показує мало анімацій. Увімкнути їх, як у друзів?</p><div class="row c mt"><button class="btn gh" id="cno">Лишити так</button><button class="btn pk" id="cyes">Увімкнути</button></div>');
+    $('#cno', d).onclick = () => { Snd.click(); store.set('calm', true); closeModal(); }; $('#cyes', d).onclick = () => { store.set('calm', false); location.reload(); };
+  }
   function boot() {
     const h = location.hash.slice(1) || new URLSearchParams(location.search).get('r') || '', code = /^[1-3]\d{4}$/.test(h) ? h : ''; let old = null; try { old = JSON.parse(sessionStorage.getItem('chort.net')); } catch (e) { old = null; }
-    const start = () => Mood.ask(() => { const r = code && rec(); if (r && r.code === code) return back(r); return code ? entry(code) : Lobby.open(); });
+    const start = () => Mood.ask(() => { const r = code && rec(); if (r && r.code === code) return back(r); setTimeout(calmAsk, 500); return code ? entry(code) : Lobby.open(); });
     if (old && (!code || old.code === code) && Net.resume()) { if (S.st !== 'game') view(); else if (!G.on) { resetStage(); waiting(); $('#bHome').style.visibility = ''; } } else if (!Profile.me()) Profile.open(start, true); else start(); Profile.sync();
   }
   addEventListener('hashchange', () => { const c = location.hash.slice(1); if (/^[1-3]\d{4}$/.test(c) && !(S.on && S.code === c)) { if (S.on) Net.leave(); const go = () => Mood.ask(() => entry(c)); if (Profile.me()) go(); else Profile.open(go, true); } });
