@@ -31,3 +31,6 @@
 .calm #mq div{animation:none}
 @media (max-height:480px) and (min-aspect-ratio:1/1){#mq span{font-size:60px}}
 .logins{width:100%;text-align:left;font-size:15px;color:var(--dim)}.logins summary{cursor:pointer;min-height:40px;display:grid;place-items:center;text-decoration:underline;text-underline-offset:3px}.logins ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}.logins li{display:grid;background:var(--panel);border-radius:12px;padding:8px 12px}.logins b{color:var(--ink)}
+
+/* «Далі» завжди під рукою, навіть коли вміст довший за екран */
+.nextv{position:sticky;bottom:-8px;z-index:6}
