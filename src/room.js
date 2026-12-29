@@ -58,7 +58,7 @@ const Room = (() => {
   function rec() {
     const good = r => r && typeof r === 'object' && /^[1-3]\d{4}$/.test(r.code) && typeof r.pid === 'string' && typeof r.gid === 'string' && Date.now() - r.at < 108e5, l = store.get('last', null), v = store.get('live', null);
     if (good(l) && !(v && v.gid === l.gid && v.end) && !(good(v) && !v.end && v.gid !== l.gid && v.at > l.at)) return l; if (!good(v) || v.end) return null;
-    return { code: v.code, host: !!v.host, hostPid: String(v.hostPid || ''), ep: v.ep | 0, pid: v.pid, gid: v.gid, st: 'game', log: [], ps: [], names: Array.isArray(v.names) ? v.names.slice(0, 7).map(n => String(n).slice(0, 20)) : [], at: v.at };
+    return { code: v.code, host: !!v.host, hostPid: String(v.hostPid || ''), ep: v.ep | 0, pid: v.pid, key: v.key, al: v.al, gid: v.gid, st: 'game', log: [], ps: [], names: Array.isArray(v.names) ? v.names.slice(0, 7).map(n => String(n).slice(0, 20)) : [], at: v.at };
   }
   const forget = () => { store.set('last', null); Profile.live(null); offR = null; offAt = 0; };
   async function offer() {
@@ -78,7 +78,7 @@ const Room = (() => {
     if (!S.host) setTimeout(() => { if (S.u !== u || !S.on || S.joined) return; Net.leave(true); forget(); hash(''); Lobby.open(); toast('Кімнати вже немає: усі розійшлись.'); }, 15000);
   }
 
-  const liveNow = () => Profile.live({ code: S.code, host: S.host, hostPid: S.hostPid, ep: S.ep, pid: S.pid, gid: S.gid, names: S.ps.filter(p => p.human && p.pid !== S.pid).map(p => p.name) });
+  const liveNow = () => Profile.live({ code: S.code, host: S.host, hostPid: S.hostPid, ep: S.ep, pid: S.pid, key: S.key, al: S.al, gid: S.gid, names: S.ps.filter(p => p.human && p.pid !== S.pid).map(p => p.name) });
   Object.assign(Net.ui, {
     onHost: (n, mine) => { toast(mine ? 'Тепер кімнату ведеш ти' : `Кімнату тепер веде ${n}`); if (G.on) { G.boss = n; if (S.fin) G.again && G.again(); else liveNow(); } else { sig = ''; view(); } },
     onDemote: st => { if (st === 'game') waiting(); else sig = ''; },

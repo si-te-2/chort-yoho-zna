@@ -16,9 +16,9 @@ const Market = (() => {
   let by = 'xp', tops = {}, cards = {}, deals = [], last = 0, el = null, tab = '', err = '', look = '';
 
   /* своя картка: пишемо після кожного збереження профілю, якщо щось змінилось */
-  async function publish(g) {
+  async function publish(g, s) {
     const m = Profile.me(), id = uid(); if (!m || !id || m.pub !== 1) return; const xp = Math.min(m.xp | 0, cap(g));
-    const o = { n: m.name.slice(0, 20), k: m.name.slice(0, 20).toLowerCase(), av: m.av, c: m.color, xp, wk: (m.wk | 0) * WK + Math.min(m.wx | 0, xp), w: m.wins | 0, gm: m.games | 0, own: Inv.get().own }, sig = id + JSON.stringify(o); if (store.get('bd', '') === sig) return;
+    const o = { n: m.name.slice(0, 20), k: m.name.slice(0, 20).toLowerCase(), av: m.av, c: m.color, xp, wk: (m.wk | 0) * WK + Math.min(m.wx | 0, xp), gm: Math.min(m.games | 0, Math.floor((xp + 300) / 15)), own: [...Inv.get().own].sort((p, q) => ITEMS[q].q - ITEMS[p].q).slice(0, Math.floor(s / 100) + 30) }; o.w = Math.min(m.wins | 0, o.gm); const sig = id + JSON.stringify(o); if (store.get('bd', '') === sig) return;
     await Cloud.put('board/' + id, o, 'at'); store.set('bd', sig); tops = {};
   }
   async function show1(on) { Profile.save({ pub: on ? 1 : 0, pt: Date.now() }); if (on) { await Cloud.flush(); if (!store.get('bd', '')) throw Object.assign(new Error('403'), { status: 403 }); } else { store.set('bd', null); await Cloud.del('board/' + uid()); } tops = {}; }

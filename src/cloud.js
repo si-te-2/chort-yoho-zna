@@ -26,8 +26,9 @@ const Cloud = (() => {
   const doc = async (path, method = 'GET', fields) => call(DOC + path, { method, headers: { Authorization: 'Bearer ' + await token(), ...(fields ? { 'Content-Type': 'application/json' } : {}) }, ...(fields ? { body: JSON.stringify({ fields }) } : {}) });
   const pack = (o, at) => ({ d: { stringValue: JSON.stringify(o) }, at: { integerValue: String(at || Date.now()) } }), unpack = x => { try { return JSON.parse(x.fields.d.stringValue); } catch (e) { return null; } };
   /* монетки з бази: нові акаунти мають окремі поля, старі — число в тексті профілю (old), порожні — none */
+  const lvOf = f => { try { return JSON.parse(f.d.stringValue).inv.lv | 0; } catch (e) { return 0; } };
   const coinsOf = x => {
-    const f = x && x.fields; if (!f) return { g: Inv.START, s: 0, old: 1, none: 1 }; if (f.g) return { g: +f.g.integerValue, s: +f.s.integerValue, dg: +f.dg.integerValue, day: +f.day.integerValue, t: f.t.timestampValue, o: f.o.stringValue, ver: x.updateTime };
+    const f = x && x.fields; if (!f) return { g: Inv.START, s: 0, old: 1, none: 1 }; if (f.g) return { g: +f.g.integerValue, s: +f.s.integerValue, dg: +f.dg.integerValue, day: +f.day.integerValue, t: f.t.timestampValue, o: f.o.stringValue, lv: lvOf(f), ver: x.updateTime };
     const m = /"inv":[{]"g":([0-9]{1,8}),"s":([0-9]{1,8}),/.exec(f.d ? f.d.stringValue : ''); return { g: m ? +m[1] : Inv.START, s: m ? +m[2] : 0, old: 1, ver: x.updateTime };
   };
   const BASE = DOC.slice(0, -7), json = async (m, body) => call(BASE + m, { method: 'POST', headers: { Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -40,9 +41,11 @@ const Cloud = (() => {
       const fields = { ...pack(o), g: int(w.g), s: int(w.s), dg: int(w.dg), day: int(w.day), o: { stringValue: w.op.id }, ...(w.stamp ? {} : { t: { timestampValue: v.t } }) };
       try { await json(':commit', { writes: [{ update: { name, fields }, ...(w.stamp ? { updateTransforms: [{ fieldPath: 't', setToServerValue: 'REQUEST_TIME' }] } : {}), currentDocument: v.none ? { exists: false } : { updateTime: v.ver } }] }); }
       catch (e) { if ((e.status === 400 || e.status === 409) && k < 3) continue; if (e.status === 403 && v.old) { await plain(); guard = 0; store.set('guard', 0); legacy = Date.now() + 3e5; return; } if (e.status === 403 && !hold) { hold = true; continue; } throw e; } // 403 на старому акаунті: нові правила ще не вставлені, пишемо по-старому
-      Inv.paid(w); await Market.publish(w.g).catch(e => console.info('Рейтинг:', e.message)); guard = 1; store.set('guard', 1); clearTimeout(later); if (Inv.pending() && !w.full) later = setTimeout(() => mark(), 125000); return;
+      Inv.paid(w); await Market.publish(w.g, w.s).catch(e => console.info('Рейтинг:', e.message)); guard = 1; store.set('guard', 1); clearTimeout(later); if (Inv.pending() && !w.full) later = setTimeout(() => mark(), 125000); return;
     }
   }
+  /* видалення акаунта: стираємо все особисте, лишаються тільки числа лічильника монеток, інакше їх можна було б скидати й набирати знову */
+  async function blank(id) { const x = await doc(id), f = x.fields; if (!f.g) return doc(id, 'DELETE'); await json(':commit', { writes: [{ update: { name: BASE.replace(/^.*?\/v1\//, '') + '/users/' + id, fields: { ...f, d: { stringValue: '' }, at: { integerValue: '0' }, day: { integerValue: String(Math.floor(Date.now() / 864e5)) }, dg: +f.day.integerValue === Math.floor(Date.now() / 864e5) ? f.dg : f.g } }, currentDocument: { updateTime: x.updateTime } }] }); }
   async function pull(id) {
     let user = null; try { const x = await again(() => doc(id)); user = unpack(x) || {}; user.$ = coinsOf(x); guard = user.$.old ? 0 : 1; store.set('guard', guard); } catch (e) { if (e.status !== 404) throw e; }
     const g = await again(() => doc(`${id}/games?pageSize=${Hist.MAX}&orderBy=at%20desc`)); return { user, hist: (g.documents || []).map(unpack).filter(Boolean) };
@@ -73,6 +76,6 @@ const Cloud = (() => {
     google: async cred => { const d = await again(() => auth('signInWithIdp', { postBody: 'id_token=' + encodeURIComponent(cred) + '&providerId=google.com', requestUri: location.origin, returnSecureToken: true })); if (!d.idToken) throw new Error('EMAIL_EXISTS'); return keep(d, 'google'); },
     async addPassword(email, password) { const a = acc(), d = await auth('update', { idToken: await token(), email, password, returnSecureToken: true }); idt = d.idToken || ''; exp = d.idToken ? Date.now() + (+d.expiresIn - 120) * 1000 : 0; if (d.refreshToken) store.set('auth', { ...a, rt: d.refreshToken }); },
     reset: email => auth('sendOobCode', { requestType: 'PASSWORD_RESET', email }), out() { idt = ''; exp = 0; },
-    async wipe() { const a = acc(), t = await token(); await Market.wipe().catch(() => {}); for (;;) { const g = await doc(`${a.id}/games?pageSize=100`); if (!g.documents || !g.documents.length) break; for (const x of g.documents) await doc(`${a.id}/games/${x.name.split('/').pop()}`, 'DELETE'); } await doc(a.id, 'DELETE'); await auth('delete', { idToken: t }); }
+    async wipe() { const a = acc(), t = await token(); await Market.wipe().catch(() => {}); for (;;) { const g = await doc(`${a.id}/games?pageSize=100`); if (!g.documents || !g.documents.length) break; for (const x of g.documents) await doc(`${a.id}/games/${x.name.split('/').pop()}`, 'DELETE'); } await blank(a.id).catch(e => { if (e.status !== 404) throw e; }); await auth('delete', { idToken: t }); }
   };
 })();

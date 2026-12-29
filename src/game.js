@@ -128,7 +128,7 @@ async function startShow(L) {
   G.players = L.players.map((p, id) => ({ ...p, id, score: 0, streak: 0, charges: 0, place: 1, worst: 1, s: { ok: 0, bad: 0, none: 0, time: 0, n: 0, sent: 0, recv: 0, refl: 0, stole: 0, lost: 0, betW: 0, betL: 0, best: 0 } }));
   if (G.tm) [0, 1].forEach(t => Team.of(t).forEach((p, i) => { p.color = TEAMS[t].pal[i % 3]; }));
   G.me = G.online ? G.players.find(p => p.pid === Net.S.pid) : null; G.boss = G.online ? (G.players.find(p => p.pid === Net.S.hostPid) || G.players[0]).name : '';
-  G.sulk = 0; G.gr = ''; G.bossWon = null; G.players.forEach(p => { p.help = { half: 1, freeze: 1, dbl: 1, bribe: 1 }; }); G.lastTwist = -1;
+  G.sulk = 0; G.gr = ''; G.bossWon = null; G.players.forEach(p => { p.help = { half: 1, freeze: 1, dbl: 1, bribe: 1 }; p.dbld = 0; }); G.lastTwist = -1;
   G.from = 0; if (G.online) { if (Net.S.help && G.me) G.me.help = { ...G.me.help, ...Net.S.help }; await sync(); }
   await intro(); const seq = await planShow(L.rounds); G.seqN = seq.length;
   for (let i = 0; i < seq.length; i++) {
@@ -235,7 +235,7 @@ async function netTurn(Q, hs) {
   await sync(); Q.t0 = Net.t0 + readTime(Q.q); // запитання з’являється в усіх водночас, і відлік спільний
   const local = askSolo(Q, me, false).then(() => { const a = Q.ans.get(me.id); return a ? [a.i, Math.round(a.t * 100) / 100, a.d ? 1 : 0, a.b ? 1 : 0] : null; });
   const res = await Net.gather(local, readTime(Q.q) + Q.sec * 1000 + 15000, got => hs.map(p => { const a = got[p.pid]; return Array.isArray(a) && Q.opts[a[0]] ? [a[0] | 0, clamp(+a[1] || 0, 0, Q.sec), a[2] ? 1 : 0, a[3] ? 1 : 0] : null; }));
-  Q.halt = true; if (Q.stop) Q.stop(); await local; hs.forEach((p, i) => { Q.ans.delete(p.id); if (res[i]) Q.ans.set(p.id, { i: res[i][0], t: res[i][1], d: res[i][2], b: res[i][3] }); });
+  Q.halt = true; if (Q.stop) Q.stop(); await local; hs.forEach((p, i) => { Q.ans.delete(p.id); if (res[i]) Q.ans.set(p.id, { i: res[i][0], t: res[i][1], d: res[i][2] && !p.dbld ? (p.dbld = 1) : 0, b: res[i][3] }); });
 }
 const readTime = q => clamp(q.q.length * 26, 1100, 2700);
 

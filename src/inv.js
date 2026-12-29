@@ -25,13 +25,16 @@ const Inv = (() => {
      Акаунт головніший за телефон: виправлене в пам’яті браузера число після синхронізації зникає,
      а база приймає не більше 200 монеток за 2 хвилини й 2000 на добу (firestore.rules). */
   const RATE = 200, DAILY = 2000, uid = () => { const a = store.get('auth', null); return a && a.cloud ? a.id : ''; };
-  const bank = () => { const b = store.get('bank', null); return b && typeof b === 'object' && b.id && b.id === uid() ? { id: b.id, g: num(b.g), s: num(b.s), pg: num(b.pg), ps: num(b.ps), op: b.op || null } : null; };
+  const bank = () => { const b = store.get('bank', null); return b && typeof b === 'object' && b.id && b.id === uid() ? { id: b.id, g: num(b.g), s: num(b.s), pg: num(b.pg), ps: num(b.ps), op: b.op || null, cl: Array.isArray(b.cl) ? b.cl : [] } : null; };
+  /* cl — нагороди за рівні, ще не записані в акаунт: якщо інший телефон уже забрав ту саму, вдруге її не рахуємо */
+  const claim = (n, c) => { const b = bank(); if (b) { b.cl.push([n, c]); store.set('bank', b); } };
   const note = (g, s) => { const b = bank(); if (b) { b.pg = num(b.pg + g); b.ps = num(b.ps + s); store.set('bank', b); } };
   /* звірити телефон з акаунтом: v — що записано в базі, a — що на телефоні */
   function settle(v, plus, a = get()) {
-    let b = bank(); if (b && b.op && v.o && b.op.id === v.o) { b.pg = num(b.pg - b.op.g); b.ps = num(b.ps - b.op.s); b.op = null; } // минулий запис таки доїхав
+    let b = bank(); if (b && b.op && v.o && b.op.id === v.o) { b.pg = num(b.pg - b.op.g); b.ps = num(b.ps - b.op.s); b.op = null; b.cl = []; } // минулий запис таки доїхав
     if (!b) { b = { id: uid(), pg: 0, ps: 0, op: null }; if (plus || v.none) b.pg = clamp(a.g - a.s - START, 0, 1000); else if (v.old) { b.pg = num(a.g - v.g); b.ps = num(a.s - v.s); } else if (store.get('sync', { p: 0 }).p) { b.pg = clamp(a.g - v.g, 0, 500); b.ps = clamp(a.s - v.s, 0, 500); } }
     else if (v.old && !v.none) { b.pg = plus ? b.pg : num(a.g - v.g); b.ps = plus ? b.ps : num(a.s - v.s); }
+    if (b.cl && v.lv && !v.old) b.cl = b.cl.filter(([n, c]) => { if (n > v.lv) return true; b.pg = num(b.pg - c); return false; });
     b.g = v.g; b.s = v.s; store.set('bank', b); return { g: num(b.g + b.pg), s: num(b.s + b.ps), b };
   }
   /* наступний запис у базу за тими самими правилами, що перевіряє вона */
@@ -39,7 +42,7 @@ const Inv = (() => {
     const r = settle(v, false), i = get(); if (i.g !== r.g || i.s !== r.s) { i.g = r.g; i.s = r.s; store.set('inv', i); apply(); } const b = r.b, day = Math.floor(now / 864e5), dg = v.old ? v.g : v.day === day ? v.dg : v.g, room = hold ? 0 : v.old ? RATE : now - Date.parse(v.t) > 121000 ? Math.min(RATE, dg + DAILY - v.g) : 0;
     const eg = clamp(b.pg, 0, Math.max(0, room)), g = v.g + eg, es = clamp(b.ps, 0, Math.max(0, g - v.s)), op = { id: Math.random().toString(36).slice(2, 14), g: eg, s: es }; b.op = op; store.set('bank', b); return { g, s: Math.min(v.s + es, g), dg, day, op, stamp: !!v.old || eg > 0, full: !v.old && dg + DAILY <= g };
   }
-  function paid(w) { const b = bank(); if (!b || !b.op || b.op.id !== w.op.id) return; b.g = w.g; b.s = w.s; b.pg = num(b.pg - w.op.g); b.ps = num(b.ps - w.op.s); b.op = null; store.set('bank', b); }
+  function paid(w) { const b = bank(); if (!b || !b.op || b.op.id !== w.op.id) return; b.g = w.g; b.s = w.s; b.pg = num(b.pg - w.op.g); b.ps = num(b.ps - w.op.s); b.op = null; b.cl = []; store.set('bank', b); }
   const stamp = (i, id, s) => { i.mv[id] = s * Math.max(Date.now(), Math.abs(i.mv[id] || 0) + 1); };
   const give = id => { const i = get(), dup = i.own.includes(id), back = dup ? BACK[ITEMS[id].q] : 0; stamp(i, id, 1); if (dup) { i.g = num(i.g + back); note(back, 0); } else i.own.push(id); set(i); return { id, dup, back }; };
   /* річ пішла в обмін: знімаємо її з аватара й меню */
@@ -52,7 +55,7 @@ const Inv = (() => {
   return {
     START, MAX, get, set, coins, earn, give, drop, done, pool, roll, open, apply, has: id => !ITEMS[id] || get().own.includes(id), avatars: () => [...AV_KEYS, ...get().own.filter(k => ITEMS[k].t === 'a')],
     ready: () => { const m = Profile.me(); return m ? Awards.level(m.xp | 0).n > get().lv : false; },
-    note, bill, paid, pending: () => { const b = bank(); return b ? b.pg : 0; },
+    note, claim, bill, paid, pending: () => { const b = bank(); return b ? b.pg : 0; },
     merge(b, plus, v) { const a = get(), c = v && uid() ? settle(v, plus, a) : null; b = fix(b); const n = plus ? b : b.t > a.t ? b : a, mv = joinMap(a.mv, b.mv), own = [...new Set([...a.own, ...b.own])].filter(k => !(mv[k] < 0)); store.set('inv', { g: c ? c.g : plus ? num(a.g + b.g - START) : Math.max(a.g, b.g), s: c ? c.s : plus ? num(a.s + b.s) : Math.max(a.s, b.s), own, lv: Math.max(a.lv, b.lv), bg: n.bg || (plus ? a.bg : ''), de: n.de || (plus ? a.de : ''), home: Home.merge(a.home, b.home), t: Math.max(a.t, b.t), mv, dn: joinMap(a.dn, b.dn) }); },
     wear(id) { const t = ITEMS[id] ? ITEMS[id].t : 'a', i = get(); if (t === 'b' || t === 'd') { const k = t === 'b' ? 'bg' : 'de'; i[k] = i[k] === id ? '' : id; i.t = Date.now(); set(i); } else { const m = Profile.me(); Profile.save({ av: t === 'a' ? avSwap(m.av, id) : avWear(m.av, id) }); } },
     worn(id) { const i = get(); return i.bg === id || i.de === id || String((Profile.me() || {}).av).split('+').includes(id); }
@@ -87,7 +90,7 @@ const Hub = (() => {
   const bar = m => { const L = Awards.level(m.xp | 0); return `<div class="lvb"><i style="--k:${L.k}"></i></div>`; };
   const levels = () => { const m = Profile.me(), L = Awards.level(m.xp | 0), lv = Inv.get().lv, rdy = L.n > lv; return `<div class="lvtop"><b class="num">${L.n}</b><div><h3>${L.title}</h3>${bar(m)}<small>${L.n >= Inv.MAX ? 'Вище вже нікуди' : `До рівня ${L.n + 1} ще ${fmt(Awards.need(L.n) - (m.xp | 0))} XP`}</small></div></div>${rdy ? `<button class="btn big pk go" id="take">Забрати нагороду за рівень ${lv + 1}</button>` : ''}<p class="hint">XP дають за будь-яке місце: чим вище місце й більше очок, тим більше XP.</p><ol class="lvl">${PRIZE.slice(2).map((_, i) => { const n = i + 2, [pic, t] = gift(n); return `<li class="${n <= lv ? 'got' : n <= L.n ? 'rdy' : ''}"><i>${n}</i>${pic}<span><b>${t}</b><small>${Awards.title(n)}</small></span><em>${n <= lv ? '✓' : n <= L.n ? 'Можна забрати' : ''}</em></li>`; }).join('')}</ol>`; };
   function inside(c) { const p = Inv.pool(c), w = CASES[c].w; openModal(`<div class="hd"><h2>${CASES[c].n}</h2><button class="ib" data-x aria-label="Закрити">✕</button></div>${[3, 2, 1, 0].map(q => { const l = p.filter(k => ITEMS[k].q === q); return `<h3 class="q${q}">${RAR[q]}: шанс ${w[q]}%</h3><div class="items sm">${l.map(k => `<div class="it q${q} ${Inv.has(k) ? '' : 'no'}">${thumb(k)}<b>${ITEMS[k].n}</b></div>`).join('')}</div>`; }).join('')}<p class="mt">Якщо річ уже є, частина монеток повернеться.</p>`); }
-  function take() { const i = Inv.get(), n = i.lv + 1; if (Awards.level(Profile.me().xp | 0).n < n || n > Inv.MAX) return; i.lv = n; store.set('inv', i); const p = PRIZE[n]; if (typeof p === 'number') { Inv.earn(p); Snd.coin(); Fx.confetti(innerWidth / 2, innerHeight * .5, 60, 560); toast(`Рівень ${n}: +${p} монеток`); Host.line('gift'); draw(); } else if (p[0] === '!') spin(p.slice(1), true); else { const r = Inv.give(p); prize(openModal(''), r, `Нагорода за рівень ${n}`); Host.line('gift'); draw(); } }
+  function take() { const i = Inv.get(), n = i.lv + 1; if (Awards.level(Profile.me().xp | 0).n < n || n > Inv.MAX) return; i.lv = n; store.set('inv', i); const p = PRIZE[n]; if (typeof p === 'number') { Inv.earn(p); Inv.claim(n, p); Snd.coin(); Fx.confetti(innerWidth / 2, innerHeight * .5, 60, 560); toast(`Рівень ${n}: +${p} монеток`); Host.line('gift'); draw(); } else if (p[0] === '!') spin(p.slice(1), true); else { const r = Inv.give(p); prize(openModal(''), r, `Нагорода за рівень ${n}`); Host.line('gift'); draw(); } }
 
   /* барабан: річ уже видано до анімації, тож нічого не загубиться */
   function spin(c, free) {

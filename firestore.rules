@@ -36,14 +36,15 @@ service cloud.firestore {
     function card(n) {
       return n.keys().hasOnly(['n', 'k', 'av', 'c', 'xp', 'wk', 'w', 'gm', 'own', 'at']) && n.keys().hasAll(['n', 'k', 'av', 'c', 'xp', 'wk', 'w', 'gm', 'own', 'at'])
         && n.n is string && n.n.size() >= 2 && n.n.size() <= 20 && n.k is string && n.k.size() <= 40 && n.av is string && n.av.size() <= 60 && n.c is string && n.c.size() <= 9
-        && n.xp is int && n.xp >= 0 && n.w is int && n.w >= 0 && n.gm is int && n.gm >= n.w && n.own is list && n.own.size() <= 200 && n.at == request.time
+        && n.xp is int && n.xp >= 0 && n.w is int && n.w >= 0 && n.gm is int && n.gm >= n.w && n.gm * 15 <= n.xp + 300 && n.own is list && n.own.size() <= 200 && n.at == request.time
         && n.wk is int && n.wk >= 0 && n.wk % 10000000 <= n.xp && n.wk / 10000000 <= (request.time.toMillis() / 86400000 + 3) / 7;
     }
     match /board/{uid} {
       allow read: if request.auth != null;
       allow delete: if mine(uid);
       allow create, update: if mine(uid) && card(request.resource.data)
-        && request.resource.data.xp <= (get(/databases/$(database)/documents/users/$(uid)).data.g - 150) * 8 + 1000;
+        && request.resource.data.xp <= (get(/databases/$(database)/documents/users/$(uid)).data.g - 150) * 8 + 1000
+        && request.resource.data.own.size() <= get(/databases/$(database)/documents/users/$(uid)).data.s / 100 + 30;
     }
 
     // Обмін: a пропонує x за y, відповісти може лише b, забрати назад лише a, і тільки поки пропозиція відкрита
@@ -61,7 +62,8 @@ service cloud.firestore {
     }
 
     match /users/{uid} {
-      allow read, delete: if mine(uid);
+      // Видалити запис не можна: інакше монетки скидали б і набирали знову. При видаленні акаунта гра стирає вміст
+      allow read: if mine(uid);
       allow create: if mine(uid) && shape(request.resource.data) && fresh(request.resource.data);
       allow update: if mine(uid) && shape(request.resource.data)
         && ('g' in resource.data ? normal(resource.data, request.resource.data) : moved(resource.data, request.resource.data));
