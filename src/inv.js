@@ -18,7 +18,7 @@ const Inv = (() => {
   const START = 150, num = v => clamp(Math.floor(+v) || 0, 0, 1e7), MAX = PRIZE.length - 1;
   /* mv — коли кожна річ з’явилась (+час) чи пішла в обмін (−час); dn — які обміни вже враховано */
   const okMap = (o, f) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => f(k) && Number.isFinite(v)).sort().slice(0, 150));
-  const fix = o => { o = o && typeof o === 'object' ? o : {}; const own = [...new Set((Array.isArray(o.own) ? o.own : []).filter(x => Object.hasOwn(ITEMS, x)))]; return { g: 'g' in o ? num(o.g) : START, s: num(o.s), own, lv: clamp(num(o.lv), 1, MAX), bg: own.includes(o.bg) ? o.bg : '', de: own.includes(o.de) ? o.de : '', home: Home.fix(o.home), t: +o.t || 0, mv: okMap(o.mv, x => Object.hasOwn(ITEMS, x)), dn: okMap(o.dn, x => /^[a-z0-9]{8,30}$/.test(x)) }; };
+  const fix = o => { o = o && typeof o === 'object' ? o : {}; const own = [...new Set((Array.isArray(o.own) ? o.own : []).filter(x => Object.hasOwn(ITEMS, x)))]; return { g: 'g' in o ? num(o.g) : START, s: num(o.s), own, lv: clamp(num(o.lv), 1, MAX), wg: num(o.wg), bg: own.includes(o.bg) ? o.bg : '', de: own.includes(o.de) ? o.de : '', home: Home.fix(o.home), t: +o.t || 0, mv: okMap(o.mv, x => Object.hasOwn(ITEMS, x)), dn: okMap(o.dn, x => /^[a-z0-9]{8,30}$/.test(x)) }; };
   const get = () => fix(store.get('inv', null)), apply = () => { const i = get(); Stage.skin(Profile.me() ? i.bg : '', Profile.me() ? i.de : ''); Hub.tick(); }, set = o => { store.set('inv', o); Cloud.mark(); apply(); };
   const coins = () => { const i = get(); return Math.max(0, i.g - i.s); }, earn = n => { const i = get(); i.g = num(i.g + n); note(n, 0); set(i); };
   /* Банк: g і s — монетки, які підтвердив акаунт; pg і ps — зароблене й витрачене, що ще туди їде.
@@ -26,15 +26,15 @@ const Inv = (() => {
      а база приймає не більше 200 монеток за 2 хвилини й 2000 на добу (firestore.rules). */
   const RATE = 200, DAILY = 2000, uid = () => { const a = store.get('auth', null); return a && a.cloud ? a.id : ''; };
   const bank = () => { const b = store.get('bank', null); return b && typeof b === 'object' && b.id && b.id === uid() ? { id: b.id, g: num(b.g), s: num(b.s), pg: num(b.pg), ps: num(b.ps), op: b.op || null, cl: Array.isArray(b.cl) ? b.cl : [] } : null; };
-  /* cl — нагороди за рівні, ще не записані в акаунт: якщо інший телефон уже забрав ту саму, вдруге її не рахуємо */
-  const claim = (n, c) => { const b = bank(); if (b) { b.cl.push([n, c]); store.set('bank', b); } };
+  /* cl — нагороди за рівні й тижні (w), ще не записані в акаунт: якщо інший телефон уже забрав ту саму, вдруге її не рахуємо */
+  const claim = (n, c, w) => { const b = bank(); if (b) { b.cl.push([n, c, w ? 1 : 0]); store.set('bank', b); } };
   const note = (g, s) => { const b = bank(); if (b) { b.pg = num(b.pg + g); b.ps = num(b.ps + s); store.set('bank', b); } };
   /* звірити телефон з акаунтом: v — що записано в базі, a — що на телефоні */
   function settle(v, plus, a = get()) {
     let b = bank(); if (b && b.op && v.o && b.op.id === v.o) { b.pg = num(b.pg - b.op.g); b.ps = num(b.ps - b.op.s); b.op = null; b.cl = []; } // минулий запис таки доїхав
     if (!b) { b = { id: uid(), pg: 0, ps: 0, op: null }; if (plus || v.none) b.pg = clamp(a.g - a.s - START, 0, 1000); else if (v.old) { b.pg = num(a.g - v.g); b.ps = num(a.s - v.s); } else if (store.get('sync', { p: 0 }).p) { b.pg = clamp(a.g - v.g, 0, 500); b.ps = clamp(a.s - v.s, 0, 500); } }
     else if (v.old && !v.none) { b.pg = plus ? b.pg : num(a.g - v.g); b.ps = plus ? b.ps : num(a.s - v.s); }
-    if (b.cl && v.lv && !v.old) b.cl = b.cl.filter(([n, c]) => { if (n > v.lv) return true; b.pg = num(b.pg - c); return false; });
+    if (b.cl && !v.old) b.cl = b.cl.filter(([n, c, w]) => { if (n > (w ? v.wg : v.lv)) return true; b.pg = num(b.pg - c); return false; });
     b.g = v.g; b.s = v.s; store.set('bank', b); return { g: num(b.g + b.pg), s: num(b.s + b.ps), b };
   }
   /* наступний запис у базу за тими самими правилами, що перевіряє вона */
@@ -56,7 +56,7 @@ const Inv = (() => {
     START, MAX, get, set, coins, earn, give, drop, done, pool, roll, open, apply, has: id => !ITEMS[id] || get().own.includes(id), avatars: () => [...AV_KEYS, ...get().own.filter(k => ITEMS[k].t === 'a')],
     ready: () => { const m = Profile.me(); return m ? Awards.level(m.xp | 0).n > get().lv : false; },
     note, claim, bill, paid, pending: () => { const b = bank(); return b ? b.pg : 0; },
-    merge(b, plus, v) { const a = get(), c = v && uid() ? settle(v, plus, a) : null; b = fix(b); const n = plus ? b : b.t > a.t ? b : a, mv = joinMap(a.mv, b.mv), own = [...new Set([...a.own, ...b.own])].filter(k => !(mv[k] < 0)); store.set('inv', { g: c ? c.g : plus ? num(a.g + b.g - START) : Math.max(a.g, b.g), s: c ? c.s : plus ? num(a.s + b.s) : Math.max(a.s, b.s), own, lv: Math.max(a.lv, b.lv), bg: n.bg || (plus ? a.bg : ''), de: n.de || (plus ? a.de : ''), home: Home.merge(a.home, b.home), t: Math.max(a.t, b.t), mv, dn: joinMap(a.dn, b.dn) }); },
+    merge(b, plus, v) { const a = get(), c = v && uid() ? settle(v, plus, a) : null; b = fix(b); const n = plus ? b : b.t > a.t ? b : a, mv = joinMap(a.mv, b.mv), own = [...new Set([...a.own, ...b.own])].filter(k => !(mv[k] < 0)); store.set('inv', { g: c ? c.g : plus ? num(a.g + b.g - START) : Math.max(a.g, b.g), s: c ? c.s : plus ? num(a.s + b.s) : Math.max(a.s, b.s), own, lv: Math.max(a.lv, b.lv), wg: Math.max(a.wg, b.wg), bg: n.bg || (plus ? a.bg : ''), de: n.de || (plus ? a.de : ''), home: Home.merge(a.home, b.home), t: Math.max(a.t, b.t), mv, dn: joinMap(a.dn, b.dn) }); },
     wear(id) { const t = ITEMS[id] ? ITEMS[id].t : 'a', i = get(); if (t === 'b' || t === 'd') { const k = t === 'b' ? 'bg' : 'de'; i[k] = i[k] === id ? '' : id; i.t = Date.now(); set(i); } else { const m = Profile.me(); Profile.save({ av: t === 'a' ? avSwap(m.av, id) : avWear(m.av, id) }); } },
     worn(id) { const i = get(); return i.bg === id || i.de === id || String((Profile.me() || {}).av).split('+').includes(id); }
   };
@@ -68,7 +68,7 @@ const Hub = (() => {
   const lights = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M4 34q46 44 92 0" stroke="#30a85c" stroke-width="4" fill="none"/><circle cx="16" cy="46" r="8" fill="#ff2a6d"/><circle class="pulse" cx="38" cy="58" r="8" fill="#ffd700"/><circle cx="62" cy="58" r="8" fill="#05d9e8"/><circle class="pulse" cx="84" cy="46" r="8" fill="#b6ff2e"/></svg>';
   const burst = `<svg viewBox="0 0 100 100" aria-hidden="true" stroke-width="5" stroke-linecap="round">${Array.from({ length: 12 }, (_, i) => `<path class="${i % 2 ? 'pulse' : ''}" transform="rotate(${i * 30} 50 50)" d="M50 ${i % 2 ? 34 : 38}V${i % 2 ? 8 : 18}" stroke="${['#ff2a6d', '#ffd700', '#05d9e8'][i % 3]}"/>`).join('')}<circle cx="50" cy="50" r="5" fill="#fff"/></svg>`;
   const thumb = id => { const t = ITEMS[id] ? ITEMS[id].t : 'a', m = Profile.me() || { av: 'imp', color: COLORS[0] }; if (t === 'b') return scene(id); if (t === 'd') return `<span class="emj">${id === 'dgar' ? lights : id === 'dfire' ? burst : DECO[id][0]}</span>`; return av(t === 'a' ? id : avBase(m.av) + '+' + id, m.color); };
-  const price = n => `<span class="cn">${ICON.coin}${fmt(n)}</span>`, note = id => ITEMS[id].lv ? 'Рівень ' + PRIZE.indexOf(id) : ITEMS[id].ny ? 'Новорічний мішок' : 'Кейс';
+  const price = n => `<span class="cn">${ICON.coin}${fmt(n)}</span>`, note = id => id === 'rking' ? 'Чемпіон тижня' : ITEMS[id].lv ? 'Рівень ' + PRIZE.indexOf(id) : ITEMS[id].ny ? 'Новорічний мішок' : 'Кейс';
   let tab = 'cases', slot = 'h', el = null, back = null;
 
   function open(t = 'cases', b) {
@@ -110,7 +110,7 @@ const Hub = (() => {
   /* меню ☰ */
   function menu() {
     const m = Profile.me(), play = G.on || Net.S.on, t = (id, ic, n, on) => `<button class="mbt" data-m="${id}" ${on === undefined ? '' : `role="switch" aria-checked="${on}"`}>${ICON[ic]}<span>${n}</span>${on === undefined ? '' : '<i class="sw1"></i>'}</button>`;
-    const d = openModal(`<div class="hd"><h2>Меню</h2><button class="ib" data-x aria-label="Закрити">✕</button></div>${m && !play ? `<button class="mecard wide" data-m="prof">${av(m.av, m.color)}<span><b>${esc(m.name)}</b><small>${Awards.label(m.xp | 0)}</small>${bar(m)}</span>${price(Inv.coins())}</button><div class="mgrid">${t('cases', 'box', 'Кейси')}${t('wear', 'shirt', 'Гардероб')}${t('levels', 'star', `Рівні${Inv.ready() ? '<i class="dot"></i>' : ''}`)}${t('home', 'house', 'Хата й бісик')}${t('top', 'cup', 'Рейтинг')}${t('swap', 'swap', `Обмін${Market.count() ? '<i class="dot"></i>' : ''}`)}${t('prof', 'user', 'Профіль')}${t('hist', 'list', 'Історія матчів')}</div>` : ''}
+    const d = openModal(`<div class="hd"><h2>Меню</h2><button class="ib" data-x aria-label="Закрити">✕</button></div>${m && !play ? `<button class="mecard wide" data-m="prof">${av(m.av, m.color)}<span><b>${esc(m.name)}</b><small>${Awards.label(m.xp | 0)}</small>${bar(m)}</span>${price(Inv.coins())}</button><div class="mgrid">${t('cases', 'box', 'Кейси')}${t('wear', 'shirt', 'Гардероб')}${t('levels', 'star', `Рівні${Inv.ready() ? '<i class="dot"></i>' : ''}`)}${t('home', 'house', 'Хата й бісик')}${t('top', 'cup', `Рейтинг${Week.ready() ? '<i class="dot"></i>' : ''}`)}${t('swap', 'swap', `Обмін${Market.count() ? '<i class="dot"></i>' : ''}`)}${t('prof', 'user', 'Профіль')}${t('hist', 'list', 'Історія матчів')}</div>` : ''}
       <div class="mset">${t('mute', Snd.muted ? 'mute' : 'sound', 'Звук', !Snd.muted)}${t('voice', 'voice', 'Голос Чорта', Voice.on)}<div class="mood"><b>Характер Чорта</b><div class="hseg">${[['soft', 'Лагідний'], ['evil', 'Злий']].map(([k, n]) => `<button data-m="${k}" aria-pressed="${Mood.soft === (k === 'soft')}">${n}</button>`).join('')}</div></div>${play ? '' : t('anim', 'star', 'Анімації', !REDUCED)}${document.fullscreenEnabled ? t('full', 'full', 'На весь екран', !!document.fullscreenElement) : ''}${t('help', 'help', 'Як грати')}</div>`);
     d.onclick = e => {
       const b = e.target.closest('[data-m]'); if (!b) return; const k = b.dataset.m, home = () => Lobby.open(); Snd.click();
@@ -122,9 +122,9 @@ const Hub = (() => {
       else if (k === 'help') help(); else { closeModal(); if (k === 'prof') Profile.open(home); else if (k === 'hist') Hist.open(home); else open(k, home); }
     };
   }
-  function tick() { const m = Profile.me(), p = $('#bCoin'), on = !!m && !G.on && !Net.S.on; p.hidden = !on; if (on) { const h = price(Inv.coins()); if (p._h !== h) p.innerHTML = p._h = h; } $('#bMenu').classList.toggle('dot1', on && (Inv.ready() || Market.count() > 0)); }
+  function tick() { const m = Profile.me(), p = $('#bCoin'), on = !!m && !G.on && !Net.S.on; p.hidden = !on; if (on) { const h = price(Inv.coins()); if (p._h !== h) p.innerHTML = p._h = h; } $('#bMenu').classList.toggle('dot1', on && (Inv.ready() || Market.count() > 0 || Week.ready())); }
   $('#bMenu').innerHTML = ICON.menu; $('#bMenu').onclick = () => { Snd.click(); menu(); }; $('#bCoin').onclick = () => { Snd.init(); Snd.click(); open('cases', () => Lobby.open()); }; setInterval(tick, 700);
   /* що дала гра: показуємо на подіумі */
   const won = g => g ? `<div class="won"><b>+${g.xp} XP</b><span class="cn">${ICON.coin}+${g.coins}</span>${g.pet ? `<small>з них ${g.pet} приніс бісик</small>` : ''}<div class="wl"><small>${Awards.label(g.total)}</small><div class="lvb"><i style="--k:${Awards.level(g.total).k}"></i></div></div>${g.up && !G.online ? '<button class="btn sm cy" id="gft">Забрати нагороду</button>' : g.up ? '<small>Нагорода чекає в меню «Рівні»</small>' : ''}</div>` : '';
-  return { open, menu, tick, won, bar, thumb };
+  return { open, menu, tick, won, bar, thumb, spin };
 })();

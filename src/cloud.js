@@ -26,9 +26,9 @@ const Cloud = (() => {
   const doc = async (path, method = 'GET', fields) => call(DOC + path, { method, headers: { Authorization: 'Bearer ' + await token(), ...(fields ? { 'Content-Type': 'application/json' } : {}) }, ...(fields ? { body: JSON.stringify({ fields }) } : {}) });
   const pack = (o, at) => ({ d: { stringValue: JSON.stringify(o) }, at: { integerValue: String(at || Date.now()) } }), unpack = x => { try { return JSON.parse(x.fields.d.stringValue); } catch (e) { return null; } };
   /* монетки з бази: нові акаунти мають окремі поля, старі — число в тексті профілю (old), порожні — none */
-  const lvOf = f => { try { return JSON.parse(f.d.stringValue).inv.lv | 0; } catch (e) { return 0; } };
+  const got = f => { try { const i = JSON.parse(f.d.stringValue).inv; return { lv: i.lv | 0, wg: i.wg | 0 }; } catch (e) { return { lv: 0, wg: 0 }; } };
   const coinsOf = x => {
-    const f = x && x.fields; if (!f) return { g: Inv.START, s: 0, old: 1, none: 1 }; if (f.g) return { g: +f.g.integerValue, s: +f.s.integerValue, dg: +f.dg.integerValue, day: +f.day.integerValue, t: f.t.timestampValue, o: f.o.stringValue, lv: lvOf(f), ver: x.updateTime };
+    const f = x && x.fields; if (!f) return { g: Inv.START, s: 0, old: 1, none: 1 }; if (f.g) return { g: +f.g.integerValue, s: +f.s.integerValue, dg: +f.dg.integerValue, day: +f.day.integerValue, t: f.t.timestampValue, o: f.o.stringValue, ...got(f), ver: x.updateTime };
     const m = /"inv":[{]"g":([0-9]{1,8}),"s":([0-9]{1,8}),/.exec(f.d ? f.d.stringValue : ''); return { g: m ? +m[1] : Inv.START, s: m ? +m[2] : 0, old: 1, ver: x.updateTime };
   };
   const BASE = DOC.slice(0, -7), json = async (m, body) => call(BASE + m, { method: 'POST', headers: { Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -55,12 +55,15 @@ const Cloud = (() => {
   const plainDoc = x => [x.name.split('/').pop(), { ...Object.fromEntries(Object.entries(x.fields || {}).map(([k, v]) => [k, dec(v)])), $: x.updateTime }], full = p => BASE.replace(/^.*?\/v1\//, '') + '/' + p, write = w => json(':commit', { writes: [w] });
   const ask = async q => (await again(() => json(':runQuery', { structuredQuery: q }))).filter(r => r.document).map(r => plainDoc(r.document));
   const where = (f, op, v) => ({ fieldFilter: { field: { fieldPath: f }, op, value: enc(v) } });
+  const span = (f, a, b) => ({ compositeFilter: { op: 'AND', filters: [where(f, 'GREATER_THAN', a), where(f, 'LESS_THAN', b)] } }), count = async (c, w) => +(await json(':runAggregationQuery', { structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: c }], where: w }, aggregations: [{ alias: 'n', count: {} }] } }))[0].result.aggregateFields.n.integerValue;
   const pub = {
     put: (p, o, stamp, fresh) => write({ update: { name: full(p), fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)])) }, updateTransforms: [{ fieldPath: stamp, setToServerValue: 'REQUEST_TIME' }], ...(fresh ? { currentDocument: { exists: false } } : {}) }),
     turn: (p, st, ver) => write({ update: { name: full(p), fields: { st: enc(st) } }, updateMask: { fieldPaths: ['st'] }, currentDocument: ver ? { updateTime: ver } : { exists: true } }), del: p => write({ delete: full(p) }),
     top: (c, f, n) => ask({ from: [{ collectionId: c }], orderBy: [{ field: { fieldPath: f }, direction: 'DESCENDING' }], limit: n }), find: (c, f, v, n) => ask({ from: [{ collectionId: c }], where: where(f, 'EQUAL', v), limit: n }),
     many: async (c, ids) => (await json(':batchGet', { documents: ids.map(i => full(c + '/' + i)) })).filter(r => r.found).map(r => plainDoc(r.found)),
-    above: async (c, f, v) => { const r = await json(':runAggregationQuery', { structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: c }], where: where(f, 'GREATER_THAN', v) }, aggregations: [{ alias: 'n', count: {} }] } }); return +r[0].result.aggregateFields.n.integerValue; }
+    range: (c, f, a, b, n) => ask({ from: [{ collectionId: c }], where: span(f, a, b), orderBy: [{ field: { fieldPath: f }, direction: 'DESCENDING' }], limit: n }),
+    between: (c, f, a, b) => count(c, span(f, a, b)),
+    above: (c, f, v) => count(c, where(f, 'GREATER_THAN', v))
   };
   /* черга: що ще не доїхало до хмари; пробуємо після кожної гри, при старті й коли з’явився інтернет */
   let run = null; const mark = (o = {}) => { const a = acc(); if (!on || !a || !a.cloud) return; const q = store.get('sync', { p: 0, g: [] }); store.set('sync', { p: 1, g: [...new Set([...q.g, ...(o.g || [])])] }); flush().catch(() => {}); };

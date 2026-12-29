@@ -10,7 +10,7 @@ const Market = (() => {
   const uid = () => { const a = store.get('auth', null); return a && a.cloud && !a.stale ? a.id : ''; }, okUid = v => /^[\w-]{1,128}$/.test(v), int = v => clamp(Math.floor(+v) || 0, 0, 1e9), week = () => Math.floor((Date.now() / 864e5 + 3) / 7), WK = 1e7;
   const can = k => Object.hasOwn(ITEMS, k) && !ITEMS[k].lv; // нагороди за рівні заслужені, їх не міняють
   const shown = () => (Profile.me() || {}).pub === 1, busyGame = () => G.on || Net.S.on, cap = g => Math.max(0, g - Inv.START) * 8 + 1000;
-  const card = (id, x) => { const n = String(x.n || '').slice(0, 20).trim(); return okUid(id) && n ? { id, n, av: okAv(x.av) || 'imp', c: COLORS.includes(x.c) ? x.c : COLORS[0], xp: int(x.xp), wk: Math.max(0, +x.wk || 0), w: int(x.w), gm: int(x.gm), own: (Array.isArray(x.own) ? x.own : []).filter(k => Object.hasOwn(ITEMS, k)) } : null; };
+  const card = (id, x) => { const n = String(x.n || '').slice(0, 20).trim(); return okUid(id) && n ? { id, n, av: okAv(x.av) || 'imp', c: COLORS.includes(x.c) ? x.c : COLORS[0], xp: int(x.xp), wk: Math.max(0, +x.wk || 0), w: int(x.w), gm: int(x.gm), pw: Math.max(0, +x.pw || 0), own: (Array.isArray(x.own) ? x.own : []).filter(k => Object.hasOwn(ITEMS, k)) } : null; };
   const wx = c => Math.floor(c.wk / WK) === week() ? c.wk % WK : 0;
   const deal = (id, x) => /^[a-z0-9]{8,30}$/.test(id) && okUid(x.a) && okUid(x.b) && can(x.x) && can(x.y) && ['open', 'yes', 'no', 'off'].includes(x.st) ? { id, a: x.a, b: x.b, x: x.x, y: x.y, st: x.st, at: x.at, ver: x.$ } : null;
   let by = 'xp', tops = {}, cards = {}, deals = [], last = 0, el = null, tab = '', err = '', look = '';
@@ -19,7 +19,14 @@ const Market = (() => {
   async function publish(g, s) {
     const m = Profile.me(), id = uid(); if (!m || !id || m.pub !== 1) return; const xp = Math.min(m.xp | 0, cap(g));
     const o = { n: m.name.slice(0, 20), k: m.name.slice(0, 20).toLowerCase(), av: m.av, c: m.color, xp, wk: (m.wk | 0) * WK + Math.min(m.wx | 0, xp), gm: Math.min(m.games | 0, Math.floor((xp + 300) / 15)), own: [...Inv.get().own].sort((p, q) => ITEMS[q].q - ITEMS[p].q).slice(0, Math.floor(s / 100) + 30) }; o.w = Math.min(m.wins | 0, o.gm); const sig = id + JSON.stringify(o); if (store.get('bd', '') === sig) return;
-    await Cloud.put('board/' + id, o, 'at'); store.set('bd', sig); tops = {};
+    /* pw — підсумок попереднього тижня. База приймає лише те, що сама бачила у wk, тож беремо записане там */
+    const seen = async () => { const x = (await Cloud.many('board', [id]))[0]; return { id, wk: x ? +x[1].wk || 0 : 0, pw: x ? +x[1].pw || 0 : 0 }; };
+    let k = store.get('bdk', null); for (let n = 0; ; n++) {
+      if (!k || k.id !== id) k = await seen(); const W = Math.floor(o.wk / WK), was = Math.floor(k.wk / WK), wk = was > W ? k.wk : o.wk, pw = was < W ? k.wk : k.pw;
+      try { await Cloud.put('board/' + id, { ...o, wk, pw }, 'at'); store.set('bdk', { id, wk, pw }); store.set('pwok', 1); break; }
+      catch (e) { if (e.status !== 403) throw e; k = null; if (n) { await Cloud.put('board/' + id, o, 'at'); store.set('pwok', 0); break; } } // правила без тижневих подарунків: пишемо, як раніше
+    }
+    store.set('bd', sig); tops = {};
   }
   async function show1(on) { Profile.save({ pub: on ? 1 : 0, pt: Date.now() }); if (on) { await Cloud.flush(); if (!store.get('bd', '')) throw Object.assign(new Error('403'), { status: 403 }); } else { store.set('bd', null); await Cloud.del('board/' + uid()); } tops = {}; }
 
@@ -68,7 +75,7 @@ const Market = (() => {
     const p = o.list.slice(0, 3), mine = Profile.me();
     put(`${shown() ? '' : join()}<div class="hseg"><button data-by="xp" aria-pressed="${by === 'xp'}">За весь час</button><button data-by="wk" aria-pressed="${by === 'wk'}">Цей тиждень</button></div>
       ${p.length ? `<div class="pod3">${[1, 0, 2].filter(i => p[i]).map(i => `<button class="p${i + 1}" data-u="${p[i].id}">${face(p[i])}<b>${esc(p[i].n)}</b><small>${fmt(xpOf(p[i]))} XP</small><i>${i + 1}</i></button>`).join('')}</div><div class="rks">${o.list.slice(3).map((c, i) => row(c, i + 4)).join('')}</div>` : `<div class="mkp"><b>${by === 'xp' ? 'Тут ще порожньо' : 'Цього тижня ще ніхто не грав'}</b><p>${by === 'xp' ? 'Стань першим і поклич друзів.' : 'Зіграй одну гру, і перше місце твоє. Щопонеділка все починається з нуля.'}</p></div>`}
-      ${o.my ? `<p class="hint">${esc(mine.name)}, ти зараз на ${o.my}-му місці.</p>` : ''}${shown() ? '<button class="lnk" data-k="hide">Сховати мене з рейтингу</button>' : ''}`);
+      ${by === 'wk' ? Week.html() : ''}${o.my ? `<p class="hint">${esc(mine.name)}, ти зараз на ${o.my}-му місці.</p>` : ''}${shown() ? '<button class="lnk" data-k="hide">Сховати мене з рейтингу</button>' : ''}`);
   }
   function drawSwap(list) {
     const id = uid(), done = deals.filter(t => t.st === 'yes').slice(0, 5), inc = open(), mine = out(), p = (c, t) => `<div class="mkw">${face(c)}<b>${esc(c.n)}</b><small>${t}</small></div>`;
@@ -89,7 +96,7 @@ const Market = (() => {
   const act = async (b, f, good) => { if (b.disabled) return; b.disabled = true; try { await f(); if (good) good(); } catch (e) { Snd.wah(); toast(say(e)); if (b.isConnected) b.disabled = false; } if (box() && !modal.classList.contains('on')) load(); };
   function click(b) {
     const d = b.dataset, t = deals.find(x => x.id === (d.yes || d.no || d.off));
-    if (d.by) { Snd.click(); by = d.by; load(); $$('[data-by]', el).forEach(x => x.setAttribute('aria-pressed', x === b)); }
+    if (d.k === 'gift') { Snd.click(); Week.open(); } else if (d.by) { Snd.click(); by = d.by; load(); $$('[data-by]', el).forEach(x => x.setAttribute('aria-pressed', x === b)); }
     else if (d.u) { Snd.click(); person(d.u); } else if (d.t) { Snd.click(); fresh(d.t, b); }
     else if (d.k === 'in') { Snd.click(); const k = tab; Profile.open(() => Hub.open(k)); } else if (d.k === 're') { Snd.click(); load(); }
     else if (d.k === 'join') { Snd.click(); act(b, () => show1(true), () => { Snd.fanfare(); toast('Готово! Тебе видно в рейтингу.'); }).then(() => check(true).catch(() => {})); } else if (d.k === 'hide') { Snd.click(); act(b, () => show1(false), () => toast('Тебе більше не видно.')); }
@@ -110,5 +117,5 @@ const Market = (() => {
     btn.onclick = () => act(btn, () => offer(id, x, y), () => { closeModal(); Snd.right(); toast('Пропозицію надіслано!'); Host.line('swapSent'); if (tab !== 'swap' || !box()) Hub.open('swap'); });
   }
   const idle = () => !document.hidden && !busyGame() && uid() && Date.now() - last > 85000 && !modal.classList.contains('on'); setInterval(() => { if (idle()) check(true).catch(() => {}); }, 15000); document.addEventListener('visibilitychange', () => { if (idle()) check(true).catch(() => {}); });
-  return { publish, check, html, bind, click, wipe, week, count: () => open().length, out() { deals = []; tops = {}; cards = {}; last = 0; } };
+  return { publish, check, html, bind, click, wipe, week, uid, card, count: () => open().length, out() { deals = []; tops = {}; cards = {}; last = 0; } };
 })();

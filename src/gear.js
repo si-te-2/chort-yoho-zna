@@ -60,7 +60,8 @@ const GEAR = {
   rfire: ['r', 'Вогняна рамка', 2, `<g class="pulse2" style="transform-origin:50px 50px">${Array.from({ length: 16 }, (_, i) => `<path transform="rotate(${i * 22.5} 50 50)" d="M41 0c-2-9 6-11 7-${i % 2 ? 22 : 17} 8 6 14 12 10 ${i % 2 ? 22 : 17}z" fill="${i % 2 ? '#ff5a1f' : '#ffb03b'}"/>`).join('')}</g>` + hoop('#ffd700', 4)],
   rice: ['r', 'Крижана рамка', 2, Array.from({ length: 20 }, (_, i) => `<path transform="rotate(${i * 18} 50 50)" d="M44 0l5-${[16, 9, 13, 7][i % 4]} 6 ${[16, 9, 13, 7][i % 4]}z" fill="${i % 2 ? '#bff6ff' : '#7fd4f5'}"/>`).join('') + hoop('#e6fbff', 5), { ny: 1 }],
   rrain: ['r', 'Веселкова рамка', 3, `<g class="spin">${['#ff2a6d', '#ff8a1f', '#ffd700', '#b6ff2e', '#05d9e8', '#b78bff'].map((f, i) => hoop(f, 8, `stroke-dasharray="57.6 288" stroke-dashoffset="${-i * 57.6}"`)).join('')}</g>`],
-  rgold: ['r', 'Золота рамка', 2, hoop('#c78d00', 9) + hoop('#ffd700', 5) + [0, 90, 180, 270].map(a => `<g transform="rotate(${a} 50 50)">${star5(50, -5, 9, '#fff3b0')}</g>`).join(''), { lv: 1 }]
+  rgold: ['r', 'Золота рамка', 2, hoop('#c78d00', 9) + hoop('#ffd700', 5) + [0, 90, 180, 270].map(a => `<g transform="rotate(${a} 50 50)">${star5(50, -5, 9, '#fff3b0')}</g>`).join(''), { lv: 1 }],
+  rking: ['r', 'Вінок чемпіона', 3, '', { lv: 1 }]
 };
 /* фони: небо, пагорби, хати, підлога, вишивка, прожектори */
 const SCENES = {

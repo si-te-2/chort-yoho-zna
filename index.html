@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-laVfzFs4p9XOnyqZeVK3z+kxemsYjl9UBxRKC/5E3oQ=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.googleusercontent.com; font-src data:; media-src 'self' data: blob:; frame-src https://accounts.google.com/gsi/; connect-src 'self' data: blob: https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://accounts.google.com/gsi/ wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bgnl2hmxsIWBJhZtOQ3ezUsL+bMgPY5G8t0jb3hSl0g=' https://accounts.google.com/gsi/client; style-src 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.googleusercontent.com; font-src data:; media-src 'self' data: blob:; frame-src https://accounts.google.com/gsi/; connect-src 'self' data: blob: https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://accounts.google.com/gsi/ wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081; base-uri 'none'; form-action 'none'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Чорт його зна</title>
@@ -330,6 +330,11 @@ button.op:active{transform:translateY(5px);box-shadow:0 0 0 3px #3a0409,0 1px 0 
 .mkd{display:grid;gap:12px;background:var(--panel);border-radius:22px;padding:14px}.mkw{display:grid;grid-template-columns:44px minmax(0,1fr);column-gap:12px;align-items:center}.mkw .av{width:44px;grid-row:span 2}.mkw b{font:900 17px/1.2 var(--show);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mkw small{color:var(--dim)}.trd{display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);gap:8px;align-items:center;max-width:340px;width:100%;margin:auto}.trd>svg{width:28px;color:var(--gold)}.trd>div{text-align:center}.trd>div>small{display:block;color:var(--dim);font-weight:700;margin-bottom:4px}.trd .it{background:#2a030899}.trd .it small{justify-content:center}.warn{color:#ffd23a!important;font-weight:700;text-align:center;font-size:15.5px}
 .mkf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.mkf input{background:#3a0409;min-width:0;border-radius:14px;min-height:50px;padding:0 16px;font-size:17px;color:var(--ink);border:0}.mkf input::placeholder{color:#c98a72}.mkh{margin:0;padding:0;list-style:none;display:grid;gap:6px;color:var(--dim);font-size:15.5px}
 .stk{position:sticky;bottom:-22px;background:linear-gradient(#0000,var(--stk,#6b0c12) 22px);margin:0 -22px -22px!important;padding:24px 22px 18px;z-index:2;display:grid;justify-items:center;gap:8px}.it b,.trd .it b{overflow-wrap:anywhere}
+
+/* щотижневі подарунки */
+.wkm{display:grid;justify-items:center;gap:8px;text-align:center}.wkm>small{color:var(--dim);font-weight:700}.wkt{display:grid;gap:6px;width:100%;max-width:360px;margin:6px 0}.wkt>div{display:grid;grid-template-columns:26px 38px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;background:#2a030899;border-radius:14px;padding:6px 12px 6px 6px}.wkt .me{box-shadow:inset 0 0 0 2px var(--lime)}.wkt i{font:900 17px var(--show);text-align:center;color:var(--gold)}.wkt .av{width:36px}.wkt b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wkt small{color:var(--dim);white-space:nowrap}
+.wkr{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,112px);justify-content:center;gap:8px;margin:8px 0;width:100%}.wkr .it{background:#2a030899;min-width:0;padding-inline:4px}.wkr .it>svg{width:60px;height:60px}.wkr .it b{font-size:13.5px}
+.wkb ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px;width:100%;max-width:420px;text-align:left}.wkb li{display:grid;grid-template-columns:34px minmax(0,1fr) 52px;gap:12px;align-items:center;background:#2a030899;border-radius:16px;padding:8px 10px}.wkb li i{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:900 17px var(--show);color:var(--dark);background:#8dff6a}.wkb li .n1{background:#ffd23a}.wkb li .n2{background:#d3dbe6}.wkb li .n3{background:#e09a5a}.wkb li b{font:900 16px/1.2 var(--show);display:block}.wkb li small{color:var(--dim);font-size:14px;line-height:1.3;display:block}.wkb li>svg,.wkb li>.av{width:46px;height:46px;justify-self:center}
 /* ============================================================
    РУХ: переходи, штампи, слова, промені
    ============================================================ */
@@ -865,7 +870,8 @@ const GEAR = {
   rfire: ['r', 'Вогняна рамка', 2, `<g class="pulse2" style="transform-origin:50px 50px">${Array.from({ length: 16 }, (_, i) => `<path transform="rotate(${i * 22.5} 50 50)" d="M41 0c-2-9 6-11 7-${i % 2 ? 22 : 17} 8 6 14 12 10 ${i % 2 ? 22 : 17}z" fill="${i % 2 ? '#ff5a1f' : '#ffb03b'}"/>`).join('')}</g>` + hoop('#ffd700', 4)],
   rice: ['r', 'Крижана рамка', 2, Array.from({ length: 20 }, (_, i) => `<path transform="rotate(${i * 18} 50 50)" d="M44 0l5-${[16, 9, 13, 7][i % 4]} 6 ${[16, 9, 13, 7][i % 4]}z" fill="${i % 2 ? '#bff6ff' : '#7fd4f5'}"/>`).join('') + hoop('#e6fbff', 5), { ny: 1 }],
   rrain: ['r', 'Веселкова рамка', 3, `<g class="spin">${['#ff2a6d', '#ff8a1f', '#ffd700', '#b6ff2e', '#05d9e8', '#b78bff'].map((f, i) => hoop(f, 8, `stroke-dasharray="57.6 288" stroke-dashoffset="${-i * 57.6}"`)).join('')}</g>`],
-  rgold: ['r', 'Золота рамка', 2, hoop('#c78d00', 9) + hoop('#ffd700', 5) + [0, 90, 180, 270].map(a => `<g transform="rotate(${a} 50 50)">${star5(50, -5, 9, '#fff3b0')}</g>`).join(''), { lv: 1 }]
+  rgold: ['r', 'Золота рамка', 2, hoop('#c78d00', 9) + hoop('#ffd700', 5) + [0, 90, 180, 270].map(a => `<g transform="rotate(${a} 50 50)">${star5(50, -5, 9, '#fff3b0')}</g>`).join(''), { lv: 1 }],
+  rking: ['r', 'Вінок чемпіона', 3, '', { lv: 1 }]
 };
 /* фони: небо, пагорби, хати, підлога, вишивка, прожектори */
 const SCENES = {
@@ -947,6 +953,8 @@ const CASE_ART = (() => {
     rfire: hp(55, '#ff7a1f', 16, 'opacity=".22" class="pulse"') + `<g class="pulse2" style="transform-origin:50px 50px">${ring(15, i => P(`M41 1q-1-10 5-13 3-4 2-${i % 2 ? 13 : 8} 9 6 11 14 2 7-1 12z`, '#d8340c'))}</g>` + `<g transform="rotate(12 50 50)">${ring(15, i => P(`M43 1q0-7 4-9 3-3 2-${i % 2 ? 6 : 10} 7 5 8 11 1 5-1 8z`, u('fl')))}</g>` + hp(53, u('g'), 5) + hp(52, '#fff3b8', 1),
     rice: ring(20, i => { const h = [19, 10, 15, 8][i % 4]; return P(`M44 1l6-${h} 6 ${h}z`, '#8fd8f5') + P(`M44 1l6-${h}v${h}z`, '#e9fbff') + P(`M50-${h - 1}l1.500 ${h}h-1.500z`, '#4fa9d6', 'opacity=".5"'); }) + hp(54, '#a9e4fa', 7) + hp(54, '#fff', 3.500, 'stroke-dasharray="9 3 2 4"') + tube(6) + spark(8, 14, 6) + spark(96, 34, 5) + spark(76, 101, 6),
     rrain: `<g class="spin">${['#ff2a6d', '#ff8a1f', '#ffd700', '#7ee02e', '#05d9e8', '#a874ff'].map((f, i) => hp(55, f, 9, `stroke-dasharray="58.200 287.400" stroke-dashoffset="${f1(-i * 57.600)}"`)).join('')}</g>` + tube(9) + spark(11, 11, 6) + spark(95, 78, 5) + spark(90, 14, 4),
+    /* лавровий вінок чемпіона тижня: гілки знизу догори, стрічка й корона */
+    rking: hp(54, '#4a2a05', 9) + hp(54, u('g'), 5) + [1, -1].map(s => `<g transform="translate(50 50) scale(${s} 1)">${rep(9, i => `<g transform="rotate(${158 - i * 17})"><path d="M-3-52q-9-6-7-17 10 3 11 15z" fill="#2f8f3a" stroke="#174d1e" stroke-width="1.200"/><path d="M2-53q3-11 13-12-1 11-10 15z" fill="#6fd45a" stroke="#174d1e" stroke-width="1.200"/>${i % 3 === 1 ? ball(0, -56, 2.800, u('rb')) : ''}</g>`)}</g>`).join('') + P('M34 104l-9 13 10-2 4 8 9-15z', '#c4121f') + P('M66 104l9 13-10-2-4 8-9-15z', '#c4121f') + ball(50, 105, 7.500, u('g')) + star(50, 105, 5) + `<g class="pulse2" style="transform-origin:50px -4px">${P('M33 4l-5-19 12 8 10-14 10 14 12-8-5 19z', u('g'), 'stroke="#6b420a" stroke-width="1.500"')}${ball(28, -15, 2.600, u('rb'))}${ball(50, -21, 3, u('sp'))}${ball(72, -15, 2.600, u('rb'))}${ball(50, -2, 3, u('rb'))}</g>`,
     rgold: hp(55, '#6b420a', 11) + hp(55, u('g'), 9) + hp(55, u('gh'), 5) + ring(32, () => E(50, -7.800, 1.500, 1.500, u('gb'))) + hp(51.500, '#fff3b8', 1) + ring(4, i => P('M40-5q4-9 10-13 6 4 10 13-10 6-20 0z', u('g')) + ball(50, -7, 4.500, u(i % 2 ? 'sp' : 'rb'))) + `<g transform="rotate(45 50 50)">${ring(4, () => star(50, -6, 7))}</g>`
   };
   Object.entries({ ...A, ...R }).forEach(([k, s]) => { if (GEAR[k]) GEAR[k][3] = s; });
@@ -1766,6 +1774,9 @@ Object.assign(LINES, {
   swapOk: [['clap', 'Домовились! Назад не приймаю.'], ['clap', 'Оце торгівля! Обоє думають, що виграли.']],
   swapNo: ['Відмова. Холодно, але чесно.', 'Ні то й ні. Передам якомога образливіше.'],
   levels: ['Це твоя кар’єрна драбина. Веде вниз, до мене.', 'Що вищий рівень, то ближче до пекла. Зате з подарунками.'],
+  weekWin: [['clap', 'Чемпіон тижня! Корону віддаю, трон лишаю собі.'], ['clap', 'Перше місце! Я навіть підвівся. Ну, майже.']],
+  weekTop: [['clap', 'П’єдестал! Звідси вже видно чемпіона.'], ['clap', 'Призове місце. Мама може пишатись.']],
+  weekAll: [['clap', 'Подарунок за те, що терпів мене цілий тиждень.'], ['clap', 'Тримай. За участь теж дають, я добрий.']],
   gift: [['clap', 'Нагорода за рівень! Заслужено. Майже.'], ['clap', 'Тримай подарунок. Податок я вже зняв.']]
 });
 /* ============================================================
@@ -4740,9 +4751,9 @@ const Cloud = (() => {
   const doc = async (path, method = 'GET', fields) => call(DOC + path, { method, headers: { Authorization: 'Bearer ' + await token(), ...(fields ? { 'Content-Type': 'application/json' } : {}) }, ...(fields ? { body: JSON.stringify({ fields }) } : {}) });
   const pack = (o, at) => ({ d: { stringValue: JSON.stringify(o) }, at: { integerValue: String(at || Date.now()) } }), unpack = x => { try { return JSON.parse(x.fields.d.stringValue); } catch (e) { return null; } };
   /* монетки з бази: нові акаунти мають окремі поля, старі — число в тексті профілю (old), порожні — none */
-  const lvOf = f => { try { return JSON.parse(f.d.stringValue).inv.lv | 0; } catch (e) { return 0; } };
+  const got = f => { try { const i = JSON.parse(f.d.stringValue).inv; return { lv: i.lv | 0, wg: i.wg | 0 }; } catch (e) { return { lv: 0, wg: 0 }; } };
   const coinsOf = x => {
-    const f = x && x.fields; if (!f) return { g: Inv.START, s: 0, old: 1, none: 1 }; if (f.g) return { g: +f.g.integerValue, s: +f.s.integerValue, dg: +f.dg.integerValue, day: +f.day.integerValue, t: f.t.timestampValue, o: f.o.stringValue, lv: lvOf(f), ver: x.updateTime };
+    const f = x && x.fields; if (!f) return { g: Inv.START, s: 0, old: 1, none: 1 }; if (f.g) return { g: +f.g.integerValue, s: +f.s.integerValue, dg: +f.dg.integerValue, day: +f.day.integerValue, t: f.t.timestampValue, o: f.o.stringValue, ...got(f), ver: x.updateTime };
     const m = /"inv":[{]"g":([0-9]{1,8}),"s":([0-9]{1,8}),/.exec(f.d ? f.d.stringValue : ''); return { g: m ? +m[1] : Inv.START, s: m ? +m[2] : 0, old: 1, ver: x.updateTime };
   };
   const BASE = DOC.slice(0, -7), json = async (m, body) => call(BASE + m, { method: 'POST', headers: { Authorization: 'Bearer ' + await token(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -4769,12 +4780,15 @@ const Cloud = (() => {
   const plainDoc = x => [x.name.split('/').pop(), { ...Object.fromEntries(Object.entries(x.fields || {}).map(([k, v]) => [k, dec(v)])), $: x.updateTime }], full = p => BASE.replace(/^.*?\/v1\//, '') + '/' + p, write = w => json(':commit', { writes: [w] });
   const ask = async q => (await again(() => json(':runQuery', { structuredQuery: q }))).filter(r => r.document).map(r => plainDoc(r.document));
   const where = (f, op, v) => ({ fieldFilter: { field: { fieldPath: f }, op, value: enc(v) } });
+  const span = (f, a, b) => ({ compositeFilter: { op: 'AND', filters: [where(f, 'GREATER_THAN', a), where(f, 'LESS_THAN', b)] } }), count = async (c, w) => +(await json(':runAggregationQuery', { structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: c }], where: w }, aggregations: [{ alias: 'n', count: {} }] } }))[0].result.aggregateFields.n.integerValue;
   const pub = {
     put: (p, o, stamp, fresh) => write({ update: { name: full(p), fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, enc(v)])) }, updateTransforms: [{ fieldPath: stamp, setToServerValue: 'REQUEST_TIME' }], ...(fresh ? { currentDocument: { exists: false } } : {}) }),
     turn: (p, st, ver) => write({ update: { name: full(p), fields: { st: enc(st) } }, updateMask: { fieldPaths: ['st'] }, currentDocument: ver ? { updateTime: ver } : { exists: true } }), del: p => write({ delete: full(p) }),
     top: (c, f, n) => ask({ from: [{ collectionId: c }], orderBy: [{ field: { fieldPath: f }, direction: 'DESCENDING' }], limit: n }), find: (c, f, v, n) => ask({ from: [{ collectionId: c }], where: where(f, 'EQUAL', v), limit: n }),
     many: async (c, ids) => (await json(':batchGet', { documents: ids.map(i => full(c + '/' + i)) })).filter(r => r.found).map(r => plainDoc(r.found)),
-    above: async (c, f, v) => { const r = await json(':runAggregationQuery', { structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: c }], where: where(f, 'GREATER_THAN', v) }, aggregations: [{ alias: 'n', count: {} }] } }); return +r[0].result.aggregateFields.n.integerValue; }
+    range: (c, f, a, b, n) => ask({ from: [{ collectionId: c }], where: span(f, a, b), orderBy: [{ field: { fieldPath: f }, direction: 'DESCENDING' }], limit: n }),
+    between: (c, f, a, b) => count(c, span(f, a, b)),
+    above: (c, f, v) => count(c, where(f, 'GREATER_THAN', v))
   };
   /* черга: що ще не доїхало до хмари; пробуємо після кожної гри, при старті й коли з’явився інтернет */
   let run = null; const mark = (o = {}) => { const a = acc(); if (!on || !a || !a.cloud) return; const q = store.get('sync', { p: 0, g: [] }); store.set('sync', { p: 1, g: [...new Set([...q.g, ...(o.g || [])])] }); flush().catch(() => {}); };
@@ -5073,7 +5087,7 @@ const Inv = (() => {
   const START = 150, num = v => clamp(Math.floor(+v) || 0, 0, 1e7), MAX = PRIZE.length - 1;
   /* mv — коли кожна річ з’явилась (+час) чи пішла в обмін (−час); dn — які обміни вже враховано */
   const okMap = (o, f) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => f(k) && Number.isFinite(v)).sort().slice(0, 150));
-  const fix = o => { o = o && typeof o === 'object' ? o : {}; const own = [...new Set((Array.isArray(o.own) ? o.own : []).filter(x => Object.hasOwn(ITEMS, x)))]; return { g: 'g' in o ? num(o.g) : START, s: num(o.s), own, lv: clamp(num(o.lv), 1, MAX), bg: own.includes(o.bg) ? o.bg : '', de: own.includes(o.de) ? o.de : '', home: Home.fix(o.home), t: +o.t || 0, mv: okMap(o.mv, x => Object.hasOwn(ITEMS, x)), dn: okMap(o.dn, x => /^[a-z0-9]{8,30}$/.test(x)) }; };
+  const fix = o => { o = o && typeof o === 'object' ? o : {}; const own = [...new Set((Array.isArray(o.own) ? o.own : []).filter(x => Object.hasOwn(ITEMS, x)))]; return { g: 'g' in o ? num(o.g) : START, s: num(o.s), own, lv: clamp(num(o.lv), 1, MAX), wg: num(o.wg), bg: own.includes(o.bg) ? o.bg : '', de: own.includes(o.de) ? o.de : '', home: Home.fix(o.home), t: +o.t || 0, mv: okMap(o.mv, x => Object.hasOwn(ITEMS, x)), dn: okMap(o.dn, x => /^[a-z0-9]{8,30}$/.test(x)) }; };
   const get = () => fix(store.get('inv', null)), apply = () => { const i = get(); Stage.skin(Profile.me() ? i.bg : '', Profile.me() ? i.de : ''); Hub.tick(); }, set = o => { store.set('inv', o); Cloud.mark(); apply(); };
   const coins = () => { const i = get(); return Math.max(0, i.g - i.s); }, earn = n => { const i = get(); i.g = num(i.g + n); note(n, 0); set(i); };
   /* Банк: g і s — монетки, які підтвердив акаунт; pg і ps — зароблене й витрачене, що ще туди їде.
@@ -5081,15 +5095,15 @@ const Inv = (() => {
      а база приймає не більше 200 монеток за 2 хвилини й 2000 на добу (firestore.rules). */
   const RATE = 200, DAILY = 2000, uid = () => { const a = store.get('auth', null); return a && a.cloud ? a.id : ''; };
   const bank = () => { const b = store.get('bank', null); return b && typeof b === 'object' && b.id && b.id === uid() ? { id: b.id, g: num(b.g), s: num(b.s), pg: num(b.pg), ps: num(b.ps), op: b.op || null, cl: Array.isArray(b.cl) ? b.cl : [] } : null; };
-  /* cl — нагороди за рівні, ще не записані в акаунт: якщо інший телефон уже забрав ту саму, вдруге її не рахуємо */
-  const claim = (n, c) => { const b = bank(); if (b) { b.cl.push([n, c]); store.set('bank', b); } };
+  /* cl — нагороди за рівні й тижні (w), ще не записані в акаунт: якщо інший телефон уже забрав ту саму, вдруге її не рахуємо */
+  const claim = (n, c, w) => { const b = bank(); if (b) { b.cl.push([n, c, w ? 1 : 0]); store.set('bank', b); } };
   const note = (g, s) => { const b = bank(); if (b) { b.pg = num(b.pg + g); b.ps = num(b.ps + s); store.set('bank', b); } };
   /* звірити телефон з акаунтом: v — що записано в базі, a — що на телефоні */
   function settle(v, plus, a = get()) {
     let b = bank(); if (b && b.op && v.o && b.op.id === v.o) { b.pg = num(b.pg - b.op.g); b.ps = num(b.ps - b.op.s); b.op = null; b.cl = []; } // минулий запис таки доїхав
     if (!b) { b = { id: uid(), pg: 0, ps: 0, op: null }; if (plus || v.none) b.pg = clamp(a.g - a.s - START, 0, 1000); else if (v.old) { b.pg = num(a.g - v.g); b.ps = num(a.s - v.s); } else if (store.get('sync', { p: 0 }).p) { b.pg = clamp(a.g - v.g, 0, 500); b.ps = clamp(a.s - v.s, 0, 500); } }
     else if (v.old && !v.none) { b.pg = plus ? b.pg : num(a.g - v.g); b.ps = plus ? b.ps : num(a.s - v.s); }
-    if (b.cl && v.lv && !v.old) b.cl = b.cl.filter(([n, c]) => { if (n > v.lv) return true; b.pg = num(b.pg - c); return false; });
+    if (b.cl && !v.old) b.cl = b.cl.filter(([n, c, w]) => { if (n > (w ? v.wg : v.lv)) return true; b.pg = num(b.pg - c); return false; });
     b.g = v.g; b.s = v.s; store.set('bank', b); return { g: num(b.g + b.pg), s: num(b.s + b.ps), b };
   }
   /* наступний запис у базу за тими самими правилами, що перевіряє вона */
@@ -5111,7 +5125,7 @@ const Inv = (() => {
     START, MAX, get, set, coins, earn, give, drop, done, pool, roll, open, apply, has: id => !ITEMS[id] || get().own.includes(id), avatars: () => [...AV_KEYS, ...get().own.filter(k => ITEMS[k].t === 'a')],
     ready: () => { const m = Profile.me(); return m ? Awards.level(m.xp | 0).n > get().lv : false; },
     note, claim, bill, paid, pending: () => { const b = bank(); return b ? b.pg : 0; },
-    merge(b, plus, v) { const a = get(), c = v && uid() ? settle(v, plus, a) : null; b = fix(b); const n = plus ? b : b.t > a.t ? b : a, mv = joinMap(a.mv, b.mv), own = [...new Set([...a.own, ...b.own])].filter(k => !(mv[k] < 0)); store.set('inv', { g: c ? c.g : plus ? num(a.g + b.g - START) : Math.max(a.g, b.g), s: c ? c.s : plus ? num(a.s + b.s) : Math.max(a.s, b.s), own, lv: Math.max(a.lv, b.lv), bg: n.bg || (plus ? a.bg : ''), de: n.de || (plus ? a.de : ''), home: Home.merge(a.home, b.home), t: Math.max(a.t, b.t), mv, dn: joinMap(a.dn, b.dn) }); },
+    merge(b, plus, v) { const a = get(), c = v && uid() ? settle(v, plus, a) : null; b = fix(b); const n = plus ? b : b.t > a.t ? b : a, mv = joinMap(a.mv, b.mv), own = [...new Set([...a.own, ...b.own])].filter(k => !(mv[k] < 0)); store.set('inv', { g: c ? c.g : plus ? num(a.g + b.g - START) : Math.max(a.g, b.g), s: c ? c.s : plus ? num(a.s + b.s) : Math.max(a.s, b.s), own, lv: Math.max(a.lv, b.lv), wg: Math.max(a.wg, b.wg), bg: n.bg || (plus ? a.bg : ''), de: n.de || (plus ? a.de : ''), home: Home.merge(a.home, b.home), t: Math.max(a.t, b.t), mv, dn: joinMap(a.dn, b.dn) }); },
     wear(id) { const t = ITEMS[id] ? ITEMS[id].t : 'a', i = get(); if (t === 'b' || t === 'd') { const k = t === 'b' ? 'bg' : 'de'; i[k] = i[k] === id ? '' : id; i.t = Date.now(); set(i); } else { const m = Profile.me(); Profile.save({ av: t === 'a' ? avSwap(m.av, id) : avWear(m.av, id) }); } },
     worn(id) { const i = get(); return i.bg === id || i.de === id || String((Profile.me() || {}).av).split('+').includes(id); }
   };
@@ -5123,7 +5137,7 @@ const Hub = (() => {
   const lights = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M4 34q46 44 92 0" stroke="#30a85c" stroke-width="4" fill="none"/><circle cx="16" cy="46" r="8" fill="#ff2a6d"/><circle class="pulse" cx="38" cy="58" r="8" fill="#ffd700"/><circle cx="62" cy="58" r="8" fill="#05d9e8"/><circle class="pulse" cx="84" cy="46" r="8" fill="#b6ff2e"/></svg>';
   const burst = `<svg viewBox="0 0 100 100" aria-hidden="true" stroke-width="5" stroke-linecap="round">${Array.from({ length: 12 }, (_, i) => `<path class="${i % 2 ? 'pulse' : ''}" transform="rotate(${i * 30} 50 50)" d="M50 ${i % 2 ? 34 : 38}V${i % 2 ? 8 : 18}" stroke="${['#ff2a6d', '#ffd700', '#05d9e8'][i % 3]}"/>`).join('')}<circle cx="50" cy="50" r="5" fill="#fff"/></svg>`;
   const thumb = id => { const t = ITEMS[id] ? ITEMS[id].t : 'a', m = Profile.me() || { av: 'imp', color: COLORS[0] }; if (t === 'b') return scene(id); if (t === 'd') return `<span class="emj">${id === 'dgar' ? lights : id === 'dfire' ? burst : DECO[id][0]}</span>`; return av(t === 'a' ? id : avBase(m.av) + '+' + id, m.color); };
-  const price = n => `<span class="cn">${ICON.coin}${fmt(n)}</span>`, note = id => ITEMS[id].lv ? 'Рівень ' + PRIZE.indexOf(id) : ITEMS[id].ny ? 'Новорічний мішок' : 'Кейс';
+  const price = n => `<span class="cn">${ICON.coin}${fmt(n)}</span>`, note = id => id === 'rking' ? 'Чемпіон тижня' : ITEMS[id].lv ? 'Рівень ' + PRIZE.indexOf(id) : ITEMS[id].ny ? 'Новорічний мішок' : 'Кейс';
   let tab = 'cases', slot = 'h', el = null, back = null;
 
   function open(t = 'cases', b) {
@@ -5165,7 +5179,7 @@ const Hub = (() => {
   /* меню ☰ */
   function menu() {
     const m = Profile.me(), play = G.on || Net.S.on, t = (id, ic, n, on) => `<button class="mbt" data-m="${id}" ${on === undefined ? '' : `role="switch" aria-checked="${on}"`}>${ICON[ic]}<span>${n}</span>${on === undefined ? '' : '<i class="sw1"></i>'}</button>`;
-    const d = openModal(`<div class="hd"><h2>Меню</h2><button class="ib" data-x aria-label="Закрити">✕</button></div>${m && !play ? `<button class="mecard wide" data-m="prof">${av(m.av, m.color)}<span><b>${esc(m.name)}</b><small>${Awards.label(m.xp | 0)}</small>${bar(m)}</span>${price(Inv.coins())}</button><div class="mgrid">${t('cases', 'box', 'Кейси')}${t('wear', 'shirt', 'Гардероб')}${t('levels', 'star', `Рівні${Inv.ready() ? '<i class="dot"></i>' : ''}`)}${t('home', 'house', 'Хата й бісик')}${t('top', 'cup', 'Рейтинг')}${t('swap', 'swap', `Обмін${Market.count() ? '<i class="dot"></i>' : ''}`)}${t('prof', 'user', 'Профіль')}${t('hist', 'list', 'Історія матчів')}</div>` : ''}
+    const d = openModal(`<div class="hd"><h2>Меню</h2><button class="ib" data-x aria-label="Закрити">✕</button></div>${m && !play ? `<button class="mecard wide" data-m="prof">${av(m.av, m.color)}<span><b>${esc(m.name)}</b><small>${Awards.label(m.xp | 0)}</small>${bar(m)}</span>${price(Inv.coins())}</button><div class="mgrid">${t('cases', 'box', 'Кейси')}${t('wear', 'shirt', 'Гардероб')}${t('levels', 'star', `Рівні${Inv.ready() ? '<i class="dot"></i>' : ''}`)}${t('home', 'house', 'Хата й бісик')}${t('top', 'cup', `Рейтинг${Week.ready() ? '<i class="dot"></i>' : ''}`)}${t('swap', 'swap', `Обмін${Market.count() ? '<i class="dot"></i>' : ''}`)}${t('prof', 'user', 'Профіль')}${t('hist', 'list', 'Історія матчів')}</div>` : ''}
       <div class="mset">${t('mute', Snd.muted ? 'mute' : 'sound', 'Звук', !Snd.muted)}${t('voice', 'voice', 'Голос Чорта', Voice.on)}<div class="mood"><b>Характер Чорта</b><div class="hseg">${[['soft', 'Лагідний'], ['evil', 'Злий']].map(([k, n]) => `<button data-m="${k}" aria-pressed="${Mood.soft === (k === 'soft')}">${n}</button>`).join('')}</div></div>${play ? '' : t('anim', 'star', 'Анімації', !REDUCED)}${document.fullscreenEnabled ? t('full', 'full', 'На весь екран', !!document.fullscreenElement) : ''}${t('help', 'help', 'Як грати')}</div>`);
     d.onclick = e => {
       const b = e.target.closest('[data-m]'); if (!b) return; const k = b.dataset.m, home = () => Lobby.open(); Snd.click();
@@ -5177,11 +5191,11 @@ const Hub = (() => {
       else if (k === 'help') help(); else { closeModal(); if (k === 'prof') Profile.open(home); else if (k === 'hist') Hist.open(home); else open(k, home); }
     };
   }
-  function tick() { const m = Profile.me(), p = $('#bCoin'), on = !!m && !G.on && !Net.S.on; p.hidden = !on; if (on) { const h = price(Inv.coins()); if (p._h !== h) p.innerHTML = p._h = h; } $('#bMenu').classList.toggle('dot1', on && (Inv.ready() || Market.count() > 0)); }
+  function tick() { const m = Profile.me(), p = $('#bCoin'), on = !!m && !G.on && !Net.S.on; p.hidden = !on; if (on) { const h = price(Inv.coins()); if (p._h !== h) p.innerHTML = p._h = h; } $('#bMenu').classList.toggle('dot1', on && (Inv.ready() || Market.count() > 0 || Week.ready())); }
   $('#bMenu').innerHTML = ICON.menu; $('#bMenu').onclick = () => { Snd.click(); menu(); }; $('#bCoin').onclick = () => { Snd.init(); Snd.click(); open('cases', () => Lobby.open()); }; setInterval(tick, 700);
   /* що дала гра: показуємо на подіумі */
   const won = g => g ? `<div class="won"><b>+${g.xp} XP</b><span class="cn">${ICON.coin}+${g.coins}</span>${g.pet ? `<small>з них ${g.pet} приніс бісик</small>` : ''}<div class="wl"><small>${Awards.label(g.total)}</small><div class="lvb"><i style="--k:${Awards.level(g.total).k}"></i></div></div>${g.up && !G.online ? '<button class="btn sm cy" id="gft">Забрати нагороду</button>' : g.up ? '<small>Нагорода чекає в меню «Рівні»</small>' : ''}</div>` : '';
-  return { open, menu, tick, won, bar, thumb };
+  return { open, menu, tick, won, bar, thumb, spin };
 })();
 /* ============================================================
    РЕЙТИНГ І ОБМІН РЕЧАМИ
@@ -5195,7 +5209,7 @@ const Market = (() => {
   const uid = () => { const a = store.get('auth', null); return a && a.cloud && !a.stale ? a.id : ''; }, okUid = v => /^[\w-]{1,128}$/.test(v), int = v => clamp(Math.floor(+v) || 0, 0, 1e9), week = () => Math.floor((Date.now() / 864e5 + 3) / 7), WK = 1e7;
   const can = k => Object.hasOwn(ITEMS, k) && !ITEMS[k].lv; // нагороди за рівні заслужені, їх не міняють
   const shown = () => (Profile.me() || {}).pub === 1, busyGame = () => G.on || Net.S.on, cap = g => Math.max(0, g - Inv.START) * 8 + 1000;
-  const card = (id, x) => { const n = String(x.n || '').slice(0, 20).trim(); return okUid(id) && n ? { id, n, av: okAv(x.av) || 'imp', c: COLORS.includes(x.c) ? x.c : COLORS[0], xp: int(x.xp), wk: Math.max(0, +x.wk || 0), w: int(x.w), gm: int(x.gm), own: (Array.isArray(x.own) ? x.own : []).filter(k => Object.hasOwn(ITEMS, k)) } : null; };
+  const card = (id, x) => { const n = String(x.n || '').slice(0, 20).trim(); return okUid(id) && n ? { id, n, av: okAv(x.av) || 'imp', c: COLORS.includes(x.c) ? x.c : COLORS[0], xp: int(x.xp), wk: Math.max(0, +x.wk || 0), w: int(x.w), gm: int(x.gm), pw: Math.max(0, +x.pw || 0), own: (Array.isArray(x.own) ? x.own : []).filter(k => Object.hasOwn(ITEMS, k)) } : null; };
   const wx = c => Math.floor(c.wk / WK) === week() ? c.wk % WK : 0;
   const deal = (id, x) => /^[a-z0-9]{8,30}$/.test(id) && okUid(x.a) && okUid(x.b) && can(x.x) && can(x.y) && ['open', 'yes', 'no', 'off'].includes(x.st) ? { id, a: x.a, b: x.b, x: x.x, y: x.y, st: x.st, at: x.at, ver: x.$ } : null;
   let by = 'xp', tops = {}, cards = {}, deals = [], last = 0, el = null, tab = '', err = '', look = '';
@@ -5204,7 +5218,14 @@ const Market = (() => {
   async function publish(g, s) {
     const m = Profile.me(), id = uid(); if (!m || !id || m.pub !== 1) return; const xp = Math.min(m.xp | 0, cap(g));
     const o = { n: m.name.slice(0, 20), k: m.name.slice(0, 20).toLowerCase(), av: m.av, c: m.color, xp, wk: (m.wk | 0) * WK + Math.min(m.wx | 0, xp), gm: Math.min(m.games | 0, Math.floor((xp + 300) / 15)), own: [...Inv.get().own].sort((p, q) => ITEMS[q].q - ITEMS[p].q).slice(0, Math.floor(s / 100) + 30) }; o.w = Math.min(m.wins | 0, o.gm); const sig = id + JSON.stringify(o); if (store.get('bd', '') === sig) return;
-    await Cloud.put('board/' + id, o, 'at'); store.set('bd', sig); tops = {};
+    /* pw — підсумок попереднього тижня. База приймає лише те, що сама бачила у wk, тож беремо записане там */
+    const seen = async () => { const x = (await Cloud.many('board', [id]))[0]; return { id, wk: x ? +x[1].wk || 0 : 0, pw: x ? +x[1].pw || 0 : 0 }; };
+    let k = store.get('bdk', null); for (let n = 0; ; n++) {
+      if (!k || k.id !== id) k = await seen(); const W = Math.floor(o.wk / WK), was = Math.floor(k.wk / WK), wk = was > W ? k.wk : o.wk, pw = was < W ? k.wk : k.pw;
+      try { await Cloud.put('board/' + id, { ...o, wk, pw }, 'at'); store.set('bdk', { id, wk, pw }); store.set('pwok', 1); break; }
+      catch (e) { if (e.status !== 403) throw e; k = null; if (n) { await Cloud.put('board/' + id, o, 'at'); store.set('pwok', 0); break; } } // правила без тижневих подарунків: пишемо, як раніше
+    }
+    store.set('bd', sig); tops = {};
   }
   async function show1(on) { Profile.save({ pub: on ? 1 : 0, pt: Date.now() }); if (on) { await Cloud.flush(); if (!store.get('bd', '')) throw Object.assign(new Error('403'), { status: 403 }); } else { store.set('bd', null); await Cloud.del('board/' + uid()); } tops = {}; }
 
@@ -5253,7 +5274,7 @@ const Market = (() => {
     const p = o.list.slice(0, 3), mine = Profile.me();
     put(`${shown() ? '' : join()}<div class="hseg"><button data-by="xp" aria-pressed="${by === 'xp'}">За весь час</button><button data-by="wk" aria-pressed="${by === 'wk'}">Цей тиждень</button></div>
       ${p.length ? `<div class="pod3">${[1, 0, 2].filter(i => p[i]).map(i => `<button class="p${i + 1}" data-u="${p[i].id}">${face(p[i])}<b>${esc(p[i].n)}</b><small>${fmt(xpOf(p[i]))} XP</small><i>${i + 1}</i></button>`).join('')}</div><div class="rks">${o.list.slice(3).map((c, i) => row(c, i + 4)).join('')}</div>` : `<div class="mkp"><b>${by === 'xp' ? 'Тут ще порожньо' : 'Цього тижня ще ніхто не грав'}</b><p>${by === 'xp' ? 'Стань першим і поклич друзів.' : 'Зіграй одну гру, і перше місце твоє. Щопонеділка все починається з нуля.'}</p></div>`}
-      ${o.my ? `<p class="hint">${esc(mine.name)}, ти зараз на ${o.my}-му місці.</p>` : ''}${shown() ? '<button class="lnk" data-k="hide">Сховати мене з рейтингу</button>' : ''}`);
+      ${by === 'wk' ? Week.html() : ''}${o.my ? `<p class="hint">${esc(mine.name)}, ти зараз на ${o.my}-му місці.</p>` : ''}${shown() ? '<button class="lnk" data-k="hide">Сховати мене з рейтингу</button>' : ''}`);
   }
   function drawSwap(list) {
     const id = uid(), done = deals.filter(t => t.st === 'yes').slice(0, 5), inc = open(), mine = out(), p = (c, t) => `<div class="mkw">${face(c)}<b>${esc(c.n)}</b><small>${t}</small></div>`;
@@ -5274,7 +5295,7 @@ const Market = (() => {
   const act = async (b, f, good) => { if (b.disabled) return; b.disabled = true; try { await f(); if (good) good(); } catch (e) { Snd.wah(); toast(say(e)); if (b.isConnected) b.disabled = false; } if (box() && !modal.classList.contains('on')) load(); };
   function click(b) {
     const d = b.dataset, t = deals.find(x => x.id === (d.yes || d.no || d.off));
-    if (d.by) { Snd.click(); by = d.by; load(); $$('[data-by]', el).forEach(x => x.setAttribute('aria-pressed', x === b)); }
+    if (d.k === 'gift') { Snd.click(); Week.open(); } else if (d.by) { Snd.click(); by = d.by; load(); $$('[data-by]', el).forEach(x => x.setAttribute('aria-pressed', x === b)); }
     else if (d.u) { Snd.click(); person(d.u); } else if (d.t) { Snd.click(); fresh(d.t, b); }
     else if (d.k === 'in') { Snd.click(); const k = tab; Profile.open(() => Hub.open(k)); } else if (d.k === 're') { Snd.click(); load(); }
     else if (d.k === 'join') { Snd.click(); act(b, () => show1(true), () => { Snd.fanfare(); toast('Готово! Тебе видно в рейтингу.'); }).then(() => check(true).catch(() => {})); } else if (d.k === 'hide') { Snd.click(); act(b, () => show1(false), () => toast('Тебе більше не видно.')); }
@@ -5295,7 +5316,44 @@ const Market = (() => {
     btn.onclick = () => act(btn, () => offer(id, x, y), () => { closeModal(); Snd.right(); toast('Пропозицію надіслано!'); Host.line('swapSent'); if (tab !== 'swap' || !box()) Hub.open('swap'); });
   }
   const idle = () => !document.hidden && !busyGame() && uid() && Date.now() - last > 85000 && !modal.classList.contains('on'); setInterval(() => { if (idle()) check(true).catch(() => {}); }, 15000); document.addEventListener('visibilitychange', () => { if (idle()) check(true).catch(() => {}); });
-  return { publish, check, html, bind, click, wipe, week, count: () => open().length, out() { deals = []; tops = {}; cards = {}; last = 0; } };
+  return { publish, check, html, bind, click, wipe, week, uid, card, count: () => open().length, out() { deals = []; tops = {}; cards = {}; last = 0; } };
+})();
+/* ============================================================
+   ЩОТИЖНЕВІ ПОДАРУНКИ
+   Щопонеділка (00:00 UTC) тиждень закривається. Подарунок отримує кожен, хто зіграв хоч одну гру,
+   а перші місця рейтингу кращий. Місце рахує база за картками гравців: wk — цей тиждень, pw — попередній.
+   Забрати можна раз на акаунт: Inv.wg — номер останнього тижня, за який подарунок уже видано.
+   ============================================================ */
+const Week = (() => {
+  const WK = 1e7, GIFT = [{ c: 'imp', g: 0 }, { c: 'pot', g: 300, i: 'rking' }, { c: 'pot', g: 150 }, { c: 'imp', g: 150 }], last = () => Market.week() - 1; let synced = false, asked = false, busy = false;
+  const mine = () => { const m = Profile.me(), L = last(); return !m ? 0 : m.wk === L ? m.wx | 0 : Math.floor((m.pw || 0) / WK) === L ? m.pw % WK : 0; };
+  const cloud = () => !!(store.get('auth', null) || {}).cloud, ready = () => mine() > 0 && Inv.get().wg < last() && (synced || !cloud());
+  const left = () => { const h = Math.ceil((((Market.week() + 1) * 7 - 3) * 864e5 - Date.now()) / 36e5), d = Math.ceil(h / 24); return h > 24 ? `${d} ${plural(d, 'день', 'дні', 'днів')}` : `${h} ${plural(h, 'година', 'години', 'годин')}`; };
+  const kase = c => `<svg viewBox="0 -4 100 106" aria-hidden="true">${CASES[c].art}</svg>`;
+  /* призове місце — коли за тобою є хоч один гравець: самому собі перемогти не можна */
+  const gift = r => r && r.place <= 3 && r.place < r.total ? GIFT[r.place] : GIFT[0];
+  const goods = g => `<div class="wkr">${g.i ? `<div class="it q3">${Hub.thumb(g.i)}<b>${ITEMS[g.i].n}</b></div>` : ''}<div class="it q${g.c === 'pot' ? 2 : 1}">${kase(g.c)}<b>${CASES[g.c].n}</b></div>${g.g ? `<div class="it q0"><span class="emj">${ICON.coin}</span><b>${g.g} монеток</b></div>` : ''}</div>`;
+  /* місце за минулий тиждень; null — гравця немає в рейтингу */
+  async function result() {
+    const id = Market.uid(), L = last(), a = L * WK, b = a + WK; if (!id || (Profile.me() || {}).pub !== 1 || !store.get('pwok', 0)) return null; const me = (await Cloud.many('board', [id])).map(([k, x]) => Market.card(k, x))[0], val = me ? [me.wk, me.pw].find(v => v > a && v < b) : 0; if (!val) return null;
+    const [w1, p1, w2, p2, t1, t2] = await Promise.all([Cloud.between('board', 'wk', val, b), Cloud.between('board', 'pw', val, b), Cloud.between('board', 'wk', a, b), Cloud.between('board', 'pw', a, b), Cloud.range('board', 'wk', a, b, 3), Cloud.range('board', 'pw', a, b, 3)]);
+    const top = [...t1.map(([k, x]) => [Market.card(k, x), x.wk - a]), ...t2.map(([k, x]) => [Market.card(k, x), x.pw - a])].filter(x => x[0]).sort((x, y) => y[1] - x[1]).slice(0, 3); return { place: 1 + w1 + p1, total: w2 + p2, top };
+  }
+  async function open() {
+    if (busy || !ready()) return; busy = asked = true; const d = openModal('<h2>Підсумки тижня</h2><p class="hint">Рахую очки…</p>'); let r;
+    try { r = await result(); } catch (e) { busy = false; if (!d.isConnected) return; d.innerHTML = '<h2>Підсумки тижня</h2><p>Не вийшло дізнатись твоє місце. Перевір інтернет: подарунок нікуди не дінеться.</p><div class="row c mt"><button class="btn gh" data-x>Пізніше</button><button class="btn cy" id="wr">Ще раз</button></div>'; $('#wr', d).onclick = () => { Snd.click(); open(); }; return; }
+    busy = false; if (!d.isConnected) return; const g = gift(r), n = r ? r.place : 0, win = g !== GIFT[0];
+    d.innerHTML = `<div class="wkm"><small>Минулий тиждень: ${fmt(mine())} XP</small><h2>${n === 1 && win ? 'Ти чемпіон тижня!' : win ? `${n}-ге місце тижня!`.replace('3-ге', '3-тє') : 'Подарунок тижня'}</h2>${r && r.top.length > 1 ? `<div class="wkt">${r.top.map(([c, x], i) => `<div class="${c.id === Market.uid() ? 'me' : ''}"><i>${i + 1}</i>${av(c.av, c.c)}<b>${esc(c.n)}</b><small>${fmt(x)} XP</small></div>`).join('')}</div>` : ''}${n > 3 ? `<p>Твоє місце: ${n} з ${r.total}.</p>` : ''}${goods(g)}${r ? '' : `<p class="hint">${!cloud() ? 'Увійди в акаунт і стань у рейтинг' : 'Стань у рейтинг'}, щоб змагатись за кращі подарунки.</p>`}<div class="row c mt"><button class="btn big pk go" id="wt">Забрати</button></div></div>`;
+    if (win) { Snd.fanfare(); Fx.confetti(innerWidth / 2, innerHeight * .4, 120, 720); } else Snd.right(); Host.line(n === 1 && win ? 'weekWin' : win ? 'weekTop' : 'weekAll', {}, 'clap'); $('#wt', d).onclick = () => { Snd.click(); take(g); };
+  }
+  function take(g) {
+    if (!ready()) return closeModal(); const L = last(), i = Inv.get(); i.wg = L; store.set('inv', i); if (g.g) { Inv.earn(g.g); Inv.claim(L, g.g, 1); } let t = g.g ? `+${g.g} монеток` : ''; if (g.i) { const r = Inv.give(g.i); t += r.dup ? `. Вінок уже є: ще +${r.back}` : `. «${ITEMS[g.i].n}» чекає в гардеробі`; }
+    closeModal(); Hub.open('cases'); Hub.spin(g.c, true); if (t) { Snd.coin(); toast(t); }
+  }
+  /* блок на сторінці «Цей тиждень» */
+  const html = () => `<div class="mkp wkb"><b>${ready() ? 'Твій подарунок чекає!' : 'Подарунки щопонеділка'}</b>${ready() ? '<button class="btn pk" data-k="gift">Забрати подарунок</button>' : `<p>Наступні через ${left()}. Зіграй хоч одну гру за тиждень, і щось та отримаєш.</p>`}<ul>${[1, 2, 3, 0].map(n => { const g = GIFT[n]; return `<li><i class="n${n}">${n || '✓'}</i><span><b>${n ? ['', 'Перше місце', 'Друге місце', 'Третє місце'][n] : 'Усі, хто грав'}</b><small>${[g.i ? 'рамка «' + ITEMS[g.i].n + '»' : '', CASES[g.c].n, g.g ? g.g + ' монеток' : ''].filter(Boolean).join(', ')}</small></span>${g.i ? Hub.thumb(g.i) : kase(g.c)}</li>`; }).join('')}</ul><p>Місце призове, якщо за тобою є хоч один гравець.</p></div>`;
+  setInterval(() => { if (!asked && !document.hidden && $('.homev') && !G.on && !Net.S.on && !modal.classList.contains('on') && ready()) open(); }, 2500);
+  return { ready, open, html, sync() { synced = true; Hub.tick(); }, out() { synced = asked = false; } };
 })();
 /* ============================================================
    ПРОФІЛЬ: спершу вхід (пошта, Google або гість), далі нік і аватар
@@ -5330,11 +5388,11 @@ const Profile = (() => {
   /* що пам’ятає цей браузер: допомагає зрозуміти, чому гра просить увійти */
   const keeps = store.set('probe', 1) && store.get('probe', 0) === 1, visits = (store.get('visits', 0) | 0) + 1; store.set('visits', visits);
   const memo = () => !keeps ? 'Цей браузер нічого не запам’ятовує. Вимкни приватний режим або відкрий гру в Safari чи Chrome.' : `${visits < 2 ? 'У цьому браузері гра відкрита вперше. ' : ''}Код: ${visits}-${Web.inapp ? 'T' : navigator.standalone ? 'H' : 'B'}-${store.get('owner', null) ? 1 : 0}`;
-  const guest = () => (acc() || {}).how === 'guest', clear = () => { ['me', 'awards', 'hist', 'inv', 'auth', 'sync', 'owner', 'live', 'last', 'logins', 'bank', 'bd', 'dseen'].forEach(k => store.set(k, null)); Cloud.out(); Market.out(); gstop(true); Inv.apply(); Profile.met = false; };
+  const guest = () => (acc() || {}).how === 'guest', clear = () => { ['me', 'awards', 'hist', 'inv', 'auth', 'sync', 'owner', 'live', 'last', 'logins', 'bank', 'bd', 'bdk', 'pwok', 'dseen'].forEach(k => store.set(k, null)); Cloud.out(); Market.out(); Week.out(); gstop(true); Inv.apply(); Profile.met = false; };
   /* зливаємо прогрес: plus — окремий прогрес гостя додається, інакше беремо більше число */
   function merge(r, plus) {
     const a = store.get('me', null) || {}, b = r && r.me || {}, n = k => plus ? (a[k] | 0) + (b[k] | 0) : Math.max(a[k] | 0, b[k] | 0), look = ok(b) ? b : ok(a) ? a : null;
-    const wk = Math.max(a.wk | 0, b.wk | 0), wx = (a.wk | 0) === (b.wk | 0) ? n('wx') : (a.wk | 0) > (b.wk | 0) ? a.wx | 0 : b.wx | 0, vis = (+b.pt || 0) > (+a.pt || 0) ? b : a; if (look) store.set('me', { ...a, wk, wx, ...(vis.pt ? { pub: vis.pub, pt: vis.pt } : {}), name: look.name, av: look.av, color: look.color, reg: true, xp: n('xp'), games: n('games'), wins: n('wins') }); store.set('awards', [...new Set([...(store.get('awards', []) || []), ...(r && Array.isArray(r.awards) ? r.awards : [])])]); if (r && Array.isArray(r.hist)) Hist.put([...Hist.all(), ...r.hist]); if (r && r.logins) { const had = okLog(store.get('logins', [])), top = had[0] ? had[0].at : 0, all = joinLog(had, r.logins), alien = all.find(x => x.d !== DEV && x.at > top); store.set('logins', all); if (top && alien) setTimeout(() => toast(`Новий вхід в акаунт: ${alien.n}. Якщо це не ти, глянь «Останні входи» в профілі.`), 1500); }
+    const wk = Math.max(a.wk | 0, b.wk | 0), wx = (a.wk | 0) === (b.wk | 0) ? n('wx') : (a.wk | 0) > (b.wk | 0) ? a.wx | 0 : b.wx | 0, vis = (+b.pt || 0) > (+a.pt || 0) ? b : a, pw = Math.max(0, ...[a, b].flatMap(o => [+o.pw || 0, (o.wk | 0) * 1e7 + (o.wx | 0)]).filter(v => v < wk * 1e7)); if (look) store.set('me', { ...a, wk, wx, pw, ...(vis.pt ? { pub: vis.pub, pt: vis.pt } : {}), name: look.name, av: look.av, color: look.color, reg: true, xp: n('xp'), games: n('games'), wins: n('wins') }); store.set('awards', [...new Set([...(store.get('awards', []) || []), ...(r && Array.isArray(r.awards) ? r.awards : [])])]); if (r && Array.isArray(r.hist)) Hist.put([...Hist.all(), ...r.hist]); if (r && r.logins) { const had = okLog(store.get('logins', [])), top = had[0] ? had[0].at : 0, all = joinLog(had, r.logins), alien = all.find(x => x.d !== DEV && x.at > top); store.set('logins', all); if (top && alien) setTimeout(() => toast(`Новий вхід в акаунт: ${alien.n}. Якщо це не ти, глянь «Останні входи» в профілі.`), 1500); }
     if (r) Inv.merge(r.inv, plus, r.$); Inv.apply(); const l = r && r.live, m = store.get('live', null); if (l && typeof l === 'object' && +l.at > (m ? +m.at || 0 : 0)) store.set('live', l); if (typeof Room !== 'undefined') Room.offer();
   }
   /* Google повертає підписаний рядок: з Firebase його перевіряє сервер, без хмари беремо звідти лише ім’я та номер акаунта.
@@ -5392,9 +5450,9 @@ const Profile = (() => {
   }
   const open = (then, first) => acc() ? edit(then, first) : login(then, first);
   /* інший пристрій міг зіграти без нас: тихо підтягуємо свіже */
-  async function sync() { const a = acc(); if (!a || !a.cloud || a.stale) return; try { await Cloud.flush(); const c = await Cloud.pull(a.id); if ((acc() || {}).id !== a.id) return; merge({ ...(c.user || {}), hist: c.hist }, false); if (Inv.pending() || !Cloud.guard) Cloud.mark(); await Cloud.flush(); Market.check(true).catch(() => {}); } catch (e) { console.info('Хмара:', e.message); if (/USER_NOT_FOUND|USER_DISABLED/.test(e.message)) { store.set('auth', null); Cloud.out(); toast('Цього акаунта вже немає. Увійди ще раз.'); } else if (/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN/.test(e.message)) { store.set('auth', { ...acc(), stale: 1 }); Cloud.out(); } } } // ключ хмари застарів: граємо далі, нагадування чекає в профілі
+  async function sync() { const a = acc(); if (!a || !a.cloud || a.stale) return; try { await Cloud.flush(); const c = await Cloud.pull(a.id); if ((acc() || {}).id !== a.id) return; merge({ ...(c.user || {}), hist: c.hist }, false); if (Inv.pending() || !Cloud.guard) Cloud.mark(); await Cloud.flush(); Week.sync(); Market.check(true).catch(() => {}); } catch (e) { console.info('Хмара:', e.message); if (/USER_NOT_FOUND|USER_DISABLED/.test(e.message)) { store.set('auth', null); Cloud.out(); toast('Цього акаунта вже немає. Увійди ще раз.'); } else if (/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN/.test(e.message)) { store.set('auth', { ...acc(), stale: 1 }); Cloud.out(); } } } // ключ хмари застарів: граємо далі, нагадування чекає в профілі
   function played(rk) { // рахуємо гру один раз, навіть якщо сторінку перезавантажили на подіумі
-    const m = me(); if (!m) return; const hs = humans(), p = G.online ? G.me : hs.find(x => x.name === m.name) || (hs.length === 1 ? hs[0] : null); if (!p) return; if (G.online) { if (store.get('lastgame', '') === Net.S.gid) return; store.set('lastgame', Net.S.gid); } const won = G.tm ? p.place === 1 : rk[0] === p, at = G.tm ? (won ? 0 : 2) : rk.indexOf(p), a = Awards.level(m.xp | 0), xp = (m.xp | 0) + 15 + Math.min(120, Math.round(p.score / 150)) + ([40, 25, 15][at] || 5), coins = 20 + ([50, 30, 15][at] || 5) + Math.min(40, p.s.ok * 4) + (G.online ? 10 : 0) + Home.bonus(), n = { games: (m.games | 0) + 1, wins: (m.wins | 0) + (won ? 1 : 0), xp, wk: Market.week(), wx: (m.wk === Market.week() ? m.wx | 0 : 0) + xp - (m.xp | 0) }; save(n); Inv.earn(coins); Hist.save(rk, p); const b = Awards.level(xp); setTimeout(() => { const f = Awards.check({ ...n, won, p, s: p.s, n: rk.length }); if (b.n > a.n) Awards.note('Рівень ' + b.n, b.title); setTimeout(live(() => { if (b.n > a.n) Host.line('level'); else if (f) Host.line('achieve'); }), 9000); }, 6000); return { xp: xp - (m.xp | 0), coins, pet: Home.bonus(), total: xp, up: Awards.level(xp).n > Inv.get().lv };
+    const m = me(); if (!m) return; const hs = humans(), p = G.online ? G.me : hs.find(x => x.name === m.name) || (hs.length === 1 ? hs[0] : null); if (!p) return; if (G.online) { if (store.get('lastgame', '') === Net.S.gid) return; store.set('lastgame', Net.S.gid); } const won = G.tm ? p.place === 1 : rk[0] === p, at = G.tm ? (won ? 0 : 2) : rk.indexOf(p), a = Awards.level(m.xp | 0), xp = (m.xp | 0) + 15 + Math.min(120, Math.round(p.score / 150)) + ([40, 25, 15][at] || 5), coins = 20 + ([50, 30, 15][at] || 5) + Math.min(40, p.s.ok * 4) + (G.online ? 10 : 0) + Home.bonus(), n = { games: (m.games | 0) + 1, wins: (m.wins | 0) + (won ? 1 : 0), xp, wk: Market.week(), wx: (m.wk === Market.week() ? m.wx | 0 : 0) + xp - (m.xp | 0), pw: m.wk === Market.week() ? m.pw || 0 : (m.wk | 0) * 1e7 + (m.wx | 0) }; save(n); Inv.earn(coins); Hist.save(rk, p); const b = Awards.level(xp); setTimeout(() => { const f = Awards.check({ ...n, won, p, s: p.s, n: rk.length }); if (b.n > a.n) Awards.note('Рівень ' + b.n, b.title); setTimeout(live(() => { if (b.n > a.n) Host.line('level'); else if (f) Host.line('achieve'); }), 9000); }, 6000); return { xp: xp - (m.xp | 0), coins, pet: Home.bonus(), total: xp, up: Awards.level(xp).n > Inv.get().lv };
   }
   const badge = () => { const m = me(); return m ? `<div class="me2"><button class="mecard" id="prof" aria-label="Твій профіль">${av(m.av, m.color)}<span><b>${esc(m.name)}</b><small>${stat(m)}</small>${Hub.bar(m)}</span></button></div>` : '<span></span>'; };
   return { me, live, save, open, played, badge, data, sync, met: false };
